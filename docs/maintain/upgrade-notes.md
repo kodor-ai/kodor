@@ -133,6 +133,10 @@ deletes them.
      cannot rename a secret or show its value, so you paste each one again,
      from wherever you keep it. `CLAUDE_CODE_OAUTH_TOKEN` and
      `ANTHROPIC_API_KEY` keep their names.
+   - **The ruleset.** Under Settings, Rules, rename the ruleset
+     "Software factory" to "Lunamill". Lunamill finds its ruleset by that
+     name, and would otherwise make a second one when it next adds a
+     required check.
    - **A rule you made yourself.** The ruleset Lunamill makes requires
      "Review verdict", whose name stays the same. A rule of your own may
      require one of the old checks by name. Under Settings, Rules,
