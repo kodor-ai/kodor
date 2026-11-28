@@ -25,26 +25,29 @@ change a setting, a command stops until you sync, and tells you so:
 
 `lunamill sync` writes Lunamill's own skills, agents, and rules into your
 repository, all named `lunamill-...`, and two short CI workflow files,
-which call Lunamill's own jobs at the version your repository names. You
-do not edit them.
+which call Lunamill's own jobs at the version your lock names. You do not
+edit them.
 
-- **A skill** is a set of instructions a session follows, such as
+- **A skill** is a set of instructions a
+  [session](../reference/glossary.md#the-words), one conversation with
+  your coding agent, follows, such as
   `/lunamill-build 12`. **An agent** is a separate reviewer a session
   launches, which reads and reports and changes nothing.
   [Skills and agents](../reference/skills.md) lists each one.
 - **The rules** are the process every session follows, whatever the
-  ticket: how small a change can be and still skip the heavier steps, how
+  ticket: how small a change can be and still skip the heavier steps,
+  such as a spec and the test reviewers' read, how
   a branch is pushed and reviewed, how many rounds of review comments a
   session answers before it hands the rest to you, and what it does with
   something it noticed along the way. They are in
   `.claude/lunamill/rules.md`, which one line in your agent's instructions
   file, such as `CLAUDE.md`, imports.
 
-A repository changes a rule in one of two ways. Two of them hang on a
-number, which you set under
-[`rules`](../reference/settings/rules.md#rules). Anything else you say in
-your own instructions for the coding agent, such as `CLAUDE.md`, which win
-over Lunamill's rules. [The rules Lunamill follows](rules.md) has the
+You can change the rules in two ways. The size of a small change and the
+number of review rounds are numbers you set under
+[`rules`](../reference/settings/rules.md#rules). Anything else you change
+in your own instructions for the coding agent, such as `CLAUDE.md`, which
+win over Lunamill's rules. [The rules Lunamill follows](rules.md) has the
 steps.
 
 ## What you add
@@ -83,7 +86,8 @@ pin.
 ### Specs
 
 Each change your users will see is built from a Spec in its ticket:
-numbered "When this, then that" lines that refinement writes, and its pull
+numbered "When this, then that" lines that
+[refinement](../workflow/refine.md) writes, and its pull
 request names the test that checks each one. A
 [spec tool](../reference/glossary.md#the-tools), if you turn one on, also
 keeps a copy of each Spec in your repository.

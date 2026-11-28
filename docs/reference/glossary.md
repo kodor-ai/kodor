@@ -134,7 +134,8 @@ that refines a ticket in place of Lunamill's own. There are seven.
 [Plugins](../customize/plugins.md#the-roles) lists them.
 
 **Rules.** The process every session follows, whatever the ticket, such
-as how small a change can be and still skip the heavier steps.
+as how small a change can be and still skip the heavier steps, like a
+spec and the test reviewers' read.
 `lunamill sync` writes them into `.claude/lunamill/rules.md`, and your
 own instructions for the coding agent, such as `CLAUDE.md`, win over
 them. [What the sync copies in](../customize/README.md#what-the-sync-copies-in)
