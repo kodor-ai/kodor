@@ -8,12 +8,12 @@ What the docs say about the scheduled poller, the poller's published image, and 
 
 ### Requirement: The builds page
 
-Lunamill SHALL behave as this line says: `docs/features/builds-from-the-board.md`: "A scheduled poller" loses its Planned mark and gives the cost per interval on a private repository and the 5 to 15 minute pickup. "The poller" shows the image, its four variables, and the optional one-line Dockerfile with the `.github/dependabot.yml` entry that keeps its version current.
+Lunamill SHALL behave as this line says: `docs/cloud/builds-from-the-board.md`: "A scheduled poller" loses its Planned mark and gives the cost per interval on a private repository and the 5 to 15 minute pickup. "The poller" shows the image, its four variables, and the optional one-line Dockerfile with the `.github/dependabot.yml` entry that keeps its version current.
 
 #### Scenario: The builds page
 
-- **WHEN** a reader opens `docs/features/builds-from-the-board.md`
-- **THEN** `docs/features/builds-from-the-board.md`: "A scheduled poller" loses its Planned mark and gives the cost per interval on a private repository and the 5 to 15 minute pickup. "The poller" shows the image, its four variables, and the optional one-line Dockerfile with the `.github/dependabot.yml` entry that keeps its version current.
+- **WHEN** a reader opens `docs/cloud/builds-from-the-board.md`
+- **THEN** `docs/cloud/builds-from-the-board.md`: "A scheduled poller" loses its Planned mark and gives the cost per interval on a private repository and the 5 to 15 minute pickup. "The poller" shows the image, its four variables, and the optional one-line Dockerfile with the `.github/dependabot.yml` entry that keeps its version current.
 
 ### Requirement: The configuration page
 
@@ -125,12 +125,12 @@ Lunamill SHALL behave as this line says: When this ships, `docs/integrations/pri
 
 ### Requirement: The docs require every column
 
-Lunamill SHALL behave as this line says: the pages under `docs/reference/settings/`, `docs/features/board.md`, `docs/maintain/upgrade-notes.md`, and `docs/features/builds-from-the-board.md` read as "The docs pages" under Proposed docs shows them, and `docs/workflow/README.md`, `docs/integrations/github-projects.md`, and `docs/customize/presets.md` change as "The docs that change" says.
+Lunamill SHALL behave as this line says: the pages under `docs/reference/settings/`, `docs/workflow/board.md`, `docs/maintain/upgrade-notes.md`, and `docs/cloud/builds-from-the-board.md` read as "The docs pages" under Proposed docs shows them, and `docs/workflow/README.md`, `docs/integrations/github-projects.md`, and `docs/customize/presets.md` change as "The docs that change" says.
 
 #### Scenario: The docs require every column
 
 - **WHEN** the docs describe `tickets.columns`, the poller's variables, and updating
-- **THEN** the pages under `docs/reference/settings/`, `docs/features/board.md`, `docs/maintain/upgrade-notes.md`, and `docs/features/builds-from-the-board.md` read as "The docs pages" under Proposed docs shows them, and `docs/workflow/README.md`, `docs/integrations/github-projects.md`, and `docs/customize/presets.md` change as "The docs that change" says.
+- **THEN** the pages under `docs/reference/settings/`, `docs/workflow/board.md`, `docs/maintain/upgrade-notes.md`, and `docs/cloud/builds-from-the-board.md` read as "The docs pages" under Proposed docs shows them, and `docs/workflow/README.md`, `docs/integrations/github-projects.md`, and `docs/customize/presets.md` change as "The docs that change" says.
 
 ### Requirement: The configuration page's code-host
 
@@ -188,11 +188,11 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/about/limitat
 
 ### Requirement: The existing-repo page's team
 
-Lunamill SHALL behave as this line says: When a reader opens `docs/setup/team.md`, it no longer says only the repository's owner is obeyed, and "A team" says anyone who can write to the repository is, with nothing to list.
+Lunamill SHALL behave as this line says: When a reader opens `docs/get-started/team.md`, it no longer says only the repository's owner is obeyed, and "A team" says anyone who can write to the repository is, with nothing to list.
 
 #### Scenario: The existing-repo page's team
 
-- **WHEN** a reader opens `docs/setup/team.md`
+- **WHEN** a reader opens `docs/get-started/team.md`
 - **THEN** it no longer says only the repository's owner is obeyed, and "A team" says anyone who can write to the repository is, with nothing to list.
 
 ### Requirement: The CLI page's approver commands
@@ -206,11 +206,11 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/reference/cli
 
 ### Requirement: The builds page's agent account
 
-Lunamill SHALL behave as this line says: When a reader opens `docs/features/cloud-builds.md`, under "Who it acts as" it says an agent account counts as an approver and that a session never takes a comment carrying Lunamill's mark as an instruction.
+Lunamill SHALL behave as this line says: When a reader opens `docs/cloud/cloud-builds.md`, under "Who it acts as" it says an agent account counts as an approver and that a session never takes a comment carrying Lunamill's mark as an instruction.
 
 #### Scenario: The builds page's agent account
 
-- **WHEN** a reader opens `docs/features/cloud-builds.md`
+- **WHEN** a reader opens `docs/cloud/cloud-builds.md`
 - **THEN** under "Who it acts as" it says an agent account counts as an approver and that a session never takes a comment carrying Lunamill's mark as an instruction.
 
 ### Requirement: The configuration page's specs sections
@@ -224,20 +224,20 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/reference/set
 
 ### Requirement: The workflow page's spec section
 
-Lunamill SHALL behave as this line says: When a reader opens `docs/features/specs.md`, its "A change your users will see" section reads as "The sections that change" under Proposed docs shows.
+Lunamill SHALL behave as this line says: When a reader opens `docs/customize/specs.md`, its "A change your users will see" section reads as "The sections that change" under Proposed docs shows.
 
 #### Scenario: The workflow page's spec section
 
-- **WHEN** a reader opens `docs/features/specs.md`
+- **WHEN** a reader opens `docs/customize/specs.md`
 - **THEN** its "A change your users will see" section reads as "The sections that change" under Proposed docs shows.
 
 ### Requirement: The setup page's spec tool question
 
-Lunamill SHALL behave as this line says: When a reader opens `docs/setup/repository.md`, "Run `lunamill init`" shows the spec tool question and says init skips either question the settings or a preset answer, as "The sections that change" under Proposed docs shows.
+Lunamill SHALL behave as this line says: When a reader opens `docs/get-started/repository.md`, "Run `lunamill init`" shows the spec tool question and says init skips either question the settings or a preset answer, as "The sections that change" under Proposed docs shows.
 
 #### Scenario: The setup page's spec tool question
 
-- **WHEN** a reader opens `docs/setup/repository.md`
+- **WHEN** a reader opens `docs/get-started/repository.md`
 - **THEN** "Run `lunamill init`" shows the spec tool question and says init skips either question the settings or a preset answer, as "The sections that change" under Proposed docs shows.
 
 ### Requirement: The developing page's spec tools
@@ -309,8 +309,8 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 
 #### Scenario: The GitHub setup and credentials pages as drafted
 
-- **WHEN** a reader opens `docs/setup/repository.md` and `docs/setup/organization.md` or `docs/security/credentials.md`
-- **THEN** `docs/setup/repository.md` and `docs/setup/organization.md`, down to "Optional: tune it", and "On GitHub" in `docs/security/credentials.md` read as the comment "The docs pages, as drafted", corrected wherever the build had to differ.
+- **WHEN** a reader opens `docs/get-started/repository.md` and `docs/get-started/organization.md` or `docs/security/credentials.md`
+- **THEN** `docs/get-started/repository.md` and `docs/get-started/organization.md`, down to "Optional: tune it", and "On GitHub" in `docs/security/credentials.md` read as the comment "The docs pages, as drafted", corrected wherever the build had to differ.
 
 ### Requirement: The other pages and the App
 
@@ -328,7 +328,7 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 #### Scenario: The pages on a run in the cloud
 
 - **WHEN** a reader opens the docs
-- **THEN** `docs/features/cloud-builds.md` and `docs/security/cloud-runs.md`, `docs/security/cloud-runs.md`, `docs/about/limitations.md`, the pages under `docs/reference/settings/`, `docs/setup/repository.md`, `docs/integrations/github-actions.md`, and `docs/integrations/github-actions.md` say what "A run in the cloud" says, with a diagram of it in `docs/features/cloud-builds.md` and `docs/security/cloud-runs.md`.
+- **THEN** `docs/cloud/cloud-builds.md` and `docs/security/cloud-runs.md`, `docs/security/cloud-runs.md`, `docs/about/limitations.md`, the pages under `docs/reference/settings/`, `docs/get-started/repository.md`, `docs/integrations/github-actions.md`, and `docs/integrations/github-actions.md` say what "A run in the cloud" says, with a diagram of it in `docs/cloud/cloud-builds.md` and `docs/security/cloud-runs.md`.
 
 ### Requirement: The docs on an organization's branch names
 
@@ -337,7 +337,7 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 #### Scenario: The docs on an organization's branch names
 
 - **WHEN** this ships
-- **THEN** `docs/setup/organization.md` says that `lunamill init --org` asks how a build names its branch and that the preset holds the answer, the `branch-name` entry in the pages under `docs/reference/settings/` says the same beside `lunamill init`, and "Naming build branches" in `docs/maintain/upgrade-notes.md` says how an organization set up earlier adds the lines to its preset. The rest of `code-host` in the pages under `docs/reference/settings/` reads as before.
+- **THEN** `docs/get-started/organization.md` says that `lunamill init --org` asks how a build names its branch and that the preset holds the answer, the `branch-name` entry in the pages under `docs/reference/settings/` says the same beside `lunamill init`, and "Naming build branches" in `docs/maintain/upgrade-notes.md` says how an organization set up earlier adds the lines to its preset. The rest of `code-host` in the pages under `docs/reference/settings/` reads as before.
 
 ### Requirement: The docs on tickets across repositories
 
@@ -354,7 +354,7 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 
 #### Scenario: The existing-repo page's ticket fields
 
-- **WHEN** a reader opens "Your tickets already have fields" in `docs/features/board.md`
+- **WHEN** a reader opens "Your tickets already have fields" in `docs/workflow/board.md`
 - **THEN** The passage that starts "Init stops, and changes nothing, when it can't use the answer" is replaced by the one under "6. The docs" in Proposed docs, and no other page says init stops there.
 
 ### Requirement: The existing-repo page's monorepo section
@@ -382,7 +382,7 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 #### Scenario: The approval policies docs
 
 - **WHEN** the docs are read
-- **THEN** `docs/features/approval-policies.md` is the page under "Proposed docs", and the pages under `docs/reference/settings/`, `docs/customize/presets.md`, `docs/customize/plugins.md`, `docs/reference/cli.md`, `docs/workflow/README.md`, and `docs/about/limitations.md` change as "What changes elsewhere in the docs" lists.
+- **THEN** `docs/reviews/approval-policies.md` is the page under "Proposed docs", and the pages under `docs/reference/settings/`, `docs/customize/presets.md`, `docs/customize/plugins.md`, `docs/reference/cli.md`, `docs/workflow/README.md`, and `docs/about/limitations.md` change as "What changes elsewhere in the docs" lists.
 
 ### Requirement: The credentials policy docs
 
@@ -391,16 +391,16 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 #### Scenario: The credentials policy docs
 
 - **WHEN** the docs are read
-- **THEN** `docs/features/credentials-policy.md` is the page under "Proposed docs", `docs/workflow/refine.md` changes as it shows, the pages under `docs/reference/settings/`'s `approval-policies` entry says "Lunamill adds one policy of its own, `credentials` ([Lunamill's own policy](approval-policies.md#the-factorys-own-policy)), which `off: true` turns off.", and the page gives the widened rule's measured counts.
+- **THEN** `docs/reviews/credentials-policy.md` is the page under "Proposed docs", `docs/workflow/refine.md` changes as it shows, the pages under `docs/reference/settings/`'s `approval-policies` entry says "Lunamill adds one policy of its own, `credentials` ([Lunamill's own policy](approval-policies.md#the-factorys-own-policy)), which `off: true` turns off.", and the page gives the widened rule's measured counts.
 
 ### Requirement: The docs on the poller reading the settings
 
-Lunamill SHALL behave as this line says: `docs/features/builds-from-the-board.md`, from "The poller" to "No trigger", and the section "The poller reads your settings" in `docs/maintain/upgrade-notes.md`, read as "The pages as they would read" under Proposed docs shows them; the pages under `docs/reference/settings/` and the rest of `docs/maintain/upgrade-notes.md` change as "The docs that change" says.
+Lunamill SHALL behave as this line says: `docs/cloud/builds-from-the-board.md`, from "The poller" to "No trigger", and the section "The poller reads your settings" in `docs/maintain/upgrade-notes.md`, read as "The pages as they would read" under Proposed docs shows them; the pages under `docs/reference/settings/` and the rest of `docs/maintain/upgrade-notes.md` change as "The docs that change" says.
 
 #### Scenario: The docs on the poller reading the settings
 
 - **WHEN** this ships
-- **THEN** `docs/features/builds-from-the-board.md`, from "The poller" to "No trigger", and the section "The poller reads your settings" in `docs/maintain/upgrade-notes.md`, read as "The pages as they would read" under Proposed docs shows them; the pages under `docs/reference/settings/` and the rest of `docs/maintain/upgrade-notes.md` change as "The docs that change" says.
+- **THEN** `docs/cloud/builds-from-the-board.md`, from "The poller" to "No trigger", and the section "The poller reads your settings" in `docs/maintain/upgrade-notes.md`, read as "The pages as they would read" under Proposed docs shows them; the pages under `docs/reference/settings/` and the rest of `docs/maintain/upgrade-notes.md` change as "The docs that change" says.
 
 ### Requirement: A printed docs address
 

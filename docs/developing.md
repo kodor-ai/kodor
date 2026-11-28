@@ -90,7 +90,7 @@ marked working below exist only in these docs.
 | An organization's one poller, in the repository that holds its preset                                                                                                           | Working                                             |
 | `init` choosing the repository from the checkout's remotes, reading presets before it asks, running the gate, and opening the setup pull request                                | Working                                             |
 | The verdict made a required check by the first run after a repository's setup merges, with `lunamill enroll`                                                                    | Working                                             |
-| [Approval policies](features/approval-policies.md): checks whose findings wait for a person's `policy-override`                                                                 | Built. Not yet run end to end                       |
+| [Approval policies](reviews/approval-policies.md): checks whose findings wait for a person's `policy-override`                                                                  | Built. Not yet run end to end                       |
 | A person's GitHub and Claude tokens kept on their machine, for their next repository                                                                                            | Working                                             |
 | Verified commits from a build that acts as an organization's App                                                                                                                | Planned: #77                                        |
 | Another ticket system, such as Jira                                                                                                                                             | Planned: #63                                        |
@@ -816,7 +816,9 @@ this repository's own reviewer, reads a changed page as that person.
   button to click or a plan's limit, goes on that tool's page, and the
   page links it. A link to an integration page may name its tool. A test
   fails on a page that names one, and says which line.
-- **A feature page has these `##` headings, in order:** What you get;
+- **A feature page has these `##` headings, in order,** where a feature
+  page is each page under `docs/reviews/` and `docs/cloud/` but an
+  overview, and the board and specs pages: What you get;
   What it needs; Turn it on; How it works; Its settings; When something
   goes wrong; On your tools. Its own sections are `###` under them. "On
   your tools" links each integration page the feature uses, and holds no

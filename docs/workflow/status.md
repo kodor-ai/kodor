@@ -39,6 +39,6 @@ access token, stops working within 30 days, `status` ends with a line that
 says when, and [Troubleshooting](../maintain/troubleshooting.md#lunamill-status-says-a-token-stops-working-soon)
 says what to do.
 
-Where you have a [board](../features/board.md), it shows the same, kept up
+Where you have a [board](board.md), it shows the same, kept up
 to date by the board sync. Every other everyday command is in
 [Commands](../reference/cli.md#every-day).

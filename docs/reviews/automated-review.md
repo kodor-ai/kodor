@@ -1,4 +1,4 @@
-# The automated review
+# Automated PR review
 
 For someone who wants every pull request read by an agent before it
 merges. At the end each pull request you mark ready gets a review, and a
@@ -24,7 +24,7 @@ is used.
 Run `lunamill init` and check "An automated review of every pull request".
 It asks for the coding agent's token on your own account, stores it, and
 opens a pull request with the change
-([Set up a repository](../setup/repository.md)).
+([Set up a repository](../get-started/repository.md)).
 
 **It worked when** the next pull request you mark ready gets the review's
 comments and a "Review verdict" status.
@@ -35,7 +35,7 @@ comments and a "Review verdict" status.
   request merges, so a pull request cannot merge until the review passes
   it. `lunamill init` makes it required where its token can. Where it
   can't, init's "Left to do" says how to make it required yourself
-  ([What is left for you](../setup/repository.md#what-is-left-for-you)).
+  ([What is left for you](../get-started/repository.md#what-is-left-for-you)).
   While the review is off, the status passes, reading "The automated
   review is off".
 - **Tell the reviewer about your project** in `.github/review-notes.md`,
@@ -44,7 +44,7 @@ comments and a "Review verdict" status.
   label, which only a person adds ([Merge](../workflow/merge.md)).
 - **Each push to a pull request marked ready is reviewed again,** so a
   draft is where to keep pushing while work goes on. Each review is a
-  session in the cloud ([What a run costs](cloud-builds.md#what-a-run-costs)).
+  session in the cloud ([What a run costs](../cloud/cloud-builds.md#what-a-run-costs)).
 
 ## Its settings
 

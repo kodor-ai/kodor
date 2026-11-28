@@ -18,7 +18,7 @@ Features, check "Issues".
 
 `lunamill init` needs nothing more for tickets. It reads issues through the
 GitHub CLI you signed in with
-([Set up a repository](../setup/repository.md#what-you-need)).
+([Set up a repository](../get-started/repository.md#what-you-need)).
 
 Optionally, a Lunamill field can live in a field of the ticket rather
 than in its description. A Lunamill field is a section refinement writes,
@@ -29,7 +29,7 @@ which ticket field holds each. Here a ticket field is an
 shown beside the issue. You create it in your account's or your
 organization's settings, under Issue fields. Create it before you run
 `lunamill init`, which offers only the fields that exist
-([Your tickets already have fields](../features/board.md#your-tickets-already-have-fields)).
+([Your tickets already have fields](../workflow/board.md#your-tickets-already-have-fields)).
 Without one, each Lunamill field stays in the description.
 
 ## What setup adds
@@ -59,11 +59,11 @@ or App as the rest of the run ([GitHub](github.md)).
 - **A ticket's key is its issue number,** such as `12`, which is what the
   `lunamill ticket` commands take as N.
 - **What it records on a ticket is a comment on the issue:** the note
-  the [poller](../features/builds-from-the-board.md#the-poller) leaves
+  the [poller](../cloud/builds-from-the-board.md#the-poller) leaves
   before it starts a build, saying a build is starting, and what a
   session records for the board sync, such as claiming the ticket or what
   it cost
-  ([The fields the sync writes](../features/board.md#the-fields-the-sync-writes)).
+  ([The fields the sync writes](../workflow/board.md#the-fields-the-sync-writes)).
 - **Its labels are the repository's,** serving its issues and its pull
   requests alike, so a name under
   [`tickets.labels`](../reference/settings/tickets.md#ticketslabels) can't

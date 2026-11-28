@@ -55,8 +55,8 @@ refiner, builder, prover, test reviewers, and conflict resolvers.
 | [`/lunamill-resolve-conflicts 280`](../workflow/review.md#lunamill-resolve-conflicts) | "resolve the conflicts on 280"     | Merges your default branch into a pull request and settles the conflicts |
 | [`/lunamill-diagnose`](#lunamill-diagnose)                                            | "diagnose this failing test"       | Finds a bug's cause before any code changes                              |
 | [`/lunamill-mutate`](#lunamill-mutate)                                                | "mutate this test"                 | Proves a test can fail                                                   |
-| [`/lunamill-deps`](../features/dependency-updates.md#lunamill-deps)                   | "fix the dependency pull requests" | Moves dependency pull requests toward merged                             |
-| [`/lunamill-design`](../features/website-review.md#lunamill-design)                   | "mock up a new about page"         | Designs a visible change to a website, with mockups                      |
+| [`/lunamill-deps`](../cloud/dependency-updates.md#lunamill-deps)                      | "fix the dependency pull requests" | Moves dependency pull requests toward merged                             |
+| [`/lunamill-design`](../reviews/website-review.md#lunamill-design)                    | "mock up a new about page"         | Designs a visible change to a website, with mockups                      |
 | [`/lunamill-trace`](../customize/rules.md#lunamill-trace)                             | "trace this rule change"           | Traces a change to the rules through every kind of change                |
 
 Each skill's link goes to its entry, on the page about the work it does.

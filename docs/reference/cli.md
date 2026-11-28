@@ -38,7 +38,7 @@ slash command, such as `/lunamill-refine 12`. [Skills and agents](skills.md) lis
 | `lunamill doctor`             | When something seems off. It checks the settings, files, version, secrets, board, and each tool's own setup                                                                                      |
 
 `init` asks its questions in the terminal, and reads each token in a
-masked prompt. [Which setup is yours](../setup/README.md) shows what each
+masked prompt. [Where to start](../get-started/where-to-start.md) shows what each
 form asks and prints.
 
 `sync --check` ends with `✓ Lunamill's files match the settings.`,
@@ -60,7 +60,7 @@ token, today
 expires.
 With the automated review
 on, it checks that "Review verdict" is required before a merge to your
-default branch ([Changing it later](../setup/repository.md#changing-it-later)).
+default branch ([Changing it later](../get-started/repository.md#changing-it-later)).
 Before the setup's pull request has merged, that line reads
 `- "Review verdict" is not required yet: the rule is made once the setup's pull request merges`,
 and is no failure.
@@ -109,15 +109,15 @@ stops working, `status` ends with a line that says when.
 
 ## Now and then
 
-| Command                   | When you run it                                                                                                        | State |
-| ------------------------- | ---------------------------------------------------------------------------------------------------------------------- | ----- |
-| `lunamill config get KEY` | To print one setting in effect, such as `tickets.board`                                                                | Built |
-| `lunamill config explain` | To see every setting in effect, defaults included                                                                      | Built |
-| `lunamill plugins`        | To see the plugins Lunamill will use, by role                                                                          | Built |
-| `lunamill site compare`   | To picture a website's pages before and after a change ([Website review](../features/website-review.md#lunamill-site)) | Built |
-| `lunamill site stop`      | To end the sites `compare --keep` left running                                                                         | Built |
-| `lunamill update`         | To raise Lunamill to its newest release, and each preset to its newest commit, without waiting for the job             | Built |
-| `lunamill remove`         | To take Lunamill out of a repository                                                                                   | Built |
+| Command                   | When you run it                                                                                                                 | State |
+| ------------------------- | ------------------------------------------------------------------------------------------------------------------------------- | ----- |
+| `lunamill config get KEY` | To print one setting in effect, such as `tickets.board`                                                                         | Built |
+| `lunamill config explain` | To see every setting in effect, defaults included                                                                               | Built |
+| `lunamill plugins`        | To see the plugins Lunamill will use, by role                                                                                   | Built |
+| `lunamill site compare`   | To picture a website's pages before and after a change ([Automated website review](../reviews/website-review.md#lunamill-site)) | Built |
+| `lunamill site stop`      | To end the sites `compare --keep` left running                                                                                  | Built |
+| `lunamill update`         | To raise Lunamill to its newest release, and each preset to its newest commit, without waiting for the job                      | Built |
+| `lunamill remove`         | To take Lunamill out of a repository                                                                                            | Built |
 
 `lunamill plugins` prints one line for each plugin, Lunamill's own
 included: its kind, its name, its [role](../customize/plugins.md#the-roles), then its
@@ -174,7 +174,7 @@ You can run them too.
 | `lunamill specs check`                        | Runs [`specs.check`](settings/specs.md#specscheck), the check of your written specs, ending with `✓ The specs check passed.` or `✗ The specs check failed.`                                                                                                                                                                                                                                                                                                                                                                                                |
 | `lunamill specs finish N`                     | With `specs: openspec`, folds ticket N's spec into `openspec/specs/`, ending with `✓ Folded ticket N's spec into openspec/specs/.` It changes files and commits nothing                                                                                                                                                                                                                                                                                                                                                                                    |
 | `lunamill default-branch`                     | Prints the name of your repository's default branch, which nothing in Lunamill assumes is `main`                                                                                                                                                                                                                                                                                                                                                                                                                                                           |
-| `lunamill approval-policies check [--pull N]` | Runs your [approval policies](../features/approval-policies.md) against what your branch changes since the default branch, uncommitted and untracked files included, or against pull request N, and posts nothing. Prints `? NAME: N waiting for approval` and each finding, `✓ NAME: nothing to approve`, or `- No approval policy applies to this change`. Exits 1 only when a check fails                                                                                                                                                               |
+| `lunamill approval-policies check [--pull N]` | Runs your [approval policies](../reviews/approval-policies.md) against what your branch changes since the default branch, uncommitted and untracked files included, or against pull request N, and posts nothing. Prints `? NAME: N waiting for approval` and each finding, `✓ NAME: nothing to approve`, or `- No approval policy applies to this change`. Exits 1 only when a check fails                                                                                                                                                                |
 
 With [`specs: none`](settings/specs.md#specs), each of the four
 `lunamill specs` commands prints

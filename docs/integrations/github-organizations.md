@@ -15,7 +15,7 @@ organization's secrets.
 
 An owner of the organization, with the GitHub CLI signed in, Claude
 Code, and the `lunamill` command
-([Set an organization up, once](../setup/organization.md#set-an-organization-up-once)).
+([Set an organization up, once](../get-started/organization.md#set-an-organization-up-once)).
 
 `lunamill init --org` needs three permissions for the GitHub CLI that a
 plain sign-in lacks: `admin:org`, `project`, and `workflow`. When one is
@@ -25,12 +25,12 @@ grant it.
 ## Set it up
 
 An owner runs `lunamill init --org` once, as
-[Set an organization up, once](../setup/organization.md#set-an-organization-up-once)
+[Set an organization up, once](../get-started/organization.md#set-an-organization-up-once)
 says.
 
 ## What setup adds
 
-What [`lunamill init --org`](../setup/organization.md#set-an-organization-up-once) adds,
+What [`lunamill init --org`](../get-started/organization.md#set-an-organization-up-once) adds,
 once, for every repository of the organization. The table, and the
 commands on this page, use `acme` as the example organization: write
 your own organization's name in its place. No command takes these
@@ -183,7 +183,7 @@ On those two pages the owner opens each secret and the variable, and under
 "Repository access" picks a choice that includes your repository, such as
 all repositories. Of the two names for what pays for Claude, only the one
 the organization stored is there. If one is missing from the page, the
-owner first [sets the organization up](../setup/organization.md#set-an-organization-up-once).
+owner first [sets the organization up](../get-started/organization.md#set-an-organization-up-once).
 
 **It worked when** the `Organization` row says the app's key and the
 Claude token are stored, once you run `lunamill init` again.

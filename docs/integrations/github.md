@@ -25,7 +25,7 @@ GitHub through the GitHub CLI you signed in with.
 ## Set it up
 
 `lunamill init` sets the repository up
-([Run `lunamill init`](../setup/repository.md#run-lunamill-init)). A public
+([Run `lunamill init`](../get-started/repository.md#run-lunamill-init)). A public
 repository needs one more thing of GitHub, which `init` also adds.
 
 ### A public repository
@@ -175,13 +175,13 @@ is stored: re-run it from its page on the Actions tab.
 It opens pull requests, labels them, and posts their statuses. A session
 never merges a pull request, nor adds the `verdict-override` or
 `policy-override` label, which are a person's. A pull request merges
-itself only when [the merge policy](../features/auto-merge.md) turns on
+itself only when [the merge policy](../reviews/auto-merge.md) turns on
 its auto-merge, and every other one waits for you.
 
 For certain people to review every change to certain files, use a
 `CODEOWNERS` file, with "Require review from Code Owners" in your branch
 rules: GitHub waits for one of them, and Lunamill isn't involved
-([Is it an approval policy?](../features/approval-policies.md#is-it-an-approval-policy)).
+([Is it an approval policy?](../reviews/approval-policies.md#is-it-an-approval-policy)).
 [Waiting for you on every change to a workflow](#waiting-for-you-on-every-change-to-a-workflow)
 uses one for the workflow files.
 
@@ -189,7 +189,7 @@ uses one for the workflow files.
 
 The dependency bot is Dependabot, and its settings file is
 `.github/dependabot.yml`. The
-[`lunamill-deps`](../features/dependency-updates.md#lunamill-deps) skill is
+[`lunamill-deps`](../cloud/dependency-updates.md#lunamill-deps) skill is
 written, and its jobs run, only in a repository that has that file. A
 security update GitHub opens in a repository without it waits for you:
 nothing moves it along or lets it merge itself.
@@ -205,7 +205,7 @@ nothing moves it along or lets it merge itself.
   `lunamill-credentials-reader`, can't run on either: you read the lines
   the **Approval policies** status's Details lists yourself, then add
   `policy-override`
-  ([When `credentials` makes a pull request wait](../features/credentials-policy.md#when-credentials-makes-a-pull-request-wait)).
+  ([When `credentials` makes a pull request wait](../reviews/credentials-policy.md#when-credentials-makes-a-pull-request-wait)).
 - **GitHub Free can't require a status on a private repository.** There,
   a waiting approval policy shows on the pull request, but nothing stops a
   merge past it. Making the repository public, or moving to a paid plan,
@@ -213,7 +213,7 @@ nothing moves it along or lets it merge itself.
 - **GitHub won't let you approve a pull request of your own,** so where
   you are the only writer, the `policy-override` label is how you approve
   what an approval policy found
-  ([When a pull request waits](../features/approval-policies.md#when-a-pull-request-waits)).
+  ([When a pull request waits](../reviews/approval-policies.md#when-a-pull-request-waits)).
 - **A session in the cloud can't reach GitHub at all.** A repository
   whose PHP dependencies come through Composer feels this most, since
   GitHub serves most of Composer's packages, so the session can't
@@ -240,7 +240,7 @@ Every step `lunamill init` takes on GitHub, for someone who wants to take them w
 
 The basics are all the [quick start](../get-started/quick-start.md) needs. Everything
 else is optional, and each part stands alone. You need the tools under
-[What you need](../setup/repository.md#what-you-need), and the `lunamill` command
+[What you need](../get-started/repository.md#what-you-need), and the `lunamill` command
 [installed on your machine](../get-started/install.md). Nothing is
 installed in the repository.
 
@@ -254,7 +254,7 @@ installed in the repository.
 | [Pull requests that merge themselves](#pull-requests-that-merge-themselves)  | A list of files, one repository setting, and a second GitHub token |
 | [Signed commits on Lunamill's updates](#signed-commits-on-lunamills-updates) | A signing key                                                      |
 
-[Run `lunamill init`](../setup/repository.md#run-lunamill-init) says what each part gives
+[Run `lunamill init`](../get-started/repository.md#run-lunamill-init) says what each part gives
 you. Every part's secrets are gathered in [Secrets](../security/credentials.md#secrets), so you can
 make them all at once.
 
@@ -433,7 +433,7 @@ lists you as a required reviewer.
 ### Dependabot and Lunamill's updates
 
 `.github/dependabot.yml` needs no group for Lunamill
-([Dependency bots](../features/dependency-updates.md#dependency-bots) says
+([Dependency bots](../cloud/dependency-updates.md#dependency-bots) says
 why). If yours has one from an earlier version, delete it, with its name
 in any other group's `exclude-patterns`.
 
@@ -454,7 +454,7 @@ updates:
 
 A host that builds the poller from a Dockerfile in your repository, such
 as `poller/Dockerfile`
-([Hosting the poller](../features/hosting-the-poller.md#hosting-the-poller-own-server)),
+([Hosting the poller](../cloud/hosting-the-poller.md#hosting-the-poller-own-server)),
 gets a pull request for each new version of the image from this entry in
 `.github/dependabot.yml`. That pull request waits for you, as Lunamill's own [update](../maintain/updating.md) does:
 
@@ -472,4 +472,4 @@ lunamill doctor
 ```
 
 **It worked when** every check shows ✓, or `-` for a part you left off.
-[Changing it later](../setup/repository.md#changing-it-later) says what it checks.
+[Changing it later](../get-started/repository.md#changing-it-later) says what it checks.

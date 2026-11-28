@@ -1,4 +1,4 @@
-# Tune the rules
+# The rules Lunamill follows
 
 For someone who wants one of Lunamill's rules to read differently in
 their repository. At the end the rule reads your way, and you have

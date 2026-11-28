@@ -42,11 +42,11 @@ presets:
   one in your own `lunamill.yaml`, where a preset without `in` would
   replace it. It can set only `commands`, `plugins`, `site`, and
   `approval-policies`.
-  [Use a preset](../../customize/presets.md#how-presets-combine) says how it combines.
+  [Presets](../../customize/presets.md#how-presets-combine) says how it combines.
 
 - **A preset can't set** `repository`, `auto-merge.allow`, or
   `auto-merge.commands`, and can't list other presets
   ([why](../../customize/writing-a-preset.md#what-a-preset-cant-set)).
 
-[Use a preset](../../customize/presets.md) says how they combine, how to choose between two
+[Presets](../../customize/presets.md) says how they combine, how to choose between two
 that disagree, and how to write one.

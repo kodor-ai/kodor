@@ -57,7 +57,7 @@ session that got out of it would still find no key to your code host on its mach
 ## Who can pass the review without it
 
 Your branch rules require "Review verdict", and "Approval policies" where
-you have [approval policies](../features/approval-policies.md), from the cloud
+you have [approval policies](../reviews/approval-policies.md), from the cloud
 runner, not from Lunamill's own workflow. So a workflow that a pull request
 adds can pass them:
 

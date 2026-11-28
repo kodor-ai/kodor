@@ -16,7 +16,7 @@ You decide what merges.
 
 You need Node 22.18 or later, a repository on GitHub with the GitHub CLI
 signed in, and Claude Code signed in:
-[What you need](https://www.lunamill.ai/setup/repository#what-you-need) says how
+[What you need](https://www.lunamill.ai/get-started/repository#what-you-need) says how
 to check each. Install the `lunamill` command once on your machine:
 
 ```bash

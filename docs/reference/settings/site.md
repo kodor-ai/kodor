@@ -18,7 +18,7 @@ site:
 
 **It worked when** `lunamill site compare` builds your branch and the
 default branch, takes the screenshots, and prints where it saved them.
-[`lunamill site`](../../features/website-review.md#lunamill-site) has the details.
+[`lunamill site`](../../reviews/website-review.md#lunamill-site) has the details.
 
 Every setting `site` takes:
 

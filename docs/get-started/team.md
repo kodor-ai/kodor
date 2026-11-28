@@ -28,7 +28,7 @@ version.
   access, and from nobody else. There is nothing to list: give a
   teammate write access, and their reviews are answered.
 - **Each person installs Lunamill once,** on their own machine, as
-  [Install](../get-started/install.md) shows. A machine without it
+  [Install](install.md) shows. A machine without it
   is told so when a session starts.
 - **One version for everyone.** The repository names the version, in
   `.claude/lunamill.lock`, and each person's `lunamill` command runs that
@@ -52,7 +52,7 @@ version.
 ## Joining a repository that is already set up
 
 Clone it, and with the `lunamill` command
-[installed on your machine](../get-started/install.md), run in your
+[installed on your machine](install.md), run in your
 checkout:
 
 ```bash
@@ -68,7 +68,7 @@ part that is off.
 
 ## In a session on another machine
 
-1. **Install Lunamill there,** as [Install](../get-started/install.md)
+1. **Install Lunamill there,** as [Install](install.md)
    shows:
 
    ```bash

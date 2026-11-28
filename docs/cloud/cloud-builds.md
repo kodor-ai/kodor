@@ -9,9 +9,26 @@ This page is for someone deciding whether to build in the cloud, or who
 wants to know what happens when they do. At the end you know what each run
 does, what it costs, and which way of starting one fits you.
 
-[Set up a repository](../setup/repository.md) has the steps, and
+[Set up a repository](../get-started/repository.md) has the steps, and
 [GitHub Actions](../integrations/github-actions.md#workflows) has what runs
 there.
+
+This section's pages:
+
+- **Builds in the cloud**, this page: `lunamill build 12` builds ticket 12
+  with no session open on your machine. It needs a cloud runner, your
+  coding agent's token, and a token for your code host.
+- [Builds that start from the board](builds-from-the-board.md): moving a
+  ticket to Ready builds it. The poller, a small program, checks the board
+  on a schedule in the cloud and starts the build. It needs the board, and
+  builds in the cloud.
+- [Host the poller](hosting-the-poller.md): builds start within a minute
+  of the move, in place of at the next scheduled pass. It needs builds
+  that start from the board, and a server you run.
+- [Dependency updates](dependency-updates.md): each pull request your
+  dependency bot opens is moved along to merged, in the cloud three times
+  a day. It needs a cloud runner, and a dependency bot: a tool that opens
+  a pull request for each update.
 
 ## What you get
 
@@ -23,7 +40,7 @@ nobody had to watch.
 Two credentials, stored as secrets on the code host:
 your coding agent's credential, which pays for the session, and an access token for the
 code host, which the build acts as. On your own account,
-[`lunamill init`](../setup/repository.md#run-lunamill-init) asks for each and
+[`lunamill init`](../get-started/repository.md#run-lunamill-init) asks for each and
 stores it. In an organization, an owner stores the agent's credential once,
 with the key of the organization's own app on the code host, and the
 jobs that need an access token make one from that key, so `lunamill init`

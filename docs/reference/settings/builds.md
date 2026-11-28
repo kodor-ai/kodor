@@ -21,7 +21,7 @@ The three triggers:
   `/lunamill-build 12` in a session.
 - **`own-server`:** a small program you host, the poller, checks the board
   once a minute and starts a cloud build for each ticket in Ready.
-  [Hosting the poller](../../features/hosting-the-poller.md#hosting-the-poller-own-server) shows how
+  [Hosting the poller](../../cloud/hosting-the-poller.md#hosting-the-poller-own-server) shows how
   to run it.
 - **`github-action`:** a schedule on the cloud runner does the same every
   `poll-minutes` minutes, with nothing for you to host. On a private
@@ -41,7 +41,7 @@ Watch the spelling: the trigger is `github-action`, singular, and the
 runner is `github-actions`, plural.
 
 Whatever starts it, a cloud build runs on the cloud runner.
-[Builds](../../features/cloud-builds.md) explains each trigger. **It worked when** a ticket you
+[Builds](../../cloud/cloud-builds.md) explains each trigger. **It worked when** a ticket you
 move to Ready shows as In progress on the board within a few minutes. If
 nothing is watching the board, a ticket you move to Ready just sits there, and `lunamill status`
 marks it "not started": after 5 minutes with `own-server`, and after
@@ -51,7 +51,7 @@ marks it "not started": after 5 minutes with `own-server`, and after
 `github-action`, and on any value but the five above. It stops on a
 `max-per-hour` that isn't a whole number of 1 or more.
 
-A [session in the cloud](../../features/cloud-builds.md#what-a-session-can-use) reaches the npm
+A [session in the cloud](../../cloud/cloud-builds.md#what-a-session-can-use) reaches the npm
 registry and no other host, unless you list it. List a host under `hosts`
 when a command the session runs downloads from it, such as your package
 manager's registry:

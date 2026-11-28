@@ -38,7 +38,7 @@ spec when [`specs`](../reference/settings/specs.md#specs) is on.
   the ticket without one, and says which name it found:
   `missing: ## Threats, since the ticket names a credential this repository does not have: DEPLOY_TOKEN`.
   Once it is built, its pull request is read too, by the
-  [`credentials` policy](../features/credentials-policy.md#lunamills-own-policy).
+  [`credentials` policy](../reviews/credentials-policy.md#lunamills-own-policy).
 
 **How it asks.** In the session if you are there: each decision as a
 choice, the recommended answer first. Otherwise as one comment on the

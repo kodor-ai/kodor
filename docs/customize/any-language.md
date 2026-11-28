@@ -28,7 +28,7 @@ Python, or Go repository that means:
   [`commands.build-setup`](../reference/settings/commands.md#commandsbuild-setup). It
   installs your project's dependencies itself, from the registries you
   list under [`builds.hosts`](../reference/settings/builds.md#builds)
-  ([What a session can use](../features/cloud-builds.md#what-a-session-can-use)).
+  ([What a session can use](../cloud/cloud-builds.md#what-a-session-can-use)).
 - **Your commands stay yours.** The gate a build runs, and everything
   else under [`commands`](../reference/settings/commands.md#commands) in the settings, is
   whatever your project runs: `composer test`, `make check`,

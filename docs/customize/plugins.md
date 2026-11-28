@@ -1,4 +1,4 @@
-# Your own skills and agents
+# Plugins
 
 For someone who wants Lunamill to use a skill or an agent of their own:
 a reviewer for one part of the code, a builder for one kind of ticket, or
@@ -432,7 +432,7 @@ your own settings with `off: true`, as
   [`auto-merge`](../reference/settings/auto-merge.md#auto-merge). "Every migration needs a
   rollback" is a sentence in your project's instructions for the agent,
   and "Every migration needs a rollback that someone approves" is an
-  [approval policy](../features/approval-policies.md).
+  [approval policy](../reviews/approval-policies.md).
 - **A question you want every refinement to ask.** That is a line under
   "Refining: this repository" in `CLAUDE.md`, as [`refiner`](#refiner)
   says.

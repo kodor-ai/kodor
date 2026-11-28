@@ -192,7 +192,7 @@ installed into the branch's copy, with `cp -R vendor ../work/`.
 
 Quick checks that run before every commit a session on your machine makes.
 If one fails, the commit is blocked and the session sees why. No hook runs
-in a [session in the cloud](../../features/cloud-builds.md#what-a-session-can-use), so these do
+in a [session in the cloud](../../cloud/cloud-builds.md#what-a-session-can-use), so these do
 not either: put a check a build has to pass in
 [`commands.gate`](#commandsgate) too.
 

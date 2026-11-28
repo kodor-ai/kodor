@@ -7,7 +7,10 @@ of its own: [Write a ticket](tickets.md), [Refine](refine.md),
 [Build](build.md), [Review and answer](review.md), [Merge](merge.md), and
 [Follow-ups](follow-ups.md). [See where things stand](status.md) shows
 every ticket's state, and a [session](../reference/glossary.md#the-words)
-is one conversation with your coding agent.
+is one conversation with your coding agent. [Board](board.md) shows the
+same in one view, with the session that has each ticket and its cost,
+kept up to date in the cloud after each change to a ticket. It needs a
+board, and a token that can write to it.
 
 ## From a ticket to a merge
 
@@ -24,7 +27,7 @@ is one conversation with your coding agent.
 Everything a session on your machine does, it does as you: through your
 account on the code host and your coding agent's subscription. A session
 in the cloud has no account: a job with no AI checks what it left, and does
-it as [the account builds act as](../features/cloud-builds.md#what-a-build-in-the-cloud-does).
+it as [the account builds act as](../cloud/cloud-builds.md#what-a-build-in-the-cloud-does).
 No step needs a service of Lunamill's own.
 
 ## The six states

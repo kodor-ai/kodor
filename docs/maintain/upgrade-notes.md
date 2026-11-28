@@ -144,7 +144,7 @@ deletes them.
      `review / Lunamill files in step`, and a name that starts `factory /`,
      such as `factory / Pull request / Record the verdict`, to the same
      name starting `lunamill /`.
-   - **A poller you host.** If you [host the poller](../features/hosting-the-poller.md#hosting-the-poller-own-server),
+   - **A poller you host.** If you [host the poller](../cloud/hosting-the-poller.md#hosting-the-poller-own-server),
      run the image `ghcr.io/lunamill-ai/lunamill-poller` of the version in
      `.claude/lunamill.lock`, and rename its `FACTORY_REPOSITORY` and
      `FACTORY_BOARD_TOKEN` to `LUNAMILL_REPOSITORY` and `LUNAMILL_BOARD_TOKEN`.
@@ -193,7 +193,7 @@ yours: change each to its new name, such as `/lunamill-build`.
 This covers a repository. No organization was set up with the old
 package's `factory init --org`, so there is nothing of an organization's
 to move: set one up with `lunamill init --org`, as
-[Setting up an organization](../setup/organization.md) says.
+[Setting up an organization](../get-started/organization.md) says.
 
 **It worked when** [`lunamill doctor`](../reference/cli.md), which checks the whole
 setup, passes in the repository, and each pull request opened after the merge
@@ -224,7 +224,7 @@ reported".
 
 ## The poller reads your settings
 
-From this release, a [poller you host](../features/hosting-the-poller.md#hosting-the-poller-own-server)
+From this release, a [poller you host](../cloud/hosting-the-poller.md#hosting-the-poller-own-server)
 reads [`tickets.board`](../reference/settings/tickets.md#tickets),
 [`tickets.columns`](../reference/settings/tickets.md#ticketscolumns),
 [`tickets.labels`](../reference/settings/tickets.md#ticketslabels), and
@@ -236,9 +236,9 @@ already read them, and nothing changes for it.
 1. Merge the pull request that updates the factory.
 2. Run the poller's image of the version on the `version:` line of
    `.claude/factory.lock`, as
-   [Hosting the poller](../features/hosting-the-poller.md#hosting-the-poller-own-server) shows.
+   [Hosting the poller](../cloud/hosting-the-poller.md#hosting-the-poller-own-server) shows.
 3. Take the variables it no longer reads out of its environment:
-   [What it reads](../features/builds-from-the-board.md#what-it-reads) lists them. Until you do, it
+   [What it reads](../cloud/builds-from-the-board.md#what-it-reads) lists them. Until you do, it
    ignores them, and names each one in its log when it starts.
 
 **It worked when** the poller's log, wherever your host keeps a
@@ -270,7 +270,7 @@ no follow-ups ticket anymore, and the factory no longer knows its label.
    the coding agent, such as `CLAUDE.md`, which win over the factory's rules,
    and out of a [plugin](../customize/plugins.md) of your own. `factory follow-up` takes a
    title and a text now, not a file and a line.
-4. If you [host the poller](../features/hosting-the-poller.md#hosting-the-poller-own-server), take
+4. If you [host the poller](../cloud/hosting-the-poller.md#hosting-the-poller-own-server), take
    `FACTORY_FOLLOW_UP_LABEL` out of its environment, if you set it there.
 
 **It worked when** `factory config check` prints `✓ The settings are valid.`
@@ -313,7 +313,7 @@ change. Four things differ:
   signed commits stops its pull requests from merging.
 - **A session reaches only the npm registry** unless you list more under
   [`builds.hosts`](../reference/settings/builds.md#builds), and neither Docker nor Git LFS works in it
-  ([What a session can use](../features/cloud-builds.md#what-a-session-can-use)).
+  ([What a session can use](../cloud/cloud-builds.md#what-a-session-can-use)).
 
 **It worked when** the next pull request you mark ready gets a review.
 
@@ -377,7 +377,7 @@ this release, and do these steps in the repository's checkout.
    - If `.github/dependabot.yml` has a group for the factory or for a
      preset, delete the group, and its name from any other group's
      `exclude-patterns`. Dependabot no longer sees either.
-     [Dependency bots](../features/dependency-updates.md#dependency-bots) has the
+     [Dependency bots](../cloud/dependency-updates.md#dependency-bots) has the
      `ignore` entry to add to the `github-actions` update when
      Dependabot updates your workflow files.
 6. **Commit all of it on a branch,** and open a pull request. Three of its
@@ -428,7 +428,7 @@ leaves it where it is.
 
 If you renamed the label under
 [`tickets.labels`](../reference/settings/tickets.md#ticketslabels) and host your own
-[poller](../features/builds-from-the-board.md#the-poller), update the poller too, as
+[poller](../cloud/builds-from-the-board.md#the-poller), update the poller too, as
 [The poller reads your settings](#the-poller-reads-your-settings) says:
 it then reads the new name from your settings.
 
@@ -439,7 +439,7 @@ the update, less any you took the label off.
 
 From this release, a change your users will see, and that isn't small,
 gets the `spec` label and a [Spec, a design, and a list of
-tasks](../features/specs.md#a-change-your-users-will-see) in its ticket, whatever
+tasks](../customize/specs.md#a-change-your-users-will-see) in its ticket, whatever
 [`specs`](../reference/settings/specs.md#specs) says. Before it, a repository with
 `specs: none`, or no `specs` line, which means the same, got only a list
 of acceptance criteria. Nothing stops on the update: tickets refined
@@ -568,7 +568,7 @@ Board 3 has a column of the factory's name for each:
 For a state whose column your board doesn't have, init asks which column
 shows it, offering your columns, no column, or a new column with the
 factory's name. When it needs Claude Code to suggest columns, it asks
-as [You already have a board](../features/board.md#you-already-have-a-board)
+as [You already have a board](../workflow/board.md#you-already-have-a-board)
 shows.
 
 Init then lists what it will do and asks "Go ahead?". Once you type
@@ -738,7 +738,7 @@ needed, and the rest are worth a look while the file is open.
   [`commands.coverage`](../reference/settings/commands.md#commandscoverage) and
   [`commands.relock`](../reference/settings/commands.md#commandsrelock).
 - **Four more roles for plugins:** your own refiner, prover, test
-  reviewers, and conflict resolvers ([Your own skills and agents](../customize/plugins.md#the-roles)).
+  reviewers, and conflict resolvers ([Plugins](../customize/plugins.md#the-roles)).
 - **The default branch is read, not assumed.** A repository whose default
   branch is not `main` needs no setting: `factory sync` writes the
   branch's name where the workflows need it.

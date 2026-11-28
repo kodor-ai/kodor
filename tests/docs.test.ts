@@ -347,6 +347,26 @@ export function productNamesIn(page: string, text: string): string[] {
   return found;
 }
 
+/** The folders under `docs/`, one for each section of the docs site. */
+const SECTIONS = [
+  "get-started",
+  "workflow",
+  "customize",
+  "reviews",
+  "cloud",
+  "security",
+  "integrations",
+  "maintain",
+  "reference",
+  "about",
+];
+
+/** A feature page: each page under `docs/reviews/` and `docs/cloud/` but
+ * an overview, and the board and specs pages. */
+const isFeaturePage = (page: string) =>
+  (/^docs\/(reviews|cloud)\//.test(page) && !page.endsWith("README.md")) ||
+  ["docs/workflow/board.md", "docs/customize/specs.md"].includes(page);
+
 /** A feature page's `##` headings, in order. */
 const FEATURE_SHAPE = [
   "What you get",
@@ -1228,7 +1248,7 @@ describe("the docs on spec tools", () => {
 
   it("give every visible change a Spec, a design, and tasks, whatever the tool", () => {
     const workflow = flat(
-      "docs/features/specs.md",
+      "docs/customize/specs.md",
       "### A change your users will see",
     );
     for (const part of ["- **Spec:**", "- **Design:**", "- **Tasks:**"])
@@ -1238,7 +1258,7 @@ describe("the docs on spec tools", () => {
 
   it("say on the setup page what to answer init's spec tool question, and when it is skipped", () => {
     const setup = sectionOf(
-      read("docs/setup/repository.md"),
+      read("docs/get-started/repository.md"),
       "## Run `lunamill init`",
     );
     const row = rows(setup).find(
@@ -1271,7 +1291,7 @@ describe("the docs on an organization's branch names", () => {
 
   it("say that init --org asks for the pattern, where it is kept, and that a repository's setup does not ask", () => {
     const setup = flatly(
-      "docs/setup/organization.md",
+      "docs/get-started/organization.md",
       "## Set an organization up, once",
     );
     expect(setup).toContain(
@@ -1305,7 +1325,7 @@ describe("the docs on Lunamill's own approval policy", () => {
 
   it("name the example of a script and an agent together raw-sql, so copying it can't replace credentials", () => {
     const agent = sectionOf(
-      read("docs/features/approval-policies.md"),
+      read("docs/reviews/approval-policies.md"),
       "### Checking with an agent",
     );
     expect(agent).toContain("  - name: raw-sql\n");
@@ -1316,7 +1336,7 @@ describe("the docs on Lunamill's own approval policy", () => {
     expect(
       flatly(settingsPage("approval-policies"), "# `approval-policies`"),
     ).toContain(
-      "Lunamill adds one policy of its own, `credentials` ([Lunamill's own policy](../../features/credentials-policy.md#lunamills-own-policy)), which `off: true` turns off.",
+      "Lunamill adds one policy of its own, `credentials` ([Lunamill's own policy](../../reviews/credentials-policy.md#lunamills-own-policy)), which `off: true` turns off.",
     );
   });
 
@@ -1328,7 +1348,7 @@ describe("the docs on Lunamill's own approval policy", () => {
 
   it("give the rule's measured counts", () => {
     expect(
-      flatly("docs/features/credentials-policy.md", "### What it reads"),
+      flatly("docs/reviews/credentials-policy.md", "### What it reads"),
     ).toContain(
       "In two repositories that use Lunamill, it picked 31 of 259 merged changes, about 1 in 8.",
     );
@@ -1442,11 +1462,11 @@ describe("the upgrade notes", () => {
 });
 
 describe("productNamesIn", () => {
-  const page = "docs/features/board.md";
+  const page = "docs/workflow/board.md";
 
   it("finds a product named in prose, with the kind to say instead", () => {
     expect(productNamesIn(page, "Sessions run in Claude Code.")).toEqual([
-      'docs/features/board.md:1: names Claude. Say "the coding agent", or link its page under docs/integrations/.',
+      'docs/workflow/board.md:1: names Claude. Say "the coding agent", or link its page under docs/integrations/.',
     ]);
   });
 
@@ -1481,7 +1501,7 @@ describe("productNamesIn", () => {
       "Then GitHub.",
     ].join("\n");
     expect(productNamesIn(page, text)).toEqual([
-      expect.stringMatching(/^docs\/features\/board\.md:4: names GitHub/),
+      expect.stringMatching(/^docs\/workflow\/board\.md:4: names GitHub/),
     ]);
   });
 
@@ -1510,9 +1530,15 @@ describe("the docs, naming tools and on their shapes", () => {
     );
   });
 
+  it("keep developing.md and the ten sections' folders under docs/, and nothing else", () => {
+    expect(readdirSync(join(PACKAGE, "docs")).sort()).toEqual(
+      [...SECTIONS, "developing.md"].sort(),
+    );
+  });
+
   it("put each feature page on its shape", () => {
     const found = pages()
-      .filter((p) => p.startsWith("docs/features/") && !p.endsWith("README.md"))
+      .filter(isFeaturePage)
       .flatMap((p) => offShape(p, read(p), FEATURE_SHAPE, "a feature page's"));
     expect(found).toEqual([]);
   });

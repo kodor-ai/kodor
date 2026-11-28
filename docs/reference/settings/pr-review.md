@@ -14,7 +14,7 @@ pr-review: true
   each pull request's "Review verdict" status passes, reading "The
   automated review is off". `lunamill config get pr-review` prints `on`
   or `off`.
-  [The automated review](../../features/automated-review.md) has what it
+  [Automated PR review](../../reviews/automated-review.md) has what it
   needs.
 - **The reviewer may run the pull request's own code** to confirm something
   it suspects, such as one test. It does so in

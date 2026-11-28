@@ -148,7 +148,7 @@ has tested about one tool, are on that tool's page:
 - **A cloud session's commits are never signed,** on your own account or
   in an organization. No job that runs a session holds a signing key. The
   pull requests that update Lunamill can be signed, on your own account
-  ([Set up a repository](../setup/repository.md#run-lunamill-init)). Verified
+  ([Set up a repository](../get-started/repository.md#run-lunamill-init)). Verified
   commits under an app are _[Planned](../developing.md#what-is-built)_, as
   ticket 77. A repository whose rules require signed commits on every
   branch cannot use cloud builds.
@@ -176,9 +176,9 @@ has tested about one tool, are on that tool's page:
 - **A ticket that changes a file under `.github/workflows/` is built on
   your machine.** A build in the cloud that could push one could read your
   repository's secrets
-  ([A change to a workflow file](../features/cloud-builds.md#a-change-to-a-workflow-file)).
+  ([A change to a workflow file](../cloud/cloud-builds.md#a-change-to-a-workflow-file)).
 - **No Docker and no Git LFS files in a cloud session, and a browser needs
-  `--no-sandbox`** ([What a session can use](../features/cloud-builds.md#what-a-session-can-use)).
+  `--no-sandbox`** ([What a session can use](../cloud/cloud-builds.md#what-a-session-can-use)).
 - **A cloud session reaches only the npm registry and the hosts under
   [`builds.hosts`](../reference/settings/builds.md#builds).** It has no web search, and
   it can't reach your code host at all. So a package your code host

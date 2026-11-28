@@ -9,7 +9,7 @@ needs no board, no secrets, and nothing to host.
 **If your repository belongs to an organization,** nothing on this page
 changes. Before you turn on a feature that runs in the cloud, ask an owner
 whether the organization is set up:
-[Which setup is yours](../setup/README.md) says why.
+[Where to start](where-to-start.md) says why.
 
 A word you do not know is in the [glossary](../reference/glossary.md).
 
@@ -23,7 +23,7 @@ A word you do not know is in the [glossary](../reference/glossary.md).
 
 Today the code host is [GitHub](../integrations/github.md) and the
 coding agent is [Claude Code](../integrations/claude-code.md), and
-[What you need](../setup/repository.md#what-you-need) says how to check each.
+[What you need](repository.md#what-you-need) says how to check each.
 Your repository can be written in any language:
 [A repository that is not JavaScript](../customize/any-language.md#a-repository-that-is-not-javascript)
 says what that takes.
@@ -65,7 +65,7 @@ none. Keep them checked instead if you want the full setup now. If
 your repository belongs to an organization, and one of its owners has
 already run Lunamill's setup for the whole organization, init asks
 less, and for no token:
-[In an organization](../setup/repository.md#in-an-organization) shows what you
+[In an organization](repository.md#in-an-organization) shows what you
 see.
 
 Then it asks how a change is checked:
@@ -226,12 +226,12 @@ optional, stands alone, and can come later.
   and says how to bring your default branch up to date once it merges. In
   an organization whose owner has run Lunamill's setup for it, init
   asks for no token.
-  [Set up a repository](../setup/repository.md#run-lunamill-init) says what each
+  [Set up a repository](repository.md#run-lunamill-init) says what each
   part gives you and what it asks.
 - **A command before every commit a session makes,** such as your linter:
   a few lines under
   [`commands.before-commit`](../reference/settings/commands.md#commandsbefore-commit).
 - **Your own reviewers,** so a change to your content or your design is
   read by an expert agent: a few lines under
-  [`plugins`](../reference/settings/plugins.md#plugins), which [Your own skills and agents](../customize/plugins.md)
+  [`plugins`](../reference/settings/plugins.md#plugins), which [Plugins](../customize/plugins.md)
   walks through.

@@ -1,4 +1,4 @@
-# Use a preset
+# Presets
 
 This page is for a team that sets Lunamill up the same way in several
 repositories. A preset is a folder in a repository on your code host. It
@@ -68,7 +68,7 @@ able to read the preset's repository:
 
 A repository that is not set up yet needs none of this section:
 `lunamill init` adds its presets as it sets the repository up
-([Run `lunamill init`](../setup/repository.md#run-lunamill-init)). It takes them
+([Run `lunamill init`](../get-started/repository.md#run-lunamill-init)). It takes them
 from the first of these that applies:
 
 - the presets you name, with `lunamill init --preset NAME`, once for
@@ -280,7 +280,7 @@ repository keeps the preset as it was, and keeps working. To stay on the
 commit you have, close the pull request: the job opens another only when
 the preset changes again.
 
-The job needs [builds in the cloud](../features/cloud-builds.md). Without them, or to
+The job needs [builds in the cloud](../cloud/cloud-builds.md). Without them, or to
 update now, run [`lunamill update`](../maintain/updating.md#doing-it-yourself)
 yourself.
 

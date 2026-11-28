@@ -7,7 +7,7 @@ page covers your case.
 
 ## Try it without committing to it
 
-Do the [quick start](../get-started/quick-start.md), and do not merge the pull request
+Do the [quick start](quick-start.md), and do not merge the pull request
 `lunamill init` opens. Your checkout is left on that pull request's
 branch, `set-up-lunamill`: start an agent session there and refine and
 build one ticket. If you decide against it, close the pull request and
@@ -18,7 +18,7 @@ have already merged.
 
 | What your repository already has                    | Where to go                                                                        |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| A board, or tickets with fields of their own        | [The board](../features/board.md#you-already-have-a-board)                         |
+| A board, or tickets with fields of their own        | [Board](../workflow/board.md#you-already-have-a-board)                             |
 | Several packages in one repository                  | [A monorepo](../customize/monorepo.md)                                             |
 | A language other than JavaScript                    | [Any language](../customize/any-language.md)                                       |
 | Several people working on it                        | [Work as a team](team.md)                                                          |
@@ -34,7 +34,7 @@ have already merged.
   attribution lines are turned off, so a session's commits and pull
   requests carry no line naming an AI: they are yours. A cloud build's
   commits name the agent as their author instead
-  ([Builds in the cloud](../features/cloud-builds.md)). If your settings already
+  ([Builds in the cloud](../cloud/cloud-builds.md)). If your settings already
   say how to attribute, that stays. Your existing hooks, permissions, and
   settings stay as they are.
 - **Your skills and agents:** untouched. Everything Lunamill adds is

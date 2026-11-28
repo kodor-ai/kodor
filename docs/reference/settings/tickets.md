@@ -44,7 +44,7 @@ The board has one column for each of the six
 [states](../../workflow/README.md#the-six-states) a ticket goes through. This block
 says which of your board's columns shows each state, and it names all
 six. `lunamill init` writes it for you, from the board you choose: see
-[You already have a board](../../features/board.md#you-already-have-a-board).
+[You already have a board](../../workflow/board.md#you-already-have-a-board).
 There is no default: your board's column names may not be Lunamill's, and a guess would put tickets in the wrong column without
 telling you.
 
@@ -165,7 +165,7 @@ tickets:
 ```
 
 **On the board,** besides moving a ticket between columns, the
-[board sync](../../features/board.md) fills in three Lunamill fields so you
+[board sync](../../workflow/board.md) fills in three Lunamill fields so you
 can see at a glance what is happening to a ticket:
 
 - **`session`:** which session is working on the ticket, or "Waiting on
@@ -198,7 +198,7 @@ instead, or write `none` to stop the board sync filling one in.
 description, each under its own heading. Each can go instead in a ticket
 field that holds text, which on
 [GitHub Issues](../../integrations/github-issues.md) is an issue field: see
-[Your tickets already have fields](../../features/board.md#your-tickets-already-have-fields),
+[Your tickets already have fields](../../workflow/board.md#your-tickets-already-have-fields),
 which also says why a board field can't hold one.
 
 | Key                   | What Lunamill field holds                                                                                                                                |
@@ -250,10 +250,10 @@ tickets:
     spec: needs-spec # refinement adds needs-spec, not spec
 ```
 
-| Key        | Default name | What the label marks                                                                                                              |
-| ---------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
-| `spec`     | `spec`       | A change your users will see, so [refinement writes a Spec](../../features/specs.md#a-change-your-users-will-see) into the ticket |
-| `lunamill` | `lunamill`   | A ticket Lunamill works on: [Which tickets are Lunamill's](../../workflow/tickets.md#which-tickets-are-lunamills)                 |
+| Key        | Default name | What the label marks                                                                                                               |
+| ---------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
+| `spec`     | `spec`       | A change your users will see, so [refinement writes a Spec](../../customize/specs.md#a-change-your-users-will-see) into the ticket |
+| `lunamill` | `lunamill`   | A ticket Lunamill works on: [Which tickets are Lunamill's](../../workflow/tickets.md#which-tickets-are-lunamills)                  |
 
 - **Write only the keys you change.** A key you leave out keeps its
   default name. `lunamill init` doesn't ask about labels, and doesn't write

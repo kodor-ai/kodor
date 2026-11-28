@@ -19,7 +19,7 @@ a poller you host or one on a schedule in the cloud.
 
 ## What it needs
 
-A [board](board.md) with a Ready column, and
+A [board](../workflow/board.md) with a Ready column, and
 [builds in the cloud](cloud-builds.md), since each build the poller
 starts runs there.
 
@@ -155,7 +155,7 @@ does no further check.
 **An organization has one poller for all its repositories.** It is a
 schedule in the organization's `lunamill-config` repository, which
 `lunamill init --org` sets up
-([Set an organization up, once](../setup/organization.md#set-an-organization-up-once)).
+([Set an organization up, once](../get-started/organization.md#set-an-organization-up-once)).
 Each pass reads the organization's board once, and for each repository
 with a ticket in Ready it does what the list above says, in that
 repository: the same tickets, in the same order, with that repository's

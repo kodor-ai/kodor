@@ -35,7 +35,7 @@ in the column it's in, with its fields as they were, and nothing builds
 it. To work a ticket by hand, remove the label first. While a ticket has
 the label, Lunamill keeps its card in the column the ticket's state
 calls for, which it works out from what sessions record on the ticket,
-each time the [board sync](../features/board.md) runs. It keeps two moves of yours: to Ready, which
+each time the [board sync](board.md) runs. It keeps two moves of yours: to Ready, which
 approves a build, and back to Backlog. Drag a labeled card anywhere
 else and the next sync moves it back.
 
