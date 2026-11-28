@@ -133,6 +133,13 @@ automated review of the newest commit found it ready.
 that refines a ticket in place of Lunamill's own. There are seven.
 [Plugins](../customize/plugins.md#the-roles) lists them.
 
+**Rules.** The process every session follows, whatever the ticket, such
+as how small a change can be and still skip the heavier steps.
+`lunamill sync` writes them into `.claude/lunamill/rules.md`, and your
+own instructions for the coding agent, such as `CLAUDE.md`, win over
+them. [What the sync copies in](../customize/README.md#what-the-sync-copies-in)
+says more.
+
 **Session.** One conversation with the coding agent in your repository, on
 your machine or in the cloud. In the cloud it is also the middle job of a
 cloud run, and it has no sign-in to the code host.

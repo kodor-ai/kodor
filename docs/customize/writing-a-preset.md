@@ -2,7 +2,7 @@
 
 For someone who shares settings across several repositories. A preset is
 a folder in a repository on your code host that holds the settings those
-repositories share ([Presets](presets.md#the-idea)). At the end a
+repositories share ([Presets](README.md#presets)). At the end a
 repository holds your preset, and others follow it.
 
 ## Making the repository

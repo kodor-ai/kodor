@@ -2,7 +2,8 @@
 
 For someone who wants one of Lunamill's rules to read differently in
 their repository. At the end the rule reads your way, and you have
-checked what the change does.
+checked what the change does. [What the sync copies in](README.md#what-the-sync-copies-in)
+in the Customize overview says what the rules are.
 
 ## Change a number
 
