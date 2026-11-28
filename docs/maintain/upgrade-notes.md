@@ -144,10 +144,18 @@ deletes them.
      run the image `ghcr.io/lunamill-ai/lunamill-poller` of the version in
      `.claude/lunamill.lock`, and rename its `FACTORY_REPOSITORY` and
      `FACTORY_BOARD_TOKEN` to `LUNAMILL_REPOSITORY` and `LUNAMILL_BOARD_TOKEN`.
+   - **A public repository's Actions policy.** The old command added a
+     policy named "Software factory" that lets
+     `.github/workflows/factory.yml` run on `pull_request_target`
+     ([A public repository](../integrations/github.md#a-public-repository)).
+     Under Settings, Actions, Policies, open it, rename it "Lunamill", and
+     add `.github/workflows/lunamill.yml` to the workflow files it targets,
+     keeping the old one until the merge.
 
 8. Merge the pull request. Then delete each `FACTORY_` secret and
-   variable, such as with `gh secret delete FACTORY_BOARD_TOKEN`, and
-   uninstall the old command:
+   variable, such as with `gh secret delete FACTORY_BOARD_TOKEN`, remove
+   `.github/workflows/factory.yml` from a public repository's "Lunamill"
+   policy, and uninstall the old command:
 
    ```bash
    npm uninstall -g @davidbyoung/software-factory

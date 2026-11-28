@@ -8,6 +8,7 @@ import {
   TRIGGERS,
   parseSettings,
 } from "../src/config.mts";
+import { TICKET_LABELS } from "../src/labels.mts";
 import { LUNAMILL_COLUMNS } from "./lunamill-columns";
 import { CODE_HOST } from "./settings-fixture";
 
@@ -85,6 +86,17 @@ describe("tickets.columns in the schema", () => {
     expect(Object.keys(columns.properties)).toHaveLength(6);
     for (const state of Object.values(columns.properties))
       expect(state.description).not.toMatch(/Default/);
+  });
+
+  it("gives each ticket label the default name the code gives it", () => {
+    const labels = blockAt("tickets.labels").properties as Record<
+      string,
+      { description: string }
+    >;
+    for (const [key, name] of Object.entries(TICKET_LABELS))
+      expect(labels[key]!.description).toMatch(
+        new RegExp(`Default: ${name}\\.$`),
+      );
   });
 
   it("says a board needs all six states", () => {

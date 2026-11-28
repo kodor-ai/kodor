@@ -155,7 +155,7 @@
         "lunamill": {
           "type": "string",
           "minLength": 1,
-          "description": "The label on every ticket Lunamill works on: it acts on no other. Default: Lunamill."
+          "description": "The label on every ticket Lunamill works on: it acts on no other. Default: lunamill."
         }
       }
     },
