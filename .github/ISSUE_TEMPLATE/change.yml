@@ -1,12 +1,12 @@
 name: Change
-description: A new feature, or a change to how lunamill works.
+description: A new feature, or a change to how Lunamill works.
 labels: [enhancement]
 body:
   - type: textarea
     id: change
     attributes:
       label: What and why
-      description: The change, and the problem it solves for someone using lunamill or setting it up.
+      description: The change, and the problem it solves for someone using Lunamill or setting it up.
     validations:
       required: true
   - type: textarea
@@ -15,7 +15,7 @@ body:
       label: Done when
       description: >-
         What you will see once it is finished: a command's output, a setting,
-        or what lunamill writes into a repository. This is how the change
+        or what Lunamill writes into a repository. This is how the change
         will be judged done.
       placeholder: |
         - lunamill init asks which model the CI review uses

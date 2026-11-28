@@ -1,5 +1,5 @@
 name: Bug
-description: Something lunamill does not do as it should.
+description: Something Lunamill does not do as it should.
 labels: [bug]
 body:
   - type: input
@@ -14,7 +14,7 @@ body:
     id: version
     attributes:
       label: Version
-      description: The lunamill version, from `.claude/lunamill.lock` or `npm ls @lunamill-ai/lunamill` in the repository it ran in.
+      description: The Lunamill version, from `.claude/lunamill.lock` or `npm ls @lunamill-ai/lunamill` in the repository it ran in.
       placeholder: 0.1.2
     validations:
       required: true

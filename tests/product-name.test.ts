@@ -64,6 +64,7 @@ const READ = [
   "approval-policies",
   "settings.schema.json",
   ".claude-plugin/plugin.json",
+  ".github/ISSUE_TEMPLATE",
 ];
 
 const SCRIPTS = ["src", "bin"];
@@ -131,9 +132,9 @@ describe("the product's name", () => {
     },
   );
 
-  it("is capitalized in the prose of every page, skill, agent, and rule", () => {
+  it("is capitalized in the prose of every page, skill, agent, rule, and issue template", () => {
     const found = READ.flatMap(files)
-      .filter((f) => f.endsWith(".md"))
+      .filter((f) => /\.(md|ya?ml)$/.test(f))
       .flatMap((f) =>
         lowercaseNames(readFileSync(f, "utf8")).map((line) => `${f}: ${line}`),
       );
