@@ -1557,3 +1557,64 @@ describe("the docs, naming tools and on their shapes", () => {
     expect(found).toEqual([]);
   });
 });
+
+describe("the docs' sections", () => {
+  /** The links on `page` to the other pages of its own folder. */
+  const linkedSiblings = (page: string, text: string) =>
+    [...text.matchAll(/\]\(([^)\s#/]+\.md)(?:#[^)]*)?\)/g)]
+      .map((m) => posix.join(posix.dirname(page), m[1]!))
+      .filter((p) => p !== page);
+
+  /** The other pages of the folder `page` is in. */
+  const siblings = (page: string) =>
+    pages().filter(
+      (p) => posix.dirname(p) === posix.dirname(page) && p !== page,
+    );
+
+  it("title each page as the sections list it", () => {
+    const titles: Record<string, string> = {
+      "docs/get-started/where-to-start.md": "Where to start",
+      "docs/workflow/board.md": "Board",
+      "docs/customize/README.md": "How Lunamill fits your repository",
+      "docs/customize/rules.md": "The rules Lunamill follows",
+      "docs/customize/plugins.md": "Plugins",
+      "docs/customize/presets.md": "Presets",
+      "docs/customize/specs.md": "Specs",
+      "docs/reviews/README.md": "What decides whether a PR merges",
+      "docs/reviews/automated-review.md": "Automated PR review",
+      "docs/reviews/credentials-policy.md": "Credentials approval policy",
+      "docs/reviews/auto-merge.md": "PRs that merge themselves",
+      "docs/reviews/website-review.md": "Automated website review",
+    };
+    for (const [page, title] of Object.entries(titles))
+      expect(read(page).split("\n")[0], page).toBe(`# ${title}`);
+  });
+
+  it("give each new overview one line for each page of its section", () => {
+    for (const page of ["docs/customize/README.md", "docs/reviews/README.md"])
+      expect(
+        new Set(linkedSiblings(page, sectionOf(read(page), "## The pages"))),
+        page,
+      ).toEqual(new Set(siblings(page)));
+  });
+
+  it("list the pages of Builds in the cloud before the first heading of its first page", () => {
+    const page = "docs/cloud/cloud-builds.md";
+    const lead = read(page).split(/^## /m)[0]!;
+    expect(new Set(linkedSiblings(page, lead))).toEqual(
+      new Set(siblings(page)),
+    );
+  });
+
+  it("give the rules a glossary entry, and open Presets and the rules on their task", () => {
+    expect(read("docs/reference/glossary.md")).toContain("\n**Rules.** ");
+    for (const page of [
+      "docs/customize/presets.md",
+      "docs/customize/rules.md",
+    ]) {
+      const opening = read(page).split(/^## /m)[0]!;
+      expect(opening, page).toMatch(/\]\(README\.md#[^)]+\)/);
+      expect(read(page), page).not.toContain("## The idea");
+    }
+  });
+});
