@@ -36,7 +36,7 @@ Decide about each one while you review the pull request:
 - **To have it fixed in this pull request,** submit a review, as you would
   for any change you want, and write "fix 1" in it. Leave its checkbox
   empty. In the cloud, that starts
-  [an answer](../features/cloud-builds.md#what-a-build-in-the-cloud-does). For a pull request
+  [an answer](../cloud/cloud-builds.md#what-a-build-in-the-cloud-does). For a pull request
   built on your computer, the session that built it answers, if it is still
   open. Otherwise start one with `/lunamill-address-review 90`, 90 being the
   pull request's number.

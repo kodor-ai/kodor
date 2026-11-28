@@ -17,7 +17,7 @@ plugins:
 
 Every role is optional. Leaving one out never turns a step off: Lunamill does that step its own way. A reviewer is an agent, since it only
 reads and reports. Every other role takes a skill, which the session
-follows itself. [Your own skills and agents](../../customize/plugins.md) says what each role is handed and
+follows itself. [Plugins](../../customize/plugins.md) says what each role is handed and
 what it has to give back.
 
 | Role                  | What you list | How many | When it is used                                                                               | If you list none                                                                                                            |

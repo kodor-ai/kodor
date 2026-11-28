@@ -20,14 +20,14 @@ merge its pull requests.
 - **The same owner for all of them.** A ticket can't span two accounts or
   two organizations.
 - **A board or builds in the cloud, set up in each one**
-  ([Which setup is yours](../setup/README.md)). Either stores an access token,
+  ([Where to start](../get-started/where-to-start.md)). Either stores an access token,
   which is how one repository's checks see another's pull requests. Without
   it you still refine and build this way, and you get every pull request.
   But nothing [holds a merge](#merge-them), and you close the ticket
   yourself.
 - **Write access to each one,** to make the list, and to build on your
   machine. A build in the
-  cloud uses [the account builds act as](../features/cloud-builds.md#what-a-build-in-the-cloud-does)
+  cloud uses [the account builds act as](../cloud/cloud-builds.md#what-a-build-in-the-cloud-does)
   in place of yours.
 
 ## Refine it
@@ -156,7 +156,7 @@ is `own-server` or `github-action`, moving the ticket to Ready does the
 same. Where it is `manual`, the default, that starts nothing.
 
 The repositories are built one at a time, in the order they merge. Each is
-an ordinary [build in the cloud](../features/cloud-builds.md#what-a-build-in-the-cloud-does)
+an ordinary [build in the cloud](../cloud/cloud-builds.md#what-a-build-in-the-cloud-does)
 in its own repository, with that repository's secrets and setup. When one
 opens its pull request, it starts the next, which is given a copy of the
 earlier ones' code to read.

@@ -1,4 +1,4 @@
-# The board
+# Board
 
 For someone who wants every ticket's state in one view. At the end your
 board has a column for each state, and Lunamill keeps it up to date.
@@ -6,7 +6,7 @@ board has a column for each state, and Lunamill keeps it up to date.
 ## What you get
 
 A column for each of a ticket's
-[six states](../workflow/README.md#the-six-states), and four fields Lunamill keeps up to date. The board sync, a workflow in your repository
+[six states](README.md#the-six-states), and four fields Lunamill keeps up to date. The board sync, a workflow in your repository
 that reads what each session recorded on its ticket, moves each ticket to
 its column and fills in the fields
 ([The fields the sync writes](#the-fields-the-sync-writes)).
@@ -32,7 +32,7 @@ holds what refinement writes.
 
 ### You already have a board
 
-A ticket is always in one of six [states](../workflow/README.md#the-six-states),
+A ticket is always in one of six [states](README.md#the-six-states),
 and Lunamill shows each state as a column of your board. The settings
 call the states `backlog`, `refining`, `ready`, `building`, `review`, and
 `done`, in that order. `lunamill init` saves which of your columns shows
@@ -40,7 +40,7 @@ each in [`tickets.columns`](../reference/settings/tickets.md#ticketscolumns), al
 six, and every Lunamill command needs all six there.
 
 **In an organization,** the board is chosen once, by the owner who runs
-[`lunamill init --org`](../setup/organization.md#set-an-organization-up-once).
+[`lunamill init --org`](../get-started/organization.md#set-an-organization-up-once).
 For a board the organization already has, that command asks about its
 columns exactly as this section shows `lunamill init` doing, and saves
 the answer in the organization's [preset](../customize/presets.md), the file
@@ -192,7 +192,7 @@ ticket's description. At the end, refining a ticket fills in your
 fields, and the description holds your text and whatever has no field.
 If your tickets have no such field, skip this section: nothing changes.
 
-[Refining a ticket](../workflow/refine.md#lunamill-refine), with `/lunamill-refine N`,
+[Refining a ticket](refine.md#lunamill-refine), with `/lunamill-refine N`,
 writes four parts after your own text, each under its own heading. These
 are Lunamill's fields for a refined ticket:
 
@@ -205,7 +205,7 @@ are Lunamill's fields for a refined ticket:
 
 A ticket has a Spec or Acceptance criteria, never both: refinement writes
 a Spec when the change is one
-[your users will notice](specs.md#a-change-your-users-will-see), and
+[your users will notice](../customize/specs.md#a-change-your-users-will-see), and
 Acceptance criteria otherwise.
 
 This page calls a field of yours that is set on the ticket itself a

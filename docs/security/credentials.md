@@ -25,7 +25,7 @@ the code host's.
   [installed](../get-started/install.md) once on their machine. The workflows
   make a token for each job that needs one from the organization's app on
   the code host. An owner stored three things for the organization once, when they [set
-  it up](../setup/organization.md#set-an-organization-up-once):
+  it up](../get-started/organization.md#set-an-organization-up-once):
   - the App's key, as the secret `LUNAMILL_APP_PRIVATE_KEY`;
   - its client ID, as the variable `LUNAMILL_APP_CLIENT_ID`;
   - what pays for sessions, as the secret `CLAUDE_CODE_OAUTH_TOKEN`, or

@@ -18,7 +18,7 @@ The jobs run on GitHub's own runners, so there is nothing to install.
 
 `lunamill sync` writes the two workflow files, and `lunamill init` stores
 the secrets each part needs
-([Run `lunamill init`](../setup/repository.md#run-lunamill-init)).
+([Run `lunamill init`](../get-started/repository.md#run-lunamill-init)).
 [By hand](#by-hand) has the steps for the review and for builds in the
 cloud.
 
@@ -93,7 +93,7 @@ What the less obvious ones do:
 
 - **Dependabot's auto-merge** lets one of Dependabot's pull requests
   merge itself once its checks pass, unless it is a major version or
-  names Lunamill ([Dependency bots](../features/dependency-updates.md#dependency-bots)).
+  names Lunamill ([Dependency bots](../cloud/dependency-updates.md#dependency-bots)).
 - **The review's verdict** posts the "Review verdict" status, as the
   review's own Publish does when a review ends. It goes by the "Automated
   review" status that Publish set on the commit, and by no comment.
@@ -123,7 +123,7 @@ What the less obvious ones do:
 - **Who merges** labels a pull request `merge-automatic` or
   `merge-manual`, and turns auto-merge on for the first.
 - **Dependency** runs a session that moves one of Dependabot's pull
-  requests along, with the [`lunamill-deps`](../features/dependency-updates.md#lunamill-deps)
+  requests along, with the [`lunamill-deps`](../cloud/dependency-updates.md#lunamill-deps)
   skill.
 - **Updates** opens a pull request for a newer release of Lunamill,
   and for a preset that changed ([Updating](../maintain/updating.md#what-happens)).
@@ -139,7 +139,7 @@ is listed here by the name its row shows:
 | Group            | Its jobs                                                                                                                                                                                                                                                                                                                     |
 | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | None             | Review and Answer, each three jobs, and Approve what an approval policy found                                                                                                                                                                                                                                                |
-| `Pull request`   | Record the verdict, the [approval policies](../features/approval-policies.md)' Read the change for the approval policies, Run the approval policies' commands, Run an approval policy's agent, and Post the approval policies' status, Classify risk (Who merges), and Enable auto-merge (Dependabot's auto-merge)           |
+| `Pull request`   | Record the verdict, the [approval policies](../reviews/approval-policies.md)' Read the change for the approval policies, Run the approval policies' commands, Run an approval policy's agent, and Post the approval policies' status, Classify risk (Who merges), and Enable auto-merge (Dependabot's auto-merge)            |
 | `Tickets`        | Tell the other repositories, Sync the board, and Open the ticked tickets                                                                                                                                                                                                                                                     |
 | `Default branch` | Lunamill files in step, Require the verdict, Build, Find the conflicts, Conflict, Find the dependency pull requests, Dependency, Open the updates' pull requests, Start the Ready tickets, and Unknown job, which fails a run started by hand with a job it doesn't know ([Starting a job by hand](#starting-a-job-by-hand)) |
 
@@ -213,7 +213,7 @@ at the version it names. It has two jobs: the poller, on the schedule
 [`builds.poll-minutes`](../reference/settings/builds.md#builds) gives in the preset,
 which reads the organization's board once and starts the builds of every
 repository with a ticket in Ready
-([The poller](../features/builds-from-the-board.md#the-poller)), and, at 01:00 and by hand, an
+([The poller](../cloud/builds-from-the-board.md#the-poller)), and, at 01:00 and by hand, an
 update job that opens a pull request there when a newer release of Lunamill is out. A repository that follows that preset gets no poller
 schedule in its own `lunamill.yml`.
 
@@ -308,7 +308,7 @@ the person who opened it as its author, and GitHub adds a
 GitHub runs `lunamill.yml` as the pull request leaves it when you submit a
 review, and as your default branch has it on every other event. A session
 can't change that file ([A change to a workflow
-file](../features/cloud-builds.md#a-change-to-a-workflow-file)).
+file](../cloud/cloud-builds.md#a-change-to-a-workflow-file)).
 
 ## Limits that come from GitHub
 
@@ -332,10 +332,10 @@ file](../features/cloud-builds.md#a-change-to-a-workflow-file)).
 - **On a plan that bills Actions minutes, GitHub rounds each job up to a
   whole minute.** So a cloud run, which is three jobs, is billed at least
   three minutes
-  ([What a run costs](../features/cloud-builds.md#what-a-run-costs)). The
+  ([What a run costs](../cloud/cloud-builds.md#what-a-run-costs)). The
   approval policies run three jobs on each push too, so in a private
   repository each push they read is billed at least three minutes
-  ([What it costs](../features/credentials-policy.md#what-it-costs)).
+  ([What it costs](../reviews/credentials-policy.md#what-it-costs)).
 - **In a private repository, each run of the poller bills at least one
   Actions minute,** whether it is a repository's own schedule, with
   [`builds.trigger: github-action`](../reference/settings/builds.md#builds),
@@ -502,7 +502,7 @@ starts each build. Set
 [`builds.trigger: github-action`](../reference/settings/builds.md#builds) to run it on
 a schedule in GitHub Actions, with nothing to host, or `own-server` to
 host it yourself.
-[Builds in the cloud](../features/cloud-builds.md) explains each and what it costs. In
+[Builds in the cloud](../cloud/cloud-builds.md) explains each and what it costs. In
 an organization that is set up, there is nothing to set here: the
 organization's [preset](../customize/presets.md) sets `builds.trigger`, and the
 one schedule is in the organization's `lunamill-config` repository.

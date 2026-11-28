@@ -1,7 +1,7 @@
 # OpenSpec
 
 The spec tool: it keeps each ticket's Spec in your repository, as well as
-in the ticket. It is optional ([Specs](../features/specs.md)).
+in the ticket. It is optional ([Specs](../customize/specs.md)).
 
 ## What Lunamill uses it for
 

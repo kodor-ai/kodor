@@ -46,7 +46,7 @@ files in your repository,
 - **On your board,** if you have one: three fields, Session, Runs in, and
   Cost, which `lunamill init` adds when the board lacks
   them, and the board's own Status, which
-  [the board sync](../features/board.md) sets. `init` adds the
+  [the board sync](../workflow/board.md) sets. `init` adds the
   columns your settings name that the board lacked.
 - **Outside both,** only if you host the poller: the poller, wherever you
   host it. `lunamill remove` names it in what is left by hand.
@@ -151,7 +151,7 @@ the code host, in this order.
    changed. Do this before step 4: once the app is gone, a repository
    that still has Lunamill's workflows fails its runs.
 3. **Delete the repository `lunamill-config`.** That stops the
-   organization's one [poller](../features/builds-from-the-board.md#the-poller), which starts
+   organization's one [poller](../cloud/builds-from-the-board.md#the-poller), which starts
    builds from the board.
 4. **Uninstall the app, then delete it.** Uninstall the app whose name
    starts "Lunamill for", then delete it, as

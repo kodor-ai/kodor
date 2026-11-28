@@ -1,4 +1,4 @@
-# Pull requests that merge themselves
+# PRs that merge themselves
 
 For someone who wants some changes, such as to the docs, to merge without
 reading each one. At the end a pull request that changes only files you

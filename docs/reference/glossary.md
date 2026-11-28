@@ -117,7 +117,7 @@ host and no AI, and hands the session what it works from, as files.
 any agents and skills they name, that several repositories share. A
 repository lists it under [`presets`](settings/presets.md#presets), and
 `lunamill sync` combines it with the repository's own settings.
-[Use a preset](../customize/presets.md) says how.
+[Presets](../customize/presets.md) says how.
 
 **Publish.** The last job of a cloud run. It has the sign-in to the code
 host and no AI, and checks what the session left before it does any of it.
@@ -131,7 +131,15 @@ automated review of the newest commit found it ready.
 **Role.** A job in the work that a plugin of yours can take on, such as
 `reviewer`, an agent that reads a finished change, or `refiner`, a skill
 that refines a ticket in place of Lunamill's own. There are seven.
-[Your own skills and agents](../customize/plugins.md#the-roles) lists them.
+[Plugins](../customize/plugins.md#the-roles) lists them.
+
+**Rules.** The process every session follows, whatever the ticket, such
+as how small a change can be and still skip the heavier steps, like a
+spec and the test reviewers' read.
+`lunamill sync` writes them into `.claude/lunamill/rules.md`, and your
+own instructions for the coding agent, such as `CLAUDE.md`, win over
+them. [What the sync copies in](../customize/README.md#what-the-sync-copies-in)
+says more.
 
 **Session.** One conversation with the coding agent in your repository, on
 your machine or in the cloud. In the cloud it is also the middle job of a

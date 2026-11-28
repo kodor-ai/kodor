@@ -4,7 +4,7 @@ For an owner of an organization, before any of its repositories turns
 on a feature that runs in the cloud. At the end the organization holds
 the settings and secrets its repositories share, and each developer sets
 a repository up with one command.
-[Which setup is yours](README.md) says whether to start here.
+[Where to start](where-to-start.md) says whether to start here.
 
 ## Set an organization up, once
 
@@ -26,7 +26,7 @@ It asks which board to use: a new one, made with Lunamill's columns,
 or one the organization already has. For a board you already have, it
 reads the board's own columns and has the coding agent suggest which column
 shows each of a ticket's six states, as
-[You already have a board](../features/board.md#you-already-have-a-board)
+[You already have a board](../workflow/board.md#you-already-have-a-board)
 shows for a repository. You confirm or change the answer, and the
 command adds only the columns and fields still missing, which its plan
 names on the `board` row.
@@ -38,7 +38,7 @@ pattern your teams use. The answer goes in the preset, as
 setting up a repository is not asked.
 
 It then asks what pays for
-[builds in the cloud](../features/cloud-builds.md): a subscription to
+[builds in the cloud](../cloud/cloud-builds.md): a subscription to
 the coding agent, for which it runs the agent's command that makes a
 token and you paste the token it prints, or an API key, which you paste
 ([Claude Code](../integrations/claude-code.md#tokens-and-secrets) names
@@ -48,7 +48,7 @@ repositories share. It is private, except on a plan that shares an organization'
 only with public repositories
 ([On GitHub's Free plan](../integrations/github-organizations.md#on-githubs-free-plan)).
 When it is private, the command also asks how often
-[the poller](../features/builds-from-the-board.md#the-poller) reads the board, because the [cloud runner](../reference/glossary.md#the-tools)
+[the poller](../cloud/builds-from-the-board.md#the-poller) reads the board, because the [cloud runner](../reference/glossary.md#the-tools)
 then bills each run of the poller
 ([GitHub Actions](../integrations/github-actions.md#limits-that-come-from-github)
 says how much). Then it lists what
@@ -91,7 +91,7 @@ Next, in each repository you want Lunamill in:
 The settings every repository shares are yours to edit:
      https://github.com/acme/lunamill-config/blob/HEAD/lunamill-preset.yaml
 The steps in full:
-     https://github.com/lunamill-ai/lunamill/blob/v0.4.0/docs/setup/organization.md#what-each-developer-does-next
+     https://github.com/lunamill-ai/lunamill/blob/v0.4.0/docs/get-started/organization.md#what-each-developer-does-next
 ```
 
 The terminal says what to press at each of the two steps in your
@@ -162,7 +162,7 @@ Send each developer who will use Lunamill these two steps, which the
 command printed after `✓ acme is set up.`:
 
 1. Install Lunamill once on their machine
-   ([Install](../get-started/install.md)).
+   ([Install](install.md)).
 2. In each repository's checkout, run `lunamill init`. It asks them for no
    token, and opens the pull request that sets the repository up.
 

@@ -1,7 +1,7 @@
 # `specs`
 
 Which spec tool your project uses, if any. Either way, refinement writes
-a [Spec, a design, and a list of tasks](../../features/specs.md#a-change-your-users-will-see)
+a [Spec, a design, and a list of tasks](../../customize/specs.md#a-change-your-users-will-see)
 into the ticket of each change your users will see. A spec tool also
 keeps the Spec in your repository.
 

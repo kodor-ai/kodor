@@ -29,9 +29,9 @@ each step.
   with `/lunamill-build 12`, and answering its review. This needs only the
   `lunamill` command: no board, no secrets, and nothing to host.
 - **In the cloud,** with nobody at the keyboard, once you turn it on: the
-  [automated review](../features/automated-review.md),
-  [the board](../features/board.md), and
-  [builds in the cloud](../features/cloud-builds.md). Each is optional and
+  [automated review](../reviews/automated-review.md),
+  [the board](../workflow/board.md), and
+  [builds in the cloud](../cloud/cloud-builds.md). Each is optional and
   can come later.
 
 ## What changes for you
@@ -42,7 +42,7 @@ each step.
   own checks, a review, and a pull request that says how it was verified.
 - **You are asked only what is yours to decide,** each question with a
   recommended answer, and nothing merges without you unless you said which
-  files may ([Pull requests that merge themselves](../features/auto-merge.md)).
+  files may ([PRs that merge themselves](../reviews/auto-merge.md)).
 - **Work can run while you are away.** Start a build in the cloud with one
   command, or have one start whenever you move a ticket to Ready on your
   board, with no session open on your machine.

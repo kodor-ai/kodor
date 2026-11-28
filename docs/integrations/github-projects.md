@@ -29,7 +29,7 @@ you already have.
 ## Set it up
 
 Run `lunamill init` and check "A board", as
-[Turn it on](../features/board.md#turn-it-on) says. It asks for a GitHub
+[Turn it on](../workflow/board.md#turn-it-on) says. It asks for a GitHub
 access token on your own account
 ([Tokens and secrets](#tokens-and-secrets)).
 
@@ -63,7 +63,7 @@ ones a board lacks.
 at most 1,024 characters, so it can't hold a Lunamill field such as a Spec,
 which is often several thousand. Use an
 [issue field](github-issues.md#set-it-up) instead
-([Your tickets already have fields](../features/board.md#your-tickets-already-have-fields)).
+([Your tickets already have fields](../workflow/board.md#your-tickets-already-have-fields)).
 
 Two more are untested:
 
@@ -88,7 +88,7 @@ The steps `lunamill init` takes for a board, done without it.
 ### A board
 
 A GitHub Project that shows each ticket's state as a column, which session
-has it, and what it has cost. [The board](../features/board.md) says
+has it, and what it has cost. [Board](../workflow/board.md) says
 what each column means.
 
 1. **Create a Project** under the account or the organization that owns the

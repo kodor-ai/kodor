@@ -148,7 +148,7 @@ which cannot be unit tested.
 
 Your coding agent suggests which of your board's columns shows each
 state once, when `lunamill init` sets up your board
-([You already have a board](../features/board.md#you-already-have-a-board)).
+([You already have a board](../workflow/board.md#you-already-have-a-board)).
 After that it is an ordinary setting, read the same way every time.
 
 A state can already take a list of column names.

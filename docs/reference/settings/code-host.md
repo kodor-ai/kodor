@@ -15,7 +15,7 @@ code-host:
   [GitHub](../../integrations/github.md), is the only one so far, and it
   is the default.
 - **`branch-name`** is the pattern for the branch's name. It has no
-  default: [`lunamill init`](../../setup/README.md) asks for it and offers
+  default: [`lunamill init`](../../get-started/where-to-start.md) asks for it and offers
   `{ticket}`, so ticket 12 is built on a branch named `12`. A
   [preset](presets.md#presets) can set it for every repository that follows it,
   and in an organization `lunamill init --org` asks for it once and
@@ -121,12 +121,12 @@ code-host:
     policy-override: owner-accepts
 ```
 
-| Key                | What the label marks                                                                                                                               |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `merge-automatic`  | The pull request [merges itself](../../workflow/merge.md#who-merges) once every check passes                                                       |
-| `merge-manual`     | The pull request [waits for a person](../../workflow/merge.md#who-merges) to merge it                                                              |
-| `verdict-override` | A person passed the automated review's verdict on the newest commit, its ruling on whether it is ready. Sessions never add it, under any name      |
-| `policy-override`  | A person accepted what an [approval policy](../../features/approval-policies.md) found on the newest commit. Sessions never add it, under any name |
+| Key                | What the label marks                                                                                                                              |
+| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `merge-automatic`  | The pull request [merges itself](../../workflow/merge.md#who-merges) once every check passes                                                      |
+| `merge-manual`     | The pull request [waits for a person](../../workflow/merge.md#who-merges) to merge it                                                             |
+| `verdict-override` | A person passed the automated review's verdict on the newest commit, its ruling on whether it is ready. Sessions never add it, under any name     |
+| `policy-override`  | A person accepted what an [approval policy](../../reviews/approval-policies.md) found on the newest commit. Sessions never add it, under any name |
 
 - **The two merge labels appear only if you use
   [`auto-merge`](auto-merge.md#auto-merge)**, with a pattern under `auto-merge.allow`.

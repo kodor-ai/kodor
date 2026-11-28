@@ -1,4 +1,4 @@
-# Website review
+# Automated website review
 
 For a repository that is a website. At the end each change that affects
 a page is pictured before and after, in a browser Lunamill drives, and

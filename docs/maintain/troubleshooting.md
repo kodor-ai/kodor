@@ -82,14 +82,14 @@ The coding agent's token lasts a year
 Where [`builds.trigger`](../reference/settings/builds.md#builds) is `manual`, nothing starts a build from the
 board: tell a session to build it, or run `lunamill build 12`. Otherwise
 the poller is not running:
-[When the schedule fails](../features/builds-from-the-board.md#when-the-schedule-fails),
+[When the schedule fails](../cloud/builds-from-the-board.md#when-the-schedule-fails),
 or, for a poller you host,
-[When something fails](../features/hosting-the-poller.md#when-something-fails).
+[When something fails](../cloud/hosting-the-poller.md#when-something-fails).
 
 ## A pull request waits on "Approval policies"
 
 A policy found something only a person may approve.
-[When a pull request waits](../features/approval-policies.md#when-a-pull-request-waits)
+[When a pull request waits](../reviews/approval-policies.md#when-a-pull-request-waits)
 says how to read it and decide.
 
 ## An update's pull request fails

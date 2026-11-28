@@ -2,7 +2,7 @@
 
 For someone who shares settings across several repositories. A preset is
 a folder in a repository on your code host that holds the settings those
-repositories share ([Use a preset](presets.md#the-idea)). At the end a
+repositories share ([Presets](README.md#presets)). At the end a
 repository holds your preset, and others follow it.
 
 ## Making the repository
@@ -11,7 +11,7 @@ repository holds your preset, and others follow it.
    have any name, and hold other things too. If you name it
    `lunamill-config`, `lunamill init` finds it without being told, in
    every repository of the same owner. For an organization,
-   [`lunamill init --org`](../setup/organization.md#set-an-organization-up-once)
+   [`lunamill init --org`](../get-started/organization.md#set-an-organization-up-once)
    creates `lunamill-config` with a first preset in it.
 2. **Write `lunamill-preset.yaml` at its root.** It takes the
    same settings as `.claude/lunamill.yaml` ([Settings](../reference/settings/README.md#every-setting)),
@@ -49,9 +49,9 @@ repository holds your preset, and others follow it.
 
 3. **Add the agents and skills its settings name** in `agents/` and
    `skills/`, beside `lunamill-preset.yaml`, written the way your coding
-   agent expects them ([Your own skills and agents](plugins.md)), and each approval policy's
+   agent expects them ([Plugins](plugins.md)), and each approval policy's
    files in `approval-policies/NAME/`
-   ([Approval policies](../features/approval-policies.md#ship-a-policy-in-a-preset)).
+   ([Approval policies](../reviews/approval-policies.md#ship-a-policy-in-a-preset)).
    `lunamill sync` copies them into each repository that follows the
    preset.
 4. **For a second preset in the same repository,** such as one for Node
@@ -84,7 +84,7 @@ preset, as the file above does: the system, the board's number, and its
 columns. Every repository that follows the preset then has its tickets
 on that board, `lunamill init` asks
 none of them about tickets or a board, and one poller starts the builds
-of all of them ([The poller](../features/builds-from-the-board.md#the-poller)). The preset that
+of all of them ([The poller](../cloud/builds-from-the-board.md#the-poller)). The preset that
 `lunamill init --org` writes for an organization is one of these.
 
 Presets stay optional. A repository that follows none writes `tickets`

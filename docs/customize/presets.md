@@ -1,11 +1,12 @@
-# Use a preset
+# Presets
 
-This page is for a team that sets Lunamill up the same way in several
-repositories. A preset is a folder in a repository on your code host. It
-holds the settings those repositories share, along with any agents and
-skills of your own that the settings name.
+For a team that sets Lunamill up the same way in several repositories.
+A preset holds the settings those repositories share, along with any
+agents and skills of your own that the settings name.
+[Presets](README.md#presets) in the Customize overview says why you would
+use one.
 
-It has two readers:
+This page has two readers:
 
 - **If you look after a repository,** [Using a preset](#using-a-preset)
   ends with your repository following the shared settings, and a pull
@@ -13,20 +14,11 @@ It has two readers:
 - **If you maintain the shared settings,** [Write a preset](writing-a-preset.md)
   ends with a preset that every repository can add.
 
-## The idea
+## Using a preset
 
-Without a preset, every repository's
-[`.claude/lunamill.yaml`](../reference/settings/README.md) repeats the same lines, such as
-the board's number in [`tickets.board`](../reference/settings/tickets.md#tickets), the
-size limit in [`rules.small-change-lines`](../reference/settings/rules.md#rules), the
-way your team names branches in
-[`code-host.branch-name`](../reference/settings/code-host.md#code-host), and the same
-[reviewer plugins](plugins.md#reviewer), your own agents that read every
-change. Changing one of them means a pull request in every
-repository, and nothing shows which ones have fallen behind.
-
-With a preset, a repository names it under
-[`presets`](../reference/settings/presets.md#presets) and keeps only what is its own:
+A repository names its presets under
+[`presets`](../reference/settings/presets.md#presets) and keeps only what
+is its own:
 
 ```yaml
 version: 1
@@ -44,20 +36,10 @@ One kept in a folder of that repository adds `//` and the folder:
 `acme/lunamill-config//node` is the folder `node` in `acme/lunamill-config`.
 The repository is always on the same code host as yours.
 
-`lunamill sync`, the command that writes Lunamill's files into your
-repository, combines Lunamill's defaults, each preset in the order
-listed, and your own settings. It writes the result into
-`.claude/lunamill.lock`, which you commit and never edit. The lock also
-pins each preset to one commit of its repository, so a preset changes
-here only when a pull request moves that pin. Every command reads its
-settings from the lock, so it has to be up to date: after you change a
-setting, a command stops until you sync, and tells you so:
-
-```text
-.claude/lunamill.yaml changed since the last sync. Run: lunamill sync
-```
-
-## Using a preset
+`lunamill sync` combines the presets in the order listed, after
+Lunamill's defaults and before your own settings, and pins each preset
+to one commit of its repository in `.claude/lunamill.lock`
+([The settings file](README.md#the-settings-file)).
 
 ### Adding a preset
 
@@ -68,7 +50,7 @@ able to read the preset's repository:
 
 A repository that is not set up yet needs none of this section:
 `lunamill init` adds its presets as it sets the repository up
-([Run `lunamill init`](../setup/repository.md#run-lunamill-init)). It takes them
+([Run `lunamill init`](../get-started/repository.md#run-lunamill-init)). It takes them
 from the first of these that applies:
 
 - the presets you name, with `lunamill init --preset NAME`, once for
@@ -280,7 +262,7 @@ repository keeps the preset as it was, and keeps working. To stay on the
 commit you have, close the pull request: the job opens another only when
 the preset changes again.
 
-The job needs [builds in the cloud](../features/cloud-builds.md). Without them, or to
+The job needs [builds in the cloud](../cloud/cloud-builds.md). Without them, or to
 update now, run [`lunamill update`](../maintain/updating.md#doing-it-yourself)
 yourself.
 

@@ -40,7 +40,7 @@ Each is a few lines in `.claude/lunamill.yaml`, merged like any change.
   the npm registry and no other host. List any other that your tests or
   your gate download from under
   [`builds.hosts`](../reference/settings/builds.md#builds)
-  ([What a session can use](../features/cloud-builds.md#what-a-session-can-use)):
+  ([What a session can use](../cloud/cloud-builds.md#what-a-session-can-use)):
 
   ```yaml
   builds:

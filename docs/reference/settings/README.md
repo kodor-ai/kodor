@@ -2,7 +2,7 @@
 
 This page and the ones it lists are for changing what Lunamill does in
 your repository once it is set up. Everything you can change is in one file,
-`.claude/lunamill.yaml`, which [`lunamill init`](../../setup/README.md) writes when
+`.claude/lunamill.yaml`, which [`lunamill init`](../../get-started/where-to-start.md) writes when
 you set Lunamill up. You don't need to read this page top to bottom:
 start with
 [the settings most repositories change](#the-settings-most-repositories-change),
@@ -156,7 +156,7 @@ when you confirm the ticket fields it suggests. None of it is required.
   [`auto-merge.allow`](auto-merge.md#auto-merge).
 - **Reviewers of your own:** an agent you wrote, which reads a change that
   touches certain files, under
-  [`plugins.build.reviewers`](plugins.md#pluginsbuild). [Your own skills and agents](../../customize/plugins.md) has a
+  [`plugins.build.reviewers`](plugins.md#pluginsbuild). [Plugins](../../customize/plugins.md) has a
   worked example.
 
 **After you change the file,** run:

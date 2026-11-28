@@ -2,7 +2,7 @@
 
 For someone building an approved ticket with `/lunamill-build 12`, on
 their machine. At the end a draft pull request holds the change, its
-tests, and what each reviewer found. [Builds in the cloud](../features/cloud-builds.md)
+tests, and what each reviewer found. [Builds in the cloud](../cloud/cloud-builds.md)
 does the same with nobody at the keyboard.
 
 ## Sizing the work to the change

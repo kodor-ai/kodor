@@ -3,7 +3,7 @@
 For someone deciding whether a pull request merges. At the end you know
 who merges each pull request, and why it waits for you or merges itself.
 Letting some merge without you is
-[Pull requests that merge themselves](../features/auto-merge.md).
+[PRs that merge themselves](../reviews/auto-merge.md).
 
 ## Who merges
 
@@ -27,7 +27,7 @@ Three more things guard a merge:
   by no comment, whoever posted it. Sessions never add that label.
 - **"Approval policies"** is a status, which `lunamill init` requires
   beside it once your settings have an
-  [approval policy](../features/approval-policies.md), that waits while a policy's
+  [approval policy](../reviews/approval-policies.md), that waits while a policy's
   check found something until a person who can write adds the
   `policy-override` label. Sessions never add that label either. Since an
   agent can be talked out of a finding, a pull request a policy with an

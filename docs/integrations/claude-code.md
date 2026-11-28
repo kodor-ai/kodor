@@ -163,7 +163,7 @@ one, as above.
 
 **To replace it in an organization,** an owner of the organization runs
 `lunamill init --org acme`, signed in to the GitHub CLI as themselves, as
-when they [set it up](../setup/organization.md#set-an-organization-up-once). It
+when they [set it up](../get-started/organization.md#set-an-organization-up-once). It
 asks `Replace it now?`. Press Enter, and it runs `claude setup-token`;
 paste the `sk-ant-oat01-` token it prints, as in the step above. Every
 repository the organization shares the secret with reads the new one
