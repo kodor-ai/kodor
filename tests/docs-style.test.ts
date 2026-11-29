@@ -106,6 +106,10 @@ export function diagramFaults(page: string, text: string): string[] {
   let start = 0;
   const labels = new Map<string, string>();
   const yours: string[] = [];
+  const small = (at: string, label: string) => {
+    if (!/^[A-Z/]/.test(label.trim()))
+      faults.push(`${at}: the label "${label}" starts with a small letter`);
+  };
   const end = () => {
     for (const id of yours)
       if (!/^You\b/.test(labels.get(id) ?? ""))
@@ -152,14 +156,22 @@ export function diagramFaults(page: string, text: string): string[] {
     if (/^(subgraph|end)\b/.test(body)) faults.push(`${at}: a group`);
     for (const m of body.matchAll(/(\w+)\{+"?([^}"]*)"?\}+/g))
       faults.push(`${at}: a diamond, "${m[2]}"`);
-    for (const m of body.matchAll(/(\w+)(\(\[|\[|\()"([^"]*)"/g)) {
-      labels.set(m[1]!, m[3]!);
-      if (!/^[A-Z/]/.test(m[3]!))
-        faults.push(`${at}: the label "${m[3]}" starts with a small letter`);
+    // A box's label, quoted or not: a[...], a(...), a([...]).
+    for (const m of body.matchAll(
+      /(\w+)(?:\(\[|\[|\()"?([^"\])]*)"?(?:\]\)|\]|\))/g,
+    )) {
+      labels.set(m[1]!, m[2]!);
+      small(at, m[2]!);
     }
-    for (const m of body.matchAll(/\|"([^"]*)"\|/g))
-      if (!/^[A-Z/]/.test(m[1]!))
-        faults.push(`${at}: the label "${m[1]}" starts with a small letter`);
+    // An arrow's label: -->|...| or -- ... -->, quoted or not.
+    for (const m of body.matchAll(/\|"?([^"|]*)"?\|/g)) small(at, m[1]!);
+    for (const m of body.matchAll(/--\s+"?([^"]+?)"?\s+-->/g)) small(at, m[1]!);
+    // A class set on the box itself: a["..."]:::yours.
+    for (const m of body.matchAll(
+      /(\w+)(?:\(\[[^\]]*\]\)|\[[^\]]*\]|\([^)]*\))?:::(\w+)/g,
+    ))
+      if (m[2] !== "yours") faults.push(`${at}: a class other than yours`);
+      else yours.push(m[1]!);
   });
   return faults;
 }
@@ -230,6 +242,7 @@ describe("diagramFaults", () => {
             "flowchart TB",
             '    write(["You write a ticket"]) -->|"/lunamill-refine 12"| refine["Refine on your machine"]',
             '    refine -->|"Review passes"| merge(["You merge it"])',
+            '    merge --> done(["You close it"]):::yours',
             "    " + YOURS,
             "    class write,merge yours",
           ].join("\n"),
@@ -248,6 +261,20 @@ describe("diagramFaults", () => {
       "blue on a box that isn't yours",
       'flowchart TB\n    a["Build"]\n    ' + YOURS + "\n    class a yours",
     ],
+    ["an unquoted small letter", 'flowchart TB\n    a[refine] --> b["Done"]'],
+    [
+      "an unquoted small letter on an arrow",
+      'flowchart TB\n    a["A"] -->|ready| b["Done"]',
+    ],
+    [
+      "a small letter on an inline arrow",
+      'flowchart TB\n    a["A"] -- "ready" --> b["Done"]',
+    ],
+    [
+      "blue by ::: on a box that isn't yours",
+      'flowchart TB\n    a["Build"]:::yours\n    ' + YOURS,
+    ],
+    ["another class by :::", 'flowchart TB\n    a["Build"]:::other'],
     [
       "another class",
       'flowchart TB\n    a["Build"]\n    classDef other fill:red',
