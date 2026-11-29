@@ -131,6 +131,8 @@ built or planned.
   src/review-record.mts        what Publish does with a review's answer
   src/approval-policies.mts    which approval policies a change sets off, a check's input, and the status
   src/approval-job.mts         lunamill approval-policies: the steps of its jobs, and check
+  src/telemetry/               the hidden lunamill login, logout, and telemetry commands, the spool, and what each command sends
+  packages/telemetry/          @lunamill-ai/telemetry: the event schema, its validator, and the price table, bundled into the package
   skills/lunamill-*/SKILL.md    the skills
   agents/lunamill-*.md          the built-in reviewers
   rules.md                     the process rules
@@ -141,6 +143,13 @@ built or planned.
   docs/                        these pages
   tests/                       the tool's tests and their fixtures
 ```
+
+**Telemetry** is hidden for now: `login`, `logout`, and `telemetry` carry
+`hidden: true` in `src/commands-list.mts`, so neither `--help` nor the docs
+show them, and with no key nothing is sent or saved. lunamill.ai keeps a
+copy of `packages/telemetry`, made by its `scripts/sync-telemetry.sh`, so a
+change to the schema is copied there too. The tests run with
+`LUNAMILL_TELEMETRY=off`, set in `vitest.config.ts`.
 
 It is laid out as a Claude Code plugin even though it is not delivered as
 one. That costs nothing, and it keeps the plugin's own tooling usable on the
