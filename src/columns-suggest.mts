@@ -25,7 +25,7 @@ export const TIMEOUT_MS = 60_000;
 
 const KEYS = Object.keys(STATE_KEYS) as StateKey[];
 
-/** What each state means, as `docs/workflow/README.md` "The six states"
+/** What each state means, as "The six states" in `docs/workflow/board.md`
  * says. */
 const MEANING: Record<StateKey, string> = {
   backlog: "nothing is happening",
