@@ -172,7 +172,9 @@ describe("Lunamill's usage", () => {
     ]);
     const listed = new Set(words);
     expect(
-      COMMANDS.filter((c) => c.reads === "person" && !listed.has(c)),
+      COMMANDS.filter(
+        (c) => c.reads === "person" && !c.hidden && !listed.has(c),
+      ),
     ).toEqual([]);
   });
 

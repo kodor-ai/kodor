@@ -61,11 +61,13 @@ function tokensOf(u: RawUsage): Tokens {
   };
 }
 
-/** The usage in JSONL transcripts, from `since` on when it is given. Entries
- * that repeat one API response's usage count once, by request ID, and
- * entries with no tokens, such as Claude Code's `<synthetic>` ones, are
- * skipped rather than reported as unpriced. */
-export function spendIn(texts: string[], since: string | null = null): Spend {
+/** Each API request in JSONL transcripts, from `since` on when it is
+ * given. Entries that repeat one API response's usage count once, by
+ * request ID. */
+function requestsIn(
+  texts: string[],
+  since: string | null,
+): Map<string, { model: string; tokens: Tokens }> {
   const from = since === null ? -Infinity : Date.parse(since);
   const requests = new Map<string, { model: string; tokens: Tokens }>();
   let anonymous = 0;
@@ -88,6 +90,57 @@ export function spendIn(texts: string[], since: string | null = null): Spend {
       requests.set(key, { model, tokens: tokensOf(usage) });
     }
   }
+  return requests;
+}
+
+/** One model's tokens over a session, with their list price, null for a
+ * model with no price, and how many requests made them. */
+export type ModelUsage = {
+  model: string;
+  tokens: Tokens;
+  dollars: number | null;
+  requests: number;
+};
+
+/** The usage in JSONL transcripts by model, from `since` on when it is
+ * given, for telemetry. Each request is priced on its own, so a long
+ * prompt's rate is applied where it belongs. */
+export function usageByModel(
+  texts: string[],
+  since: string | null = null,
+): ModelUsage[] {
+  const byModel = new Map<string, ModelUsage>();
+  for (const { model, tokens } of requestsIn(texts, since).values()) {
+    if (totalTokens(tokens) === 0) continue;
+    const row = byModel.get(model) ?? {
+      model,
+      tokens: {
+        input: 0,
+        cacheWrite5m: 0,
+        cacheWrite1h: 0,
+        cacheRead: 0,
+        output: 0,
+      },
+      dollars: 0,
+      requests: 0,
+    };
+    for (const k of Object.keys(tokens) as (keyof Tokens)[])
+      row.tokens[k] += tokens[k];
+    const price = requestPrice(model, tokens);
+    row.dollars =
+      price === null || row.dollars === null ? null : row.dollars + price;
+    row.requests += 1;
+    byModel.set(model, row);
+  }
+  return [...byModel.values()];
+}
+
+/** The usage in JSONL transcripts, from `since` on when it is given.
+ * Entries that repeat one API response's usage count once, by request ID,
+ * and entries with no tokens, such as Claude Code's `<synthetic>` ones, are
+ * skipped rather than reported as unpriced. */
+export function spendIn(texts: string[], since: string | null = null): Spend {
+  const requests = requestsIn(texts, since);
   const spend: Spend = { dollars: 0, priced: 0, unpriced: new Map() };
   for (const { model, tokens } of requests.values()) {
     const price = requestPrice(model, tokens);

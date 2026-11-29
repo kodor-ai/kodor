@@ -199,6 +199,25 @@ export function writeCredential(o: {
   writeOwned(path, String(doc));
 }
 
+/** Removes the entry for `tool` at `site`, keeping every other one. True
+ * when there was one to remove. */
+export function removeCredential(o: {
+  tool: string;
+  site: string;
+  env?: Env;
+}): boolean {
+  const path = credentialsPath(o.env ?? process.env);
+  const doc = load(path);
+  if (doc === null) return false;
+  if ("unreadable" in doc) throw new CredentialError(doc.line);
+  if (!doc.hasIn([o.tool, o.site])) return false;
+  doc.deleteIn([o.tool, o.site]);
+  const tool = doc.getIn([o.tool]);
+  if (isMap(tool) && tool.items.length === 0) doc.deleteIn([o.tool]);
+  writeOwned(path, String(doc));
+  return true;
+}
+
 /** A document with no entry yet under these comment lines, written one
  * key to a line. */
 function emptyDocument(header: string[]) {

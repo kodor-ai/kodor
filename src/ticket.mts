@@ -52,6 +52,8 @@
 //
 // A failed read exits 1 with the error; every other outcome is the one line
 // printed.
+import type { Stage } from "@lunamill-ai/telemetry";
+import { record, recordUsage } from "./telemetry/record.mts";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -209,7 +211,13 @@ export type CostDeps = Pick<Deps, "env" | "clock" | "now" | "measure">;
 
 /** A cost note, and the clock restart to make once it is posted, so a note
  * that fails to post leaves the clock where it was. */
-export type TakenCost = { note: CostNote; restart: () => void };
+export type TakenCost = {
+  note: CostNote;
+  restart: () => void;
+  /** The session, and when its clock started: what telemetry measures. */
+  session: string;
+  since: string | null;
+};
 
 /** The cost note for what this session spent since its clock started. `on`
  * is where the note is posted, as written in prose. With `total`, the
@@ -225,6 +233,8 @@ export function takeCost(on: string, d: CostDeps, total?: number): TakenCost {
         session,
       ),
       restart: () => {},
+      session,
+      since: null,
     };
   const clock = d.clock.read(session);
   const now = d.now().toISOString();
@@ -240,7 +250,35 @@ export function takeCost(on: string, d: CostDeps, total?: number): TakenCost {
     // such as on a pull request, keeps the clock's.
     restart: () =>
       d.clock.write(session, { issue: clock ? clock.issue : null, start: now }),
+    session,
+    since: clock?.start ?? null,
   };
+}
+
+/** Records what the session spent since its last note, by model, and the
+ * ticket's move, for telemetry. Quiet with no key. */
+async function telemetry(
+  d: Ctx,
+  issue: Key,
+  o: { taken?: TakenCost; to?: string; stage?: Stage },
+): Promise<void> {
+  const place = {
+    repo: d.repository,
+    ticket: issue,
+    stage: o.stage ?? null,
+  };
+  if (o.taken)
+    await recordUsage({
+      ...place,
+      env: d.env,
+      session: o.taken.session,
+      since: o.taken.since,
+    });
+  if (o.to)
+    await record(
+      { type: "ticket.status", ...place, data: { from: null, to: o.to } },
+      d.env,
+    );
 }
 
 /** The cost note for a ticket: the session's running total on it. */
@@ -959,9 +997,12 @@ async function command(argv: string[], deps: Deps): Promise<number> {
       d.runner(repository, settings.builds.runner),
     );
     switch (command) {
-      case "claim":
-        d.out(await claim(issue, who, d));
+      case "claim": {
+        const claimed = await claim(issue, who, d);
+        d.out(claimed);
+        await telemetry(d, issue, { to: "claimed", stage: "build" });
         return 0;
+      }
       case "stop": {
         if (!rest[0]) throw new Error(USAGE);
         if (!(await stillLive(issue, d))) {
@@ -978,22 +1019,29 @@ async function command(argv: string[], deps: Deps): Promise<number> {
             cost: taken.note,
           });
           taken.restart();
+          await telemetry(d, issue, { taken, to: "stopped", stage: "build" });
         }
         d.out("released");
         return 0;
       }
-      case "end":
-        d.out(await end(issue, who, d));
+      case "end": {
+        const ended = await end(issue, who, d);
+        d.out(ended);
+        if (ended === "released")
+          await telemetry(d, issue, { to: "ended", stage: "build" });
         return 0;
+      }
       case "ready":
         await adoptNamed(d, issue);
         await moveToReady(issue, d);
         d.out("ready");
+        await telemetry(d, issue, { to: "ready", stage: "refine" });
         return 0;
       case "refining":
         await adoptNamed(d, issue);
         await post(d, issue, { kind: "refining", who });
         startClock(issue, d);
+        await telemetry(d, issue, { to: "refining", stage: "refine" });
         break;
       case "waiting":
         {
@@ -1003,6 +1051,7 @@ async function command(argv: string[], deps: Deps): Promise<number> {
             cost: taken.note,
           });
           taken.restart();
+          await telemetry(d, issue, { taken, to: "waiting", stage: "refine" });
         }
         break;
       case "cost":
@@ -1015,6 +1064,7 @@ async function command(argv: string[], deps: Deps): Promise<number> {
             cost: taken.note,
           });
           taken.restart();
+          await telemetry(d, issue, { taken });
         }
         break;
       case "refined": {
@@ -1053,6 +1103,7 @@ async function command(argv: string[], deps: Deps): Promise<number> {
             cost: taken.note,
           });
           taken.restart();
+          await telemetry(d, issue, { taken, to: "refined", stage: "refine" });
         }
         break;
       }

@@ -234,6 +234,18 @@ type Result = {
   structured_output?: unknown;
   total_cost_usd?: number;
   session_id?: string;
+  num_turns?: number;
+  duration_ms?: number;
+  modelUsage?: Record<
+    string,
+    {
+      inputTokens?: number;
+      outputTokens?: number;
+      cacheReadInputTokens?: number;
+      cacheCreationInputTokens?: number;
+      costUSD?: number;
+    }
+  >;
 };
 
 /** The agent's own last word in what it printed, which no command of the
@@ -254,9 +266,25 @@ function answerIn(lines: string[]): unknown {
   return result?.is_error ? undefined : result?.structured_output;
 }
 
-function costIn(lines: string[]) {
+/** What the session cost, as its own last word counts it, with its tokens
+ * by model for telemetry. */
+export function costIn(lines: string[]) {
   const result = resultIn(lines);
-  return result?.total_cost_usd === undefined
-    ? undefined
-    : { dollars: result.total_cost_usd, session: result.session_id ?? "" };
+  if (result?.total_cost_usd === undefined) return undefined;
+  const count = (n: unknown) =>
+    typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : 0;
+  return {
+    dollars: result.total_cost_usd,
+    session: result.session_id ?? "",
+    turns: count(result.num_turns),
+    ms: count(result.duration_ms),
+    models: Object.entries(result.modelUsage ?? {}).map(([model, u]) => ({
+      model,
+      input: count(u.inputTokens),
+      output: count(u.outputTokens),
+      cacheRead: count(u.cacheReadInputTokens),
+      cacheWrite: count(u.cacheCreationInputTokens),
+      ...(typeof u.costUSD === "number" ? { usd: u.costUSD } : {}),
+    })),
+  };
 }

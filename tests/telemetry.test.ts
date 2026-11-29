@@ -1,0 +1,470 @@
+import * as fs from "node:fs";
+import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Passes through, so a test can see the names the spool writes to.
+vi.mock("node:fs", async (original) => {
+  const real = await original<typeof import("node:fs")>();
+  return { ...real, writeFileSync: vi.fn(real.writeFileSync) };
+});
+import {
+  listPrice,
+  SCHEMA_VERSION,
+  validateEvent,
+  type TelemetryEvent,
+} from "@lunamill-ai/telemetry";
+import { usageByModel } from "../src/lib/usage.mts";
+import { run } from "../src/telemetry/commands.mts";
+import { emit, skillsHash } from "../src/telemetry/emit.mts";
+import { runEvents } from "../src/telemetry/publish.mts";
+import { recording, usageEvents } from "../src/telemetry/record.mts";
+import { backoff, send } from "../src/telemetry/send.mts";
+import { apiHost, turnedOff } from "../src/telemetry/settings.mts";
+import { Spool } from "../src/telemetry/spool.mts";
+
+let dir: string;
+let env: Record<string, string | undefined>;
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "telemetry-"));
+  env = {
+    XDG_CONFIG_HOME: join(dir, "config"),
+    LUNAMILL_TELEMETRY_SPOOL: join(dir, "spool"),
+    LUNAMILL_TELEMETRY_URL: "http://api.test",
+  };
+  // The test runner turns telemetry off for every other test.
+  vi.stubEnv("LUNAMILL_TELEMETRY", "");
+});
+afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+const event = (over: Partial<TelemetryEvent> = {}): TelemetryEvent => ({
+  id: "0b6f3d2e-1c4a-4b5e-9f00-123456789abc",
+  v: SCHEMA_VERSION,
+  type: "ticket.status",
+  at: "2026-11-29T12:00:00.000Z",
+  where: "local",
+  repo: "acme/app",
+  ticket: "12",
+  pr: null,
+  stage: "build",
+  session: null,
+  lunamill: "1.2.3",
+  skills: null,
+  data: { from: null, to: "claimed" },
+  ...over,
+});
+
+/** A fetch that answers each call in turn, and keeps what it was sent. */
+function fakeFetch(...answers: (Response | Error)[]) {
+  const calls: { url: string; init: RequestInit }[] = [];
+  const f = (async (url: string, init: RequestInit) => {
+    calls.push({ url, init });
+    const answer = answers.shift() ?? new Response(null, { status: 202 });
+    if (answer instanceof Error) throw answer;
+    return answer;
+  }) as unknown as typeof fetch;
+  return { f, calls };
+}
+
+const sentEvents = (init: RequestInit) =>
+  (
+    JSON.parse(gunzipSync(init.body as Buffer).toString()) as {
+      events: TelemetryEvent[];
+    }
+  ).events;
+
+describe("the event schema", () => {
+  it("keeps only the fields it lists", () => {
+    const checked = validateEvent({
+      ...event(),
+      prompt: "secret",
+      data: { to: "claimed", diff: "secret" },
+    });
+    expect(checked).toEqual({
+      ok: true,
+      event: { ...event(), data: { to: "claimed" } },
+    });
+  });
+
+  it.each([
+    ["an unknown type", { type: "prompt.sent" }],
+    ["a path for a repository", { repo: "/home/me/app" }],
+    ["text in an id", { ticket: "fix the login page" }],
+    ["a version it does not know", { v: SCHEMA_VERSION + 1 }],
+    ["a negative count", { pr: -1 }],
+  ])("refuses %s", (_, over) => {
+    expect(validateEvent(event(over as never)).ok).toBe(false);
+  });
+
+  it("refuses data a type requires and lacks", () => {
+    expect(validateEvent({ ...event(), data: {} })).toEqual({
+      ok: false,
+      reason: "data.to is missing",
+    });
+  });
+
+  it("prices tokens at list price, whatever the model's suffix", () => {
+    const tokens = {
+      input: 1_000_000,
+      cacheWrite5m: 0,
+      cacheWrite1h: 0,
+      cacheRead: 0,
+      output: 1_000_000,
+    };
+    expect(listPrice("claude-opus-5-5[1m]", tokens)).toBe(24);
+    expect(listPrice("claude-opus-5-5-20261001", tokens)).toBe(24);
+    expect(listPrice("gpt-9", tokens)).toBeNull();
+  });
+});
+
+describe("whether telemetry is on", () => {
+  it("is off with no key, and on with one in the environment", () => {
+    expect(recording(env)).toBe(false);
+    expect(recording({ ...env, LUNAMILL_TELEMETRY_TOKEN: "lmk_1" })).toBe(true);
+  });
+
+  it.each([
+    [{ DO_NOT_TRACK: "1" }, "DO_NOT_TRACK is set"],
+    [{ LUNAMILL_TELEMETRY: "off" }, "LUNAMILL_TELEMETRY is off"],
+    [{ DO_NOT_TRACK: "0" }, null],
+  ])("reads %o as %s", (over, why) => {
+    expect(turnedOff(over)).toBe(why);
+  });
+
+  it("is off, key or not, when the process's own environment says so", () => {
+    vi.stubEnv("LUNAMILL_TELEMETRY", "off");
+    expect(recording({ ...env, LUNAMILL_TELEMETRY_TOKEN: "lmk_1" })).toBe(
+      false,
+    );
+  });
+});
+
+describe("emit", () => {
+  it("writes and sends nothing without a key", async () => {
+    const { f, calls } = fakeFetch();
+    expect(
+      await emit(
+        { type: "ticket.status", data: { to: "claimed" } },
+        { env, fetch: f },
+      ),
+    ).toBeNull();
+    expect(calls).toEqual([]);
+    expect(() => readdirSync(join(dir, "spool"))).toThrow();
+  });
+
+  it("fills in the envelope and sends with the key", async () => {
+    const { f, calls } = fakeFetch(new Response(null, { status: 202 }));
+    const sent = await emit(
+      {
+        type: "ticket.status",
+        repo: "acme/app",
+        ticket: "12",
+        data: { to: "claimed" },
+      },
+      {
+        env: { ...env, LUNAMILL_TELEMETRY_TOKEN: "lmk_1" },
+        fetch: f,
+        cwd: dir,
+        now: () => Date.parse("2026-11-29T12:00:00Z"),
+      },
+    );
+    expect(sent).toEqual({ state: "sent", events: 1 });
+    expect(calls[0]!.url).toBe("http://api.test/v1/events");
+    expect(
+      (calls[0]!.init.headers as Record<string, string>).authorization,
+    ).toBe("Bearer lmk_1");
+    const [e] = sentEvents(calls[0]!.init);
+    expect(e).toMatchObject({
+      v: SCHEMA_VERSION,
+      type: "ticket.status",
+      at: "2026-11-29T12:00:00.000Z",
+      where: "local",
+      repo: "acme/app",
+      ticket: "12",
+      data: { to: "claimed" },
+    });
+    expect(new Spool(join(dir, "spool")).list()).toEqual([]);
+  });
+
+  it("keeps the event when the API is down, and never throws", async () => {
+    const { f } = fakeFetch(new TypeError("fetch failed"));
+    const sent = await emit(
+      { type: "ticket.status", data: { to: "claimed" } },
+      { env: { ...env, LUNAMILL_TELEMETRY_TOKEN: "lmk_1" }, fetch: f },
+    );
+    expect(sent).toMatchObject({ state: "failed" });
+    expect(new Spool(join(dir, "spool")).list()).toHaveLength(1);
+  });
+});
+
+describe("the spool", () => {
+  it("never shows a half-written event under its final name", () => {
+    const write = vi.mocked(fs.writeFileSync);
+    write.mockClear();
+    const spool = new Spool(join(dir, "spool"));
+    spool.add(event(), 1);
+    const written = write.mock.calls.map(([file]) => String(file));
+    expect(written).toHaveLength(1);
+    expect(written[0]).not.toMatch(/\.json$/);
+    expect(spool.list().map((q) => q.event.id)).toEqual([event().id]);
+  });
+});
+
+describe("send", () => {
+  const spoolWith = (n: number) => {
+    const spool = new Spool(join(dir, "spool"));
+    for (let i = 0; i < n; i++)
+      spool.add(
+        event({ id: `0b6f3d2e-1c4a-4b5e-9f00-${String(i).padStart(12, "0")}` }),
+        1000 + i,
+      );
+    return spool;
+  };
+  const deps = (spool: Spool, f: typeof fetch, now = () => 5000) => ({
+    spool,
+    url: "http://api.test",
+    key: "lmk_1",
+    version: "1.2.3",
+    now,
+    fetch: f,
+  });
+
+  it("sends in batches of 100, oldest first", async () => {
+    const spool = spoolWith(150);
+    const { f, calls } = fakeFetch();
+    expect(await send(deps(spool, f))).toEqual({ state: "sent", events: 150 });
+    expect(calls.map((c) => sentEvents(c.init).length)).toEqual([100, 50]);
+    expect(sentEvents(calls[0]!.init)[0]!.id).toMatch(/000000000000$/);
+    expect(spool.list()).toEqual([]);
+  });
+
+  it("keeps a refused batch, and waits as Retry-After says", async () => {
+    const spool = spoolWith(2);
+    const { f } = fakeFetch(
+      new Response(null, { status: 503, headers: { "retry-after": "3600" } }),
+    );
+    expect(await send(deps(spool, f))).toEqual({
+      state: "failed",
+      reason: "http://api.test answered 503",
+      sent: 0,
+    });
+    expect(spool.list()).toHaveLength(2);
+    expect(spool.state().next).toBe(5000 + 3_600_000);
+    const again = fakeFetch();
+    expect(await send(deps(spool, again.f))).toEqual({
+      state: "waiting",
+      until: 5000 + 3_600_000,
+    });
+    expect(again.calls).toEqual([]);
+  });
+
+  it("backs off longer after each failure, up to six hours", () => {
+    expect([1, 2, 3].map(backoff)).toEqual([30_000, 60_000, 120_000]);
+    expect(backoff(30)).toBe(6 * 60 * 60 * 1000);
+  });
+
+  it("stops at its time budget", async () => {
+    const spool = spoolWith(1);
+    let t = 0;
+    const { f } = fakeFetch();
+    const sent = await send({
+      ...deps(spool, f, () => (t += 4000)),
+      timeoutMs: 3000,
+    });
+    expect(sent).toMatchObject({ state: "failed", reason: "timed out" });
+  });
+
+  it("drops what is older than 30 days", async () => {
+    const spool = spoolWith(1);
+    const { f, calls } = fakeFetch();
+    expect(
+      await send(deps(spool, f, () => Date.now() + 31 * 24 * 3600 * 1000)),
+    ).toEqual({ state: "nothing" });
+    expect(calls).toEqual([]);
+  });
+});
+
+describe("usage by model", () => {
+  const line = (id: string, model: string, input: number, output: number) =>
+    JSON.stringify({
+      type: "assistant",
+      requestId: id,
+      timestamp: "2026-11-29T12:00:00Z",
+      message: { model, usage: { input_tokens: input, output_tokens: output } },
+    });
+
+  it("sums each model's tokens, counting a repeated request once", () => {
+    const rows = usageByModel([
+      [
+        line("a", "claude-opus-5-5", 1000, 100),
+        line("a", "claude-opus-5-5", 1000, 200),
+        line("b", "claude-sonnet-5-5", 10, 1),
+        line("c", "local-model", 5, 5),
+      ].join("\n"),
+    ]);
+    expect(rows.map((r) => [r.model, r.tokens.input, r.tokens.output])).toEqual(
+      [
+        ["claude-opus-5-5", 1000, 200],
+        ["claude-sonnet-5-5", 10, 1],
+        ["local-model", 5, 5],
+      ],
+    );
+    expect(rows[0]!.dollars).toBeCloseTo(0.008, 9);
+    expect(rows[2]!.dollars).toBeNull();
+    expect(usageEvents(rows, { repo: "acme/app" })[2]!.data).not.toHaveProperty(
+      "usd",
+    );
+  });
+});
+
+describe("a cloud run's events", () => {
+  it("records usage by model, the pull request it opened, and how it ended", () => {
+    const events = runEvents(
+      { kind: "build", repository: "acme/app", ticket: "12" },
+      {
+        session: "s1",
+        ms: 60000,
+        models: [
+          {
+            model: "claude-opus-5-5",
+            input: 1,
+            output: 2,
+            cacheRead: 3,
+            cacheWrite: 4,
+            usd: 0.5,
+          },
+        ],
+      },
+      { pull: 7, opened: true, outcome: "pr" },
+    );
+    expect(events.map((e) => e.type)).toEqual([
+      "session.usage",
+      "pr.state",
+      "stage.ended",
+    ]);
+    for (const e of events)
+      expect(e).toMatchObject({
+        repo: "acme/app",
+        ticket: "12",
+        pr: 7,
+        stage: "build",
+        session: "s1",
+      });
+    expect(events[2]!.data).toEqual({ outcome: "pr", ms: 60000 });
+  });
+});
+
+describe("the skills hash", () => {
+  it("is null with no skills, rules, or agents", () => {
+    expect(skillsHash(dir)).toBeNull();
+  });
+
+  it("changes when a skill changes", async () => {
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    mkdirSync(join(dir, ".claude/skills/build"), { recursive: true });
+    writeFileSync(join(dir, ".claude/skills/build/SKILL.md"), "one");
+    const first = skillsHash(dir);
+    writeFileSync(join(dir, ".claude/skills/build/SKILL.md"), "two");
+    expect(first).toMatch(/^[0-9a-f]{12}$/);
+    expect(skillsHash(dir)).not.toBe(first);
+  });
+});
+
+describe("lunamill login and logout", () => {
+  const io = () => {
+    const out: string[] = [];
+    const err: string[] = [];
+    return {
+      out,
+      err,
+      deps: {
+        env,
+        sleep: async () => {},
+        now: () => 0,
+        out: (l: string) => out.push(l),
+        err: (l: string) => err.push(l),
+      },
+    };
+  };
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status });
+
+  it("keeps the key the device flow gives, where a session cannot read it", async () => {
+    const { out, deps } = io();
+    const { f, calls } = fakeFetch(
+      json(200, {
+        device_code: "dev",
+        user_code: "ABCD-EFGH",
+        verification_uri: "https://app.test/activate",
+        interval: 1,
+      }),
+      json(400, { error: "authorization_pending" }),
+      json(200, { key: "lmk_new", login: "davidbyoung" }),
+    );
+    expect(await run("login", [], { ...deps, fetch: f })).toBe(0);
+    expect(calls.map((c) => c.url)).toEqual([
+      "http://api.test/v1/device/code",
+      "http://api.test/v1/device/token",
+      "http://api.test/v1/device/token",
+    ]);
+    expect(out[0]).toBe(
+      "Open https://app.test/activate and confirm the code ABCD-EFGH.",
+    );
+    const file = readFileSync(
+      join(dir, "config/lunamill/credentials.yaml"),
+      "utf8",
+    );
+    expect(file).toContain(apiHost(env));
+    expect(file).toContain("lmk_new");
+    expect(recording(env)).toBe(true);
+  });
+
+  it("says the service is not open, and keeps nothing", async () => {
+    const { err, deps } = io();
+    const { f } = fakeFetch(
+      json(200, {
+        device_code: "dev",
+        user_code: "X",
+        verification_uri: "u",
+      }),
+      json(403, { error: "access_denied", message: "Not open yet." }),
+    );
+    expect(await run("login", [], { ...deps, fetch: f })).toBe(1);
+    expect(err).toEqual(["✗ Not open yet."]);
+    expect(recording(env)).toBe(false);
+  });
+
+  it("revokes and forgets the key on logout", async () => {
+    const { out, deps } = io();
+    const login = fakeFetch(
+      json(200, { device_code: "d", user_code: "X", verification_uri: "u" }),
+      json(200, { key: "lmk_new" }),
+    );
+    await run("login", [], { ...deps, fetch: login.f });
+    const { f, calls } = fakeFetch(json(200, {}));
+    expect(await run("logout", [], { ...deps, fetch: f })).toBe(0);
+    expect(calls[0]!.url).toBe("http://api.test/v1/keys/revoke");
+    expect(
+      (calls[0]!.init.headers as Record<string, string>).authorization,
+    ).toBe("Bearer lmk_new");
+    expect(recording(env)).toBe(false);
+    expect(out.at(-1)).toBe(
+      `Signed out of ${apiHost(env)}. This machine sends nothing now.`,
+    );
+  });
+
+  it("shows what waits, and says why it is off", async () => {
+    const { out, deps } = io();
+    new Spool(join(dir, "spool")).add(event(), 1);
+    expect(await run("telemetry", ["status"], deps)).toBe(0);
+    expect(out.slice(0, 2)).toEqual([
+      "Off: no key. Run lunamill login.",
+      "Waiting to send: 1 events.",
+    ]);
+    expect(await run("telemetry", ["show"], deps)).toBe(0);
+    expect(JSON.parse(out.at(-1)!)).toEqual(event());
+  });
+});

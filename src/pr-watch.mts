@@ -9,6 +9,7 @@
 // "merged" or "closed". While it runs, the pull request's body carries a mark
 // that the `lunamill-address-review` skill reads, so a workflow does not answer the owner's
 // review alongside this session.
+import { clockTicket, record } from "./telemetry/record.mts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -327,6 +328,16 @@ async function main(argv: string[]) {
       const events = newEvents({ ...snapshot, reviewOn }, seen, branch);
       if (snapshot.state !== "open") {
         rmSync(seenFile, { force: true });
+        await record(
+          {
+            type: "pr.state",
+            repo: repository,
+            ticket: clockTicket(process.env),
+            pr: n,
+            data: { state: snapshot.merged ? "merged" : "closed" },
+          },
+          process.env,
+        );
         for (const event of events) out(say.text(event.line));
         return;
       }

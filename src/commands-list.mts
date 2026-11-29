@@ -12,6 +12,8 @@ export type Command = {
    * workflow takes it as it is. */
   reads: "person" | "machine";
   run: Run;
+  /** Left out of the help and the docs until it is released. */
+  hidden?: true;
 };
 
 const TICKET_STEPS = [
@@ -161,6 +163,14 @@ export const COMMANDS: Command[] = [
     reads: "person",
     run: async (argv) => (await import("./status.mts")).run(argv),
   },
+  ...(["login", "logout", "telemetry"] as const).map((word): Command => ({
+    words: [word],
+    args: word === "telemetry" ? "status|show|flush" : "",
+    reads: "person",
+    hidden: true,
+    run: async (argv) =>
+      (await import("./telemetry/commands.mts")).run(word, argv),
+  })),
   {
     words: ["session-start"],
     args: "",

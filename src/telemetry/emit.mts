@@ -1,0 +1,124 @@
+// Records what a command did as events, and sends them. Never breaks a
+// command: with no key it returns before it writes or opens anything, and
+// any error is kept for `lunamill telemetry status` and not thrown.
+import { createHash, randomUUID } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
+import type {
+  EventData,
+  EventType,
+  Stage,
+  TelemetryEvent,
+} from "@lunamill-ai/telemetry";
+import { installedVersion } from "../lib/docs-page.mts";
+import { send, type Sent } from "./send.mts";
+import { apiUrl, spoolDir, telemetryKey, turnedOff } from "./settings.mts";
+import { Spool } from "./spool.mts";
+
+type Env = Record<string, string | undefined>;
+
+/** One event, before the envelope's own fields are filled in. */
+export type Emitted<T extends EventType = EventType> = {
+  type: T;
+  data: EventData[T];
+  repo?: string | null;
+  ticket?: string | null;
+  pr?: number | null;
+  stage?: Stage | null;
+  session?: string | null;
+};
+
+export type EmitDeps = {
+  env: Env;
+  cwd: string;
+  now: () => number;
+  fetch: typeof fetch;
+  /** Send right away, or only add to the spool. */
+  send: boolean;
+};
+
+const defaults = (): EmitDeps => ({
+  env: process.env,
+  cwd: process.cwd(),
+  now: Date.now,
+  fetch: globalThis.fetch,
+  send: true,
+});
+
+/** A short hash of the skill, agent and rules files the session ran with,
+ * or null where there are none. */
+export function skillsHash(cwd: string): string | null {
+  const root = join(cwd, ".claude");
+  const files: string[] = [];
+  const add = (dir: string, pick: (name: string) => string | null) => {
+    if (!existsSync(dir)) return;
+    for (const name of readdirSync(dir).sort()) {
+      const file = pick(name);
+      if (file && existsSync(file)) files.push(file);
+    }
+  };
+  add(join(root, "skills"), (n) => join(root, "skills", n, "SKILL.md"));
+  add(join(root, "agents"), (n) =>
+    n.endsWith(".md") ? join(root, "agents", n) : null,
+  );
+  const rules = join(root, "lunamill", "rules.md");
+  if (existsSync(rules)) files.push(rules);
+  if (files.length === 0) return null;
+  const hash = createHash("sha256");
+  for (const file of files) {
+    hash.update(file.slice(root.length));
+    hash.update("\0");
+    hash.update(readFileSync(file));
+    hash.update("\0");
+  }
+  return hash.digest("hex").slice(0, 12);
+}
+
+/** Adds the events to the spool and sends what waits. Returns what the
+ * send did, or null when telemetry is off or there is no key. */
+export async function emit(
+  events: Emitted | Emitted[],
+  given: Partial<EmitDeps> = {},
+): Promise<Sent | null> {
+  const d = { ...defaults(), ...given };
+  try {
+    if (turnedOff(process.env) || turnedOff(d.env)) return null;
+    const key = telemetryKey(d.env);
+    if (!key) return null;
+    const { SCHEMA_VERSION, validateEvent } =
+      await import("@lunamill-ai/telemetry");
+    const spool = new Spool(spoolDir(d.env));
+    const version = installedVersion();
+    const skills = skillsHash(d.cwd);
+    const where = d.env.GITHUB_ACTIONS === "true" ? "cloud" : "local";
+    for (const e of Array.isArray(events) ? events : [events]) {
+      const checked = validateEvent({
+        id: randomUUID(),
+        v: SCHEMA_VERSION,
+        at: new Date(d.now()).toISOString(),
+        where,
+        lunamill: version,
+        skills,
+        session: d.env.CLAUDE_CODE_SESSION_ID || null,
+        ...e,
+      } satisfies Partial<TelemetryEvent> & { type: EventType });
+      if (checked.ok) spool.add(checked.event, d.now());
+      else
+        spool.saveState({
+          ...spool.state(),
+          lastError: `an event was not recorded: ${e.type}: ${checked.reason}`,
+        });
+    }
+    if (!d.send) return null;
+    return await send({
+      spool,
+      url: apiUrl(d.env),
+      key: key.key,
+      version,
+      now: d.now,
+      fetch: d.fetch,
+    });
+  } catch {
+    return null;
+  }
+}
