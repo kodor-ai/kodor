@@ -35,7 +35,10 @@ export type EmitDeps = {
   fetch: typeof fetch;
   /** Send right away, or only add to the spool. */
   send: boolean;
+  load: () => Promise<typeof import("@lunamill-ai/telemetry")>;
 };
+
+export const loadTelemetry = () => import("@lunamill-ai/telemetry");
 
 const defaults = (): EmitDeps => ({
   env: process.env,
@@ -43,7 +46,29 @@ const defaults = (): EmitDeps => ({
   now: Date.now,
   fetch: globalThis.fetch,
   send: true,
+  load: loadTelemetry,
 });
+
+/** The first line of what went wrong, short, without the key. */
+function reasonOf(error: unknown, env: Env): string {
+  const message = error instanceof Error ? error.message : String(error);
+  const key = telemetryKey(env)?.key;
+  const line = (message.split("\n")[0] ?? "").replace(/\.+$/, "");
+  return (key ? line.split(key).join("[key]") : line).slice(0, 200);
+}
+
+/** Keeps why an event was not recorded, for `lunamill telemetry status`,
+ * and returns it. Never throws. */
+export function notRecorded(error: unknown, env: Env): string {
+  const reason = reasonOf(error, env);
+  try {
+    const spool = new Spool(spoolDir(env));
+    spool.saveState({ ...spool.state(), notRecorded: reason });
+  } catch {
+    // Nowhere to keep it.
+  }
+  return reason;
+}
 
 /** A short hash of the skill, agent and rules files the session ran with,
  * or null where there are none. */
@@ -85,12 +110,13 @@ export async function emit(
     if (turnedOff(process.env) || turnedOff(d.env)) return null;
     const key = telemetryKey(d.env);
     if (!key) return null;
-    const { SCHEMA_VERSION, validateEvent } =
-      await import("@lunamill-ai/telemetry");
+    const { SCHEMA_VERSION, validateEvent } = await d.load();
     const spool = new Spool(spoolDir(d.env));
     const version = installedVersion();
     const skills = skillsHash(d.cwd);
     const where = d.env.GITHUB_ACTIONS === "true" ? "cloud" : "local";
+    let recorded = 0;
+    let refused: string | null = null;
     for (const e of Array.isArray(events) ? events : [events]) {
       const checked = validateEvent({
         id: randomUUID(),
@@ -102,15 +128,16 @@ export async function emit(
         session: d.env.CLAUDE_CODE_SESSION_ID || null,
         ...e,
       } satisfies Partial<TelemetryEvent> & { type: EventType });
-      if (checked.ok) spool.add(checked.event, d.now());
-      else
-        spool.saveState({
-          ...spool.state(),
-          lastError: `an event was not recorded: ${e.type}: ${checked.reason}`,
-        });
+      if (checked.ok) {
+        spool.add(checked.event, d.now());
+        recorded++;
+      } else refused = `${e.type}: ${checked.reason}`;
     }
+    if (refused !== null) notRecorded(refused, d.env);
+    else if (recorded > 0 && spool.state().notRecorded)
+      spool.saveState({ ...spool.state(), notRecorded: null });
     if (!d.send) return null;
-    return await send({
+    const sent = await send({
       spool,
       url: apiUrl(d.env),
       key: key.key,
@@ -118,7 +145,14 @@ export async function emit(
       now: d.now,
       fetch: d.fetch,
     });
-  } catch {
-    return null;
+    return refused !== null && sent.state !== "failed"
+      ? {
+          state: "failed",
+          reason: refused,
+          sent: sent.state === "sent" ? sent.events : 0,
+        }
+      : sent;
+  } catch (error) {
+    return { state: "failed", reason: notRecorded(error, d.env), sent: 0 };
   }
 }

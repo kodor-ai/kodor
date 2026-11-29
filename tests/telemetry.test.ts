@@ -19,8 +19,12 @@ import {
 import { usageByModel } from "../src/lib/usage.mts";
 import { run } from "../src/telemetry/commands.mts";
 import { emit, skillsHash } from "../src/telemetry/emit.mts";
-import { runEvents } from "../src/telemetry/publish.mts";
-import { recording, usageEvents } from "../src/telemetry/record.mts";
+import { recordRun, runEvents } from "../src/telemetry/publish.mts";
+import {
+  recording,
+  recordUsage,
+  usageEvents,
+} from "../src/telemetry/record.mts";
 import { backoff, send } from "../src/telemetry/send.mts";
 import { apiHost, turnedOff } from "../src/telemetry/settings.mts";
 import { Spool } from "../src/telemetry/spool.mts";
@@ -466,5 +470,198 @@ describe("lunamill login and logout", () => {
     ]);
     expect(await run("telemetry", ["show"], deps)).toBe(0);
     expect(JSON.parse(out.at(-1)!)).toEqual(event());
+  });
+});
+
+describe("an event that is not recorded", () => {
+  const KEY = "lmk_secret_1";
+  const on = () => ({ ...env, LUNAMILL_TELEMETRY_TOKEN: KEY });
+  const missing = () => {
+    const error = new Error(
+      "Cannot find package '@lunamill-ai/telemetry' imported from /x/emit.mts",
+    ) as Error & { code: string };
+    error.code = "ERR_MODULE_NOT_FOUND";
+    return error;
+  };
+  const failing = () => vi.fn(async () => Promise.reject(missing()));
+  const status = async (over: Record<string, unknown> = {}) => {
+    const out: string[] = [];
+    await run("telemetry", ["status"], {
+      env: on(),
+      now: () => 0,
+      out: (l: string) => out.push(l),
+      err: () => {},
+      ...over,
+    });
+    return out;
+  };
+  const claimed = { type: "ticket.status", data: { to: "claimed" } } as const;
+
+  it("says so in status when the telemetry package cannot be loaded", async () => {
+    const { f, calls } = fakeFetch();
+    const sent = await emit(claimed, { env: on(), fetch: f, load: failing() });
+    expect(sent).toMatchObject({ state: "failed" });
+    expect(calls).toEqual([]);
+    expect((await status())[0]).toBe(
+      "On, but the last event was not recorded: Cannot find package '@lunamill-ai/telemetry' imported from /x/emit.mts.",
+    );
+  });
+
+  it("says so in status when a transcript cannot be read", async () => {
+    const config = join(dir, "claude");
+    fs.mkdirSync(join(config, "projects", "p", "s1.jsonl"), {
+      recursive: true,
+    });
+    await recordUsage({
+      env: { ...on(), CLAUDE_CONFIG_DIR: config },
+      session: "s1",
+      since: null,
+      repo: "acme/app",
+    });
+    expect((await status())[0]).toMatch(
+      /^On, but the last event was not recorded: EISDIR: .*\.$/,
+    );
+  });
+
+  it("names the package and the fix before anything tried to record", async () => {
+    expect(await status({ load: failing() })).toEqual([
+      "On, but @lunamill-ai/telemetry can't be loaded, so no event is recorded. Run npm ci in the Lunamill checkout, or reinstall Lunamill.",
+      "Waiting to send: 0 events.",
+    ]);
+  });
+
+  const failWith = async (message: string) =>
+    emit(claimed, {
+      env: on(),
+      fetch: fakeFetch().f,
+      load: async () => Promise.reject(new Error(message)),
+    });
+
+  it("keeps the first line of the reason, without the key or its periods", async () => {
+    await failWith(`bad ${KEY}..\nsecond line`);
+    expect((await status())[0]).toBe(
+      "On, but the last event was not recorded: bad [key].",
+    );
+  });
+
+  it("cuts the reason to 200 characters", async () => {
+    await failWith("x".repeat(300));
+    expect((await status())[0]).toBe(
+      `On, but the last event was not recorded: ${"x".repeat(200)}.`,
+    );
+  });
+
+  it("replaces the key before it cuts the reason", async () => {
+    await failWith(`${"x".repeat(194)}${KEY} and more`);
+    expect((await status())[0]).not.toContain(KEY.slice(0, 6));
+  });
+
+  it("clears when the next event is recorded, even if its send fails", async () => {
+    await emit(claimed, { env: on(), fetch: fakeFetch().f, load: failing() });
+    const { f } = fakeFetch(new TypeError("fetch failed"));
+    await emit(claimed, { env: on(), fetch: f });
+    expect((await status())[0]).toBe(
+      "On: sending to http://api.test, with the key from LUNAMILL_TELEMETRY_TOKEN.",
+    );
+  });
+
+  it("shows a failed send as Last error, not as not recorded", async () => {
+    const { f } = fakeFetch(new TypeError("fetch failed"));
+    await emit(claimed, { env: on(), fetch: f });
+    const out = await status();
+    expect(out[0]).toMatch(/^On: sending to/);
+    expect(out).toContain(
+      "Last error: could not reach http://api.test: fetch failed.",
+    );
+  });
+
+  it("saves a refused event as not recorded, and sends the rest", async () => {
+    const { f, calls } = fakeFetch();
+    const sent = await emit(
+      [claimed, { type: "ticket.status", data: {} as never }],
+      { env: on(), fetch: f },
+    );
+    expect(sent).toEqual({
+      state: "failed",
+      reason: "ticket.status: data.to is missing",
+      sent: 1,
+    });
+    expect(sentEvents(calls[0]!.init)).toHaveLength(1);
+    const out = await status();
+    expect(out[0]).toBe(
+      "On, but the last event was not recorded: ticket.status: data.to is missing.",
+    );
+    expect(out.some((l) => l.startsWith("Last error:"))).toBe(false);
+  });
+
+  it("is not cleared by a send", async () => {
+    await emit(claimed, { env: on(), fetch: fakeFetch().f, load: failing() });
+    new Spool(join(dir, "spool")).add(event(), 1);
+    const { f, calls } = fakeFetch();
+    expect(
+      await run("telemetry", ["flush"], { env: on(), fetch: f, out: () => {} }),
+    ).toBe(0);
+    expect(calls).toHaveLength(1);
+    expect((await status())[0]).toMatch(
+      /^On, but the last event was not recorded: Cannot find/,
+    );
+  });
+
+  it.each([
+    ["no key", () => env],
+    ["telemetry off", () => ({ ...on(), LUNAMILL_TELEMETRY: "off" })],
+  ])("loads and writes nothing with %s", async (_, given) => {
+    const load = failing();
+    expect(await emit(claimed, { env: given(), load })).toBeNull();
+    await recordRun(
+      dir,
+      { kind: "build", repository: "acme/app", ticket: "12" },
+      { pull: null, opened: false, outcome: "nothing" },
+      given(),
+      { load },
+    );
+    await status({ env: given(), load });
+    expect(load).not.toHaveBeenCalled();
+    expect(() => readdirSync(join(dir, "spool"))).toThrow();
+  });
+
+  it("gives Publish the reason a cloud run's events were not recorded", async () => {
+    expect(
+      await recordRun(
+        dir,
+        { kind: "build", repository: "acme/app", ticket: "12" },
+        { pull: null, opened: false, outcome: "nothing" },
+        on(),
+        { load: failing() },
+      ),
+    ).toBe(
+      "Cannot find package '@lunamill-ai/telemetry' imported from /x/emit.mts",
+    );
+  });
+
+  it("gives Publish the reason when the run's cost cannot be read", async () => {
+    fs.mkdirSync(join(dir, "out"));
+    fs.writeFileSync(join(dir, "out/cost.json"), "{");
+    expect(
+      await recordRun(
+        dir,
+        { kind: "build", repository: "acme/app", ticket: "12" },
+        { pull: null, opened: false, outcome: "nothing" },
+        on(),
+        { fetch: fakeFetch().f },
+      ),
+    ).toMatch(/JSON/);
+  });
+
+  it("gives Publish nothing when the run's events were sent", async () => {
+    expect(
+      await recordRun(
+        dir,
+        { kind: "build", repository: "acme/app", ticket: "12" },
+        { pull: null, opened: false, outcome: "nothing" },
+        on(),
+        { fetch: fakeFetch().f },
+      ),
+    ).toBeNull();
   });
 });

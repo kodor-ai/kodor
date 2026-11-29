@@ -10,6 +10,7 @@ import { hostname } from "node:os";
 import * as say from "../lib/output.mts";
 import { removeCredential, writeCredential } from "../lib/credentials.mts";
 import { installedVersion } from "../lib/docs-page.mts";
+import { loadTelemetry } from "./emit.mts";
 import { send } from "./send.mts";
 import {
   apiHost,
@@ -31,6 +32,7 @@ export type Deps = {
   sleep: (ms: number) => Promise<void>;
   out: (line: string) => void;
   err: (line: string) => void;
+  load: () => Promise<unknown>;
 };
 
 const defaults = (): Deps => ({
@@ -40,6 +42,7 @@ const defaults = (): Deps => ({
   sleep: (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
   out: say.plainPrinter(process.stdout),
   err: say.plainPrinter(process.stderr),
+  load: loadTelemetry,
 });
 
 type DeviceCode = {
@@ -159,12 +162,23 @@ export async function telemetry(argv: string[], d: Deps): Promise<number> {
       const off = turnedOff(d.env);
       const key = telemetryKey(d.env);
       const state = spool.state();
+      const loads =
+        !off && key
+          ? await d.load().then(
+              () => true,
+              () => false,
+            )
+          : true;
       d.out(
         off
           ? `Off: ${off}.`
-          : key
-            ? `On: sending to ${apiUrl(d.env)}, with the key from ${key.source === "env" ? KEY_NAME : "lunamill login"}.`
-            : "Off: no key. Run lunamill login.",
+          : !key
+            ? "Off: no key. Run lunamill login."
+            : !loads
+              ? "On, but @lunamill-ai/telemetry can't be loaded, so no event is recorded. Run npm ci in the Lunamill checkout, or reinstall Lunamill."
+              : state.notRecorded
+                ? `On, but the last event was not recorded: ${state.notRecorded}.`
+                : `On: sending to ${apiUrl(d.env)}, with the key from ${key.source === "env" ? KEY_NAME : "lunamill login"}.`,
       );
       d.out(`Waiting to send: ${spool.list().length} events.`);
       if (state.lastSent) d.out(`Last sent: ${state.lastSent}.`);

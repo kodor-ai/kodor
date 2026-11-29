@@ -99,6 +99,7 @@ export async function send(d: SendDeps, force = false): Promise<Sent> {
     sent += batch.length;
   }
   const done: SendState = {
+    ...state,
     failures: 0,
     next: 0,
     lastError: null,
