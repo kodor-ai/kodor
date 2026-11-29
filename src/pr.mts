@@ -363,7 +363,7 @@ const FIELDS: Record<string, (pull: Pull) => string> = {
 /** How many lines of a failed job's log `failed` prints, from its end. */
 const LOG_TAIL = 200;
 
-const USAGE = `Usage: lunamill pr state [N] [--wait] | threads N [--all] | reply N COMMENT_ID --body-file FILE | resolve N COMMENT_ID | ready N | closes N | cost N | for-branch BRANCH | wait-checks N | comments N [--author LOGIN] [--contains TEXT] [--from-approvers] [--json] | comment N --body-file FILE | comment-view ID | label N --add LABEL | --remove LABEL | review-pending N REVIEW | conflicts | open --title TITLE --body-file FILE [--base BRANCH] [--ready|--draft] | view N --field ${Object.keys(FIELDS).join("|")} | review N REVIEW | unverified N | uncovered [BASE] [LCOV] | failed N | review-again N`;
+const USAGE = `Usage: lunamill pr state [N] [--wait] | threads N [--all] | reply N COMMENT_ID --body-file FILE | resolve N COMMENT_ID | ready N | closes N | cost N [--stage build|answer] | for-branch BRANCH | wait-checks N | comments N [--author LOGIN] [--contains TEXT] [--from-approvers] [--json] | comment N --body-file FILE | comment-view ID | label N --add LABEL | --remove LABEL | review-pending N REVIEW | conflicts | open --title TITLE --body-file FILE [--base BRANCH] [--ready|--draft] | view N --field ${Object.keys(FIELDS).join("|")} | review N REVIEW | unverified N | uncovered [BASE] [LCOV] | failed N | review-again N`;
 
 function option(args: string[], name: string): string | undefined {
   const at = args.indexOf(name);
@@ -570,7 +570,9 @@ export async function main(argv: string[], d: Deps): Promise<number> {
       }
       case "cost": {
         const [pr] = numbers;
-        if (!pr || !d.cost) throw new Error(USAGE);
+        const stage = option(rest, "--stage") ?? "build";
+        if (!pr || !d.cost || (stage !== "build" && stage !== "answer"))
+          throw new Error(USAGE);
         // Read first: a number that is no pull request leaves the clock.
         await p.get(pr);
         const taken = takeCost(`#${pr}`, d.cost);
@@ -581,7 +583,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
           repo: d.repository,
           ticket: clockTicket(d.cost.env),
           pr,
-          stage: "build",
+          stage,
           env: d.cost.env,
           session: taken.session,
           since: taken.since,

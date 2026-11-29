@@ -553,7 +553,7 @@ again. Add whether the tests are good enough to make a swap verifiable.
 First, note what this round of work cost, on the pull request:
 
 ```bash
-lunamill pr cost PR
+lunamill pr cost PR --stage answer
 ```
 
 It posts what the session spent at API list prices since its last note, or
