@@ -16,7 +16,7 @@ registry for your packages' new versions.
 This page is for your repository's own private packages, the ones its
 `package-lock.json` installs from a registry that needs a token. Lunamill itself needs none of it. It comes from the public npm
 registry, onto each machine and each job, and a
-[preset](../customize/presets.md#who-can-read-a-preset) comes from a repository on
+[preset](../concepts/presets.md#who-can-read-a-preset) comes from a repository on
 your code host, read with the access you already have. A repository with
 no `package-lock.json` at its root needs none of it either, since no job
 runs `npm ci` there.

@@ -161,7 +161,7 @@ three ways to limit that, each by hand:
 - **Narrow each secret to chosen repositories.** In a repository the
   secrets no longer reach, the review and builds in the cloud do not work,
   and people still build on their own machines. `lunamill init` stops there
-  if a [preset](../customize/presets.md) turns on a board, the review, or builds that
+  if a [preset](../concepts/presets.md) turns on a board, the review, or builds that
   start from the board. The preset `lunamill init --org` writes turns on
   all three.
 - **Replace the key,** as [Replacing the App's key](../integrations/github-organizations.md#replacing-the-apps-key)
@@ -237,7 +237,7 @@ owns keeps neither here.
   themselves, and Lunamill stops a session that tries to open the
   file itself.
 
-Beside it, `presets.yaml` records the [presets](../customize/presets.md) you last
+Beside it, `presets.yaml` records the [presets](../concepts/presets.md) you last
 followed for each account or organization, which `lunamill init` offers
 in your next repository there. It holds no token.
 

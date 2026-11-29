@@ -30,12 +30,12 @@ The three triggers:
   says how).
   `lunamill sync` writes its schedule into
   `.github/workflows/lunamill.yml`, with one exception: a repository that
-  follows a [preset](../../customize/presets.md) whose repository runs the poller, as an
+  follows a [preset](../../concepts/presets.md) whose repository runs the poller, as an
   organization's `lunamill-config` does, gets no schedule of its own. The
   one schedule is then that repository's
   `.github/workflows/lunamill-poller.yml`, and `poll-minutes` in the
   preset must match that file's `cron` line, which `lunamill preset check`
-  compares ([Checking and releasing](../../customize/writing-a-preset.md#checking-and-releasing)).
+  compares ([Checking and releasing](../../concepts/writing-a-preset.md#checking-and-releasing)).
 
 Watch the spelling: the trigger is `github-action`, singular, and the
 runner is `github-actions`, plural.
@@ -78,4 +78,4 @@ on `github.com`, `githubusercontent.com`, any host under either, and `*.com`:
 .claude/lunamill.yaml: builds.hosts can't name GitHub: a build has no GitHub access
 ```
 
-A [preset](../../customize/presets.md#how-presets-combine)'s hosts and your own add up.
+A [preset](../../concepts/presets.md#how-presets-combine)'s hosts and your own add up.

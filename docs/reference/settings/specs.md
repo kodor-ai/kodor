@@ -1,7 +1,7 @@
 # `specs`
 
 Which spec tool your project uses, if any. Either way, refinement writes
-a [Spec, a design, and a list of tasks](../../customize/specs.md#a-change-your-users-will-see)
+a [Spec, a design, and a list of tasks](../../concepts/specs.md#a-change-your-users-will-see)
 into the ticket of each change your users will see. A spec tool also
 keeps the Spec in your repository.
 
@@ -25,7 +25,7 @@ specs: openspec
 
 **`lunamill init` asks, and writes the answer here.** It asks "Which spec
 tool do you use?" when `.claude/lunamill.yaml` has no `specs` line and no
-[preset](../../customize/presets.md) sets one. With `openspec`, init installs the spec
+[preset](../../concepts/presets.md) sets one. With `openspec`, init installs the spec
 tool as a development dependency, `npm install --save-dev @fission-ai/openspec`,
 whenever your `package.json` doesn't list it, and prints
 `Installed @fission-ai/openspec.` In a repository with no

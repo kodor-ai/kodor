@@ -30,7 +30,7 @@ spec when [`specs`](../reference/settings/specs.md#specs) is on.
   you.
 - A blocked-by relationship for each ticket that must be built first.
 - For a decision about the look, mockups from your
-  [`mockups` plugin](../customize/plugins.md), if you have one.
+  [`mockups` plugin](../concepts/plugins.md), if you have one.
 - **A `## Threats` section** when the ticket names a credential your
   repository does not have, or write access for a workflow: what is
   held, who can reach it, how established tools handle it, and what stays
@@ -55,6 +55,6 @@ ask. Then `lunamill ticket refined` refuses to mark the ticket refined
 while its body lacks a section a build reads.
 
 **Your own in its place.** A skill of yours can refine tickets instead, as
-the [`refiner` plugin](../customize/plugins.md#refiner), which lists what it has to
+the [`refiner` plugin](../concepts/plugins.md#refiner), which lists what it has to
 leave for the build. To add questions to this one, write them under
 "Refining: this repository" in your `CLAUDE.md`.

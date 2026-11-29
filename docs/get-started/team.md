@@ -11,8 +11,6 @@ version.
   repository needs their own sign-ins to the code host's command-line
   tool and to the coding agent
   ([What you need](repository.md#what-you-need) says how to check each).
-  A ticket system with a token of its own for each person, such as
-  [Jira](../integrations/jira.md), is _planned_.
   [Tokens and secrets](../security/credentials.md#who-handles-a-token)
   says who handles each token.
 - **A person's own session acts as that person.** A commit made by a

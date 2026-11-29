@@ -42,7 +42,7 @@ commands such as `lunamill gate` and `lunamill test-one`
 `lunamill default-branch` for your default branch's name.
 
 Where a step names a built-in skill or agent, a
-[plugin](../customize/plugins.md#the-roles) of yours can stand in for it: your own
+[plugin](../concepts/plugins.md#the-roles) of yours can stand in for it: your own
 refiner, builder, prover, test reviewers, and conflict resolvers.
 
 ## At a glance
@@ -57,7 +57,7 @@ refiner, builder, prover, test reviewers, and conflict resolvers.
 | [`/lunamill-mutate`](#lunamill-mutate)                                                | "mutate this test"                 | Proves a test can fail                                                   |
 | [`/lunamill-deps`](../cloud/dependency-updates.md#lunamill-deps)                      | "fix the dependency pull requests" | Moves dependency pull requests toward merged                             |
 | [`/lunamill-design`](../reviews/website-review.md#lunamill-design)                    | "mock up a new about page"         | Designs a visible change to a website, with mockups                      |
-| [`/lunamill-trace`](../customize/rules.md#lunamill-trace)                             | "trace this rule change"           | Traces a change to the rules through every kind of change                |
+| [`/lunamill-trace`](#lunamill-trace)                                                  | "trace this rule change"           | Traces a change to the rules through every kind of change                |
 
 Each skill's link goes to its entry, on the page about the work it does.
 Typing `/lunamill` in a session lists them, which is also how to check that
@@ -89,8 +89,28 @@ locks nothing in.
 
 **What it never does.** Leave a mutation in place.
 
-It is the [prover](../customize/plugins.md#prover) a build calls, unless your settings
+It is the [prover](../concepts/plugins.md#prover) a build calls, unless your settings
 name one of your own.
+
+## `lunamill-trace`
+
+**What it does.** A rule written for one kind of change can be wrong for
+every other kind. Before a change to the rules, a skill, an agent, or a
+workflow that alters what triggers a step, who runs, or when is marked
+ready, this has a fresh agent trace each kind of change your
+repository gets through the rules as they would stand, and report any kind
+that got heavier, lighter, or ambiguous, and any two rules that now
+disagree.
+
+**What it reads.** `.claude/change-types.md`, your list of the kinds of
+change your repository gets, each with a real example.
+
+**What it writes.** The fresh agent's report: on the pull request when the
+branch has one, and otherwise in the session.
+
+**When it stops.** Before starting an agent, when `.claude/change-types.md`
+is missing. The pull request stays a draft, and a comment on it shows the
+file's shape for you to write.
 
 ## The built-in agents
 
@@ -118,7 +138,7 @@ Reads new or changed tests, whatever their kind, the way a test engineer
 reviews a pull request: one behavior per test, each able to fail and
 earning its place, with no waits on a timer. `lunamill-build` runs it,
 unless your settings list other
-[test reviewers](../customize/plugins.md#test-reviewer). Read-only, and it does not run
+[test reviewers](../concepts/plugins.md#test-reviewer). Read-only, and it does not run
 the suite.
 
 It takes its specifics from your project's instructions beside your tests. Without one,

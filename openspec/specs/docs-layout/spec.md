@@ -53,11 +53,11 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/get-started/o
 
 ### Requirement: A feature page ends on its tools
 
-Lunamill SHALL behave as this line says: When a reader opens a page under `docs/reviews/` or `docs/cloud/` other than an overview, or `docs/workflow/board.md` or `docs/customize/specs.md`, its last heading is "On your tools", with one link to each page under `docs/integrations/` the feature depends on.
+Lunamill SHALL behave as this line says: When a reader opens a page under `docs/reviews/` or `docs/cloud/` other than an overview, or `docs/workflow/board.md` or `docs/concepts/specs.md`, its last heading is "On your tools", with one link to each page under `docs/integrations/` the feature depends on.
 
 #### Scenario: A feature page ends on its tools
 
-- **WHEN** a reader opens a page under `docs/reviews/` or `docs/cloud/` other than an overview, or `docs/workflow/board.md` or `docs/customize/specs.md`
+- **WHEN** a reader opens a page under `docs/reviews/` or `docs/cloud/` other than an overview, or `docs/workflow/board.md` or `docs/concepts/specs.md`
 - **THEN** Its last heading is "On your tools", with one link to each page under `docs/integrations/` the feature depends on.
 
 ### Requirement: Troubleshooting
@@ -107,20 +107,20 @@ Lunamill SHALL behave as this line says: When a reader opens `README.md`, it hol
 
 ### Requirement: Where the old overviews went
 
-Lunamill SHALL behave as this line says: When a reader opens `docs/get-started/where-to-start.md`, "Where to start", it reads as `docs/setup/README.md` did, and each row of the old `docs/features/README.md` is on the overview of the section its page joined: `docs/workflow/README.md`, `docs/customize/README.md`, `docs/reviews/README.md`, or, for Builds in the cloud, a list of the section's pages near the top of `docs/cloud/cloud-builds.md`.
+Lunamill SHALL behave as this line says: When a reader opens `docs/get-started/where-to-start.md`, "Where to start", it reads as `docs/setup/README.md` did, and each row of the old `docs/features/README.md` is on the overview of the section its page joined: `docs/workflow/README.md`, `docs/concepts/README.md`, `docs/reviews/README.md`, or, for Builds in the cloud, a list of the section's pages near the top of `docs/cloud/cloud-builds.md`.
 
 #### Scenario: Where the old overviews went
 
 - **WHEN** a reader opens `docs/get-started/where-to-start.md`, "Where to start"
-- **THEN** it reads as `docs/setup/README.md` did, and each row of the old `docs/features/README.md` is on the overview of the section its page joined: `docs/workflow/README.md`, `docs/customize/README.md`, `docs/reviews/README.md`, or, for Builds in the cloud, a list of the section's pages near the top of `docs/cloud/cloud-builds.md`.
+- **THEN** it reads as `docs/setup/README.md` did, and each row of the old `docs/features/README.md` is on the overview of the section its page joined: `docs/workflow/README.md`, `docs/concepts/README.md`, `docs/reviews/README.md`, or, for Builds in the cloud, a list of the section's pages near the top of `docs/cloud/cloud-builds.md`.
 
 ### Requirement: The Customize overview
 
-Lunamill SHALL behave as this line says: When a reader opens `docs/customize/README.md`, "How Lunamill fits your repository", it says what the settings file is, what `lunamill sync` copies in, what the rules are and how a repository changes them, through its own `CLAUDE.md` and the numbers under `rules`, introduces plugins, presets, and specs, and has one line for each page of the section.
+Lunamill SHALL behave as this line says: When a reader opens `docs/concepts/README.md`, "How Lunamill fits your repository", it says what the settings file is, what `lunamill sync` copies in, what the rules are and how a repository changes them, through its own `CLAUDE.md` and the numbers under `rules`, introduces plugins, presets, and specs, and has one line for each page of the section.
 
 #### Scenario: The Customize overview
 
-- **WHEN** a reader opens `docs/customize/README.md`, "How Lunamill fits your repository"
+- **WHEN** a reader opens `docs/concepts/README.md`, "How Lunamill fits your repository"
 - **THEN** it says what the settings file is, what `lunamill sync` copies in, what the rules are and how a repository changes them, through its own `CLAUDE.md` and the numbers under `rules`, introduces plugins, presets, and specs, and has one line for each page of the section.
 
 ### Requirement: The Reviews and approvals overview

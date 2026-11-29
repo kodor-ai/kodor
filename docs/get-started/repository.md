@@ -41,7 +41,7 @@ a repository with no commits yet, it first offers to make an empty
 first commit and push it, or to push the commits your checkout has,
 since a pull request needs a branch to merge into.
 
-Before it asks anything else, it reads [presets](../customize/presets.md), the
+Before it asks anything else, it reads [presets](../concepts/presets.md), the
 settings several repositories share, and it asks only what they leave
 open. It looks for a repository named `lunamill-config` in your account
 or your organization, and asks which of its presets this repository
@@ -49,7 +49,7 @@ follows. When there is none, it offers the presets your machine last
 followed there. To name the presets yourself, give each one with
 `--preset`, as in `lunamill init --preset acme/platform-settings`. For
 each preset you follow, it prints what that preset changes here, as
-[`lunamill preset add`](../customize/presets.md#adding-a-preset) does.
+[`lunamill preset add`](../concepts/presets.md#adding-a-preset) does.
 
 It asks which parts you want, less any that a preset or a stored secret
 decides. Each is optional. With none, you refine and build tickets in a
@@ -127,7 +127,7 @@ asks for neither
 prompt empty to skip it, and run `lunamill init` again when you have the
 token. To share settings between your repositories, put a preset in a
 repository named `lunamill-config`
-([Write a preset](../customize/writing-a-preset.md)).
+([Write a preset](../concepts/writing-a-preset.md)).
 
 **It worked when** init prints the first line here, and in your next
 repository the second:
@@ -177,7 +177,7 @@ five ways:
   `lunamill init` again. For any other reason, run it again later.
 
 With the second, the third, or the fourth, init stops and changes nothing
-if one of the repository's [presets](../customize/presets.md) turns on a board, the
+if one of the repository's [presets](../concepts/presets.md) turns on a board, the
 review, or builds that start from the board, as the one
 `lunamill init --org` writes does. Its line that starts ✗ names which.
 Otherwise it goes on, the review and builds in the cloud stay off, and
@@ -229,7 +229,7 @@ lunamill doctor
 
 runs the checks again at any time: the settings, Lunamill's files, the
 version your repository names and whether a newer one is released, each
-[preset](../customize/presets.md)'s pin, who the code host's command-line tool is signed in as, that
+[preset](../concepts/presets.md)'s pin, who the code host's command-line tool is signed in as, that
 each secret your parts read is set, those for
 [private npm packages](../integrations/private-npm.md#private-npm-packages), the board's columns, that
 `lunamill.yml` is enabled, and,

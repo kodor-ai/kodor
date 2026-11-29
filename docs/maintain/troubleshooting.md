@@ -35,7 +35,7 @@ It says why, in the session and on the ticket. Answer, then run
 ## The build stops on `commands.gate is not set`
 
 Your settings do not say how to check a change. Add your test and lint
-commands ([Your commands](../customize/commands.md)), then run
+commands ([Your commands](../get-started/commands.md)), then run
 `/lunamill-build 12` again.
 
 ## The session was closed or crashed partway

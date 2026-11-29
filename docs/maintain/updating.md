@@ -4,28 +4,6 @@
 repository. You read it and merge it.** That is all you have to do, and
 nobody installs anything afterward.
 
-Four releases ask more of you. One changes how Lunamill is installed:
-[Moving to one install on your machine](upgrade-notes.md#moving-to-one-install-on-your-machine).
-The others need lines in your settings file that it doesn't have:
-[Moving to settings version 2](upgrade-notes.md#moving-to-settings-version-2) and
-[Naming build branches](upgrade-notes.md#naming-build-branches), for every repository, and
-[Naming every column](upgrade-notes.md#naming-every-column), for a repository whose
-settings have a [`tickets.board`](../reference/settings/tickets.md#tickets). Six more,
-[Labeling your open tickets](upgrade-notes.md#labeling-your-open-tickets),
-[A spec for every visible change](upgrade-notes.md#a-spec-for-every-visible-change),
-[Tickets across repositories](upgrade-notes.md#tickets-across-repositories),
-[Follow-ups in the pull request](upgrade-notes.md#follow-ups-in-the-pull-request),
-[The poller reads your settings](upgrade-notes.md#the-poller-reads-your-settings), and
-[Grouped checks](upgrade-notes.md#grouped-checks), ask nothing of most repositories, but
-are worth reading. One more,
-[Cloud runs in three jobs](upgrade-notes.md#cloud-runs-in-three-jobs), asks you to pass one
-pull request's verdict by hand.
-
-A repository coming from an old release moves to one install first.
-Then it takes the rest oldest first, from the bottom of the upgrade notes
-up. If `lunamill update` then stops with a settings error, the section for
-that error says what to add, and then you run `lunamill update` again.
-
 ## What happens
 
 Your repository names one exact version of Lunamill, in three files
@@ -85,9 +63,9 @@ App. Without them, [do it yourself](#doing-it-yourself).
 An update changes the instructions your sessions follow and the code that
 runs with your tokens. Read it as carefully as you would read code.
 
-A change to a [preset](../customize/presets.md) arrives the same way, as a pull
+A change to a [preset](../concepts/presets.md) arrives the same way, as a pull
 request of its own:
-[When a preset changes](../customize/presets.md#when-a-preset-changes).
+[When a preset changes](../concepts/presets.md#when-a-preset-changes).
 
 ## Doing it yourself
 
@@ -154,19 +132,16 @@ repository names.
 
 ## When something goes wrong
 
-| What you see                                                                                                               | What happened                                                                                     | What to do                                                                               |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
-| CI fails with "of Lunamill's files don't match the settings"                                                               | A Lunamill file was edited by hand, or settings changed without a sync                            | Run `lunamill sync` and commit the result                                                |
-| A command stops with `This repository names Lunamill 0.3.0, and it could not be downloaded`                                | npm could not fetch that version, and the line ends with npm's reason                             | Fix what npm names, such as the network or a registry setting, and run the command again |
-| A command stops with `.claude/lunamill.lock names Lunamill ..., which is not a release`                                    | The lock's `version` line holds something other than a released version, as after an edit by hand | Run `lunamill update`                                                                    |
-| A session's commands stop with `lunamill is not installed on this machine`                                                 | This machine has no `lunamill` command                                                            | Install it once, as the line says: `npm install -g @lunamill-ai/lunamill`                |
-| A command stops with `version: must be 2`                                                                                  | The update changed the shape of the settings file                                                 | [Move the file](upgrade-notes.md#moving-to-settings-version-2)                           |
-| A command stops with [`tickets.columns: is required`](../reference/settings/tickets.md#ticketscolumns) or `have no column` | The update needs a column named for every state                                                   | [Name every column](upgrade-notes.md#naming-every-column)                                |
-| A command stops with [`code-host.branch-name: is required`](../reference/settings/code-host.md#code-host)                  | The update needs the pattern a build names its branch by                                          | [Name build branches](upgrade-notes.md#naming-build-branches)                            |
-| A command stops with `.claude/lunamill.lock is from an earlier version of lunamill`                                        | The update's sync has not run on this checkout                                                    | Run `lunamill sync` and commit the result                                                |
-| A command stops with `.claude/lunamill.yaml changed since the last sync`                                                   | The settings changed without a sync                                                               | Run `lunamill sync` and commit the result                                                |
-| The update pull request conflicts with your default branch                                                                 | Something else changed the same file                                                              | Close it, and run `lunamill update` on a new branch                                      |
-| `lunamill status` leaves out a ticket you expected                                                                         | It doesn't carry the lunamill label                                                               | Add the label, or run `lunamill ticket adopt N`                                          |
+| What you see                                                                                | What happened                                                                                     | What to do                                                                               |
+| ------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------- |
+| CI fails with "of Lunamill's files don't match the settings"                                | A Lunamill file was edited by hand, or settings changed without a sync                            | Run `lunamill sync` and commit the result                                                |
+| A command stops with `This repository names Lunamill 0.3.0, and it could not be downloaded` | npm could not fetch that version, and the line ends with npm's reason                             | Fix what npm names, such as the network or a registry setting, and run the command again |
+| A command stops with `.claude/lunamill.lock names Lunamill ..., which is not a release`     | The lock's `version` line holds something other than a released version, as after an edit by hand | Run `lunamill update`                                                                    |
+| A session's commands stop with `lunamill is not installed on this machine`                  | This machine has no `lunamill` command                                                            | Install it once, as the line says: `npm install -g @lunamill-ai/lunamill`                |
+| A command stops with `.claude/lunamill.lock is from an earlier version of lunamill`         | The update's sync has not run on this checkout                                                    | Run `lunamill sync` and commit the result                                                |
+| A command stops with `.claude/lunamill.yaml changed since the last sync`                    | The settings changed without a sync                                                               | Run `lunamill sync` and commit the result                                                |
+| The update pull request conflicts with your default branch                                  | Something else changed the same file                                                              | Close it, and run `lunamill update` on a new branch                                      |
+| `lunamill status` leaves out a ticket you expected                                          | It doesn't carry the lunamill label                                                               | Add the label, or run `lunamill ticket adopt N`                                          |
 
 ## Never edit a Lunamill file
 
@@ -180,7 +155,7 @@ To change what Lunamill does:
 - **For your repository only:** say so in your own instructions for the
   agent, which win over Lunamill's rules, change a number under
   [`rules`](../reference/settings/rules.md#rules) in your settings, or put a skill or
-  an agent of your own in a [plugin role](../customize/plugins.md).
+  an agent of your own in a [plugin role](../concepts/plugins.md).
 - **For everyone:** change it in Lunamill, and it reaches you as an
   update.
 

@@ -129,7 +129,7 @@ differently from one day to the next.
 ## The order of the workflow is fixed
 
 You can turn parts off in [the settings](../reference/settings/README.md), such as
-written specs or the automated review, and a [plugin](../customize/plugins.md) of yours can take a
+written specs or the automated review, and a [plugin](../concepts/plugins.md) of yours can take a
 step over: how a ticket is refined, how a ticket with one of your labels
 is built, how a test is proved able to fail, which agents read the tests
 and the change, and how a generated file is rebuilt after a conflict. You
@@ -151,26 +151,10 @@ state once, when `lunamill init` sets up your board
 ([You already have a board](../workflow/board.md#you-already-have-a-board)).
 After that it is an ordinary setting, read the same way every time.
 
-A state can already take a list of column names.
-[_Planned_](../developing.md#what-is-built): other ticket systems, which
-name their states differently and fit the same setting.
-[Jira](../integrations/jira.md) lets each kind of ticket, such
-as a bug or a story, follow its own sequence of states; Lunamill
-would move a ticket to the first listed name that its own sequence has.
-Linear gives each team one sequence, which works as a board does. If a
-name ever had to mean different states for different kinds of ticket,
-an optional `columns-by-type` setting would hold only those exceptions,
-and every settings file written before it would read the same.
-
 Refinement writes each Lunamill field into a ticket field of yours, or
 into the description, by the ticket field's name, with no setting for
 each kind of ticket. A ticket whose kind can't hold the ticket field
 keeps that Lunamill field in its description.
-[_Planned_](../developing.md#what-is-built): on [Jira](../integrations/jira.md), where a kind of
-ticket can leave a field out, a Lunamill field could name a list of
-ticket fields, `spec: [Acceptance criteria, AC]`, and go in the first
-the ticket can hold, as a state does with columns. A `fields-by-type`
-setting would hold only the exceptions, if one were ever needed.
 
 ## What a session noticed waits in its pull request
 

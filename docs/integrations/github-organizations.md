@@ -130,7 +130,7 @@ repositories:
        again, to require "Review verdict". GitHub Free has no organization-wide rules.
   ```
 
-- **A private repository** can't use a [preset](../customize/presets.md) that turns
+- **A private repository** can't use a [preset](../concepts/presets.md) that turns
   on a board, the review, or builds that start from the board, since the
   plan does not share the organization's secrets with it. `lunamill init`
   there stops, changes nothing, and names them:

@@ -66,7 +66,7 @@ own and still exits 0, and the nightly sync catches up:
 `lunamill ticket refined N` posts nothing and exits 1 when N's body lacks a
 section a build reads, printing one line for each, such as
 `missing: ## Acceptance criteria`. With `--check` it prints `sound` for a
-body that passes. [Plugins](../customize/plugins.md#refiner) lists the sections.
+body that passes. [Plugins](../concepts/plugins.md#refiner) lists the sections.
 
 ## Pull requests
 

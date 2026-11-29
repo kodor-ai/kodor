@@ -119,7 +119,7 @@ commands:
   repository. It warns on a `*` that matches no folder, a pattern that
   matches no file, and every file in the repository nothing covers.
 
-[A monorepo](../../customize/monorepo.md) walks through setting one up.
+[A monorepo](../../get-started/monorepo.md) walks through setting one up.
 
 ## `commands.ignore`
 

@@ -39,10 +39,6 @@ each time the [board sync](board.md) runs. It keeps two moves of yours: to Ready
 approves a build, and back to Backlog. Drag a labeled card anywhere
 else and the next sync moves it back.
 
-If you set Lunamill up before the label existed, the update that
-brings it has you label every open ticket once:
-[Labeling your open tickets](../maintain/upgrade-notes.md#labeling-your-open-tickets).
-
 ## Tickets that wait on another
 
 When building one ticket first would break another, or mean redoing work,

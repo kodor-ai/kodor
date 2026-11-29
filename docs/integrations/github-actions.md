@@ -58,7 +58,7 @@ UTC.
 | Who merges                         | `lunamill.yml`                                       | Pull request events                                                                                                                                                                                            | [`auto-merge.allow`](../reference/settings/auto-merge.md#auto-merge) is set                                                                                                              |
 | The board sync                     | `lunamill.yml`                                       | Lunamill's commands, pull request events, and 07:00                                                                                                                                                            | [`tickets.board`](../reference/settings/tickets.md#tickets) is set                                                                                                                       |
 | Open the ticked tickets            | `lunamill.yml`                                       | A pull request from the repository merged, with a list of [follow-ups](../workflow/follow-ups.md)                                                                                                              | Always. It opens a ticket only for each follow-up that is ticked                                                                                                                         |
-| The poller                         | `lunamill.yml`                                       | Every [`builds.poll-minutes`](../reference/settings/builds.md#builds) minutes, or by hand                                                                                                                      | `builds.trigger` is `github-action`, unless a [preset](../customize/presets.md) you follow is in a repository that runs the poller, as an organization's `lunamill-config` does          |
+| The poller                         | `lunamill.yml`                                       | Every [`builds.poll-minutes`](../reference/settings/builds.md#builds) minutes, or by hand                                                                                                                      | `builds.trigger` is `github-action`, unless a [preset](../concepts/presets.md) you follow is in a repository that runs the poller, as an organization's `lunamill-config` does           |
 | Build                              | `lunamill.yml`                                       | The poller, `lunamill build N`, or by hand                                                                                                                                                                     | Always                                                                                                                                                                                   |
 | Answer                             | `lunamill.yml`                                       | A review you submit on a pull request, the run before it, or by hand                                                                                                                                           | The review is by someone who can write to the repository; or CI failed, or the automated review asked for changes, on a pull request a build in the cloud opened                         |
 | Finding the conflicts              | `lunamill.yml`                                       | A push to the default branch, 09:00, or by hand                                                                                                                                                                | Always. It starts one Conflict run for each pull request that conflicts with the default branch                                                                                          |
@@ -83,7 +83,7 @@ What the less obvious ones do:
   ```
 
   It has no sign-in of yours, so it can't
-  read a private [preset](../customize/presets.md) whose pin a pull request moves,
+  read a private [preset](../concepts/presets.md) whose pin a pull request moves,
   and passes it. The review's Prepare checks that pin, and fails before
   any session starts when it is wrong:
 
@@ -259,7 +259,7 @@ That is every repository of an organization an owner has set up with
 `lunamill init --org`, where the secret `LUNAMILL_APP_PRIVATE_KEY` and the
 variable `LUNAMILL_APP_CLIENT_ID` both reach the run. Each job that needs
 more than the workflow's own token makes a token from the App, for the run's
-repository and the organization's [preset](../customize/presets.md) repositories it
+repository and the organization's [preset](../concepts/presets.md) repositories it
 follows, and uses it wherever a run on your own account uses the build,
 board, or auto-merge token. Each job's token carries only the permissions
 that job uses, and only the job that requires the verdict may set a
@@ -504,5 +504,5 @@ a schedule in GitHub Actions, with nothing to host, or `own-server` to
 host it yourself.
 [Builds in the cloud](../cloud/cloud-builds.md) explains each and what it costs. In
 an organization that is set up, there is nothing to set here: the
-organization's [preset](../customize/presets.md) sets `builds.trigger`, and the
+organization's [preset](../concepts/presets.md) sets `builds.trigger`, and the
 one schedule is in the organization's `lunamill-config` repository.

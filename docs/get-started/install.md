@@ -44,9 +44,7 @@ Downloading Lunamill 0.3.0, which this repository names. This happens once.
 ```
 
 `LUNAMILL_VERSION=0.3.0 lunamill init` runs that one `init` at 0.3.0.
-`lunamill update` sets the variable itself for its sync, and
-[Naming every column](../maintain/upgrade-notes.md#naming-every-column), in the upgrade notes, uses it where a release needs
-a setting before it can sync. A run in the cloud installs the version the
+`lunamill update` sets the variable itself for its sync. A run in the cloud installs the version the
 repository names:
 [What a job installs](../integrations/github-actions.md#what-a-job-installs).
 

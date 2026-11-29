@@ -29,7 +29,7 @@ slash command, such as `/lunamill-refine 12`. [Skills and agents](skills.md) lis
 | Command                       | When you run it                                                                                                                                                                                  |
 | ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | `lunamill init`               | Once, to set a repository up. Again, to turn a part on or off. It opens a pull request with the files it wrote, on a first run and whenever a later run changes one                              |
-| `lunamill init --preset NAME` | The same, following the [presets](../customize/presets.md) you name, once for each, in place of those `init` would look for                                                                      |
+| `lunamill init --preset NAME` | The same, following the [presets](../concepts/presets.md) you name, once for each, in place of those `init` would look for                                                                       |
 | `lunamill init --org ADDRESS` | Once, as an owner of an organization, to set the organization up for all its repositories. ADDRESS is the organization's, such as `https://github.com/acme`, and the command needs no repository |
 | `lunamill sync`               | After editing `.claude/lunamill.yaml`, to write Lunamill's files from your settings                                                                                                              |
 | `lunamill sync --check`       | To see that Lunamill's files match your settings. It also runs in CI                                                                                                                             |
@@ -120,7 +120,7 @@ stops working, `status` ends with a line that says when.
 | `lunamill remove`         | To take Lunamill out of a repository                                                                                            | Built |
 
 `lunamill plugins` prints one line for each plugin, Lunamill's own
-included: its kind, its name, its [role](../customize/plugins.md#the-roles), then its
+included: its kind, its name, its [role](../concepts/plugins.md#the-roles), then its
 files or labels. `lunamill plugins ROLE` prints one role's lines.
 
 `lunamill update` changes the version your repository names and syncs, and
@@ -133,7 +133,7 @@ you.
 
 ## Presets
 
-A [preset](../customize/presets.md) is a folder of settings, in a repository on your
+A [preset](../concepts/presets.md) is a folder of settings, in a repository on your
 code host, that several repositories share. A repository lists each one
 it follows under [`presets`](settings/presets.md#presets), by the name of
 the repository that holds it, such as `acme/lunamill-config`.
@@ -143,9 +143,9 @@ the repository that holds it, such as `acme/lunamill-config`.
 | `lunamill preset add NAME [--in FOLDER]` | To follow a preset. It shows what would change and asks before changing anything                                                                                                                                                                                                                       |
 | `lunamill preset remove NAME`            | To stop following one, the same way                                                                                                                                                                                                                                                                    |
 | `lunamill preset choices`                | To see where two of your presets disagree, and choose which one this repository follows                                                                                                                                                                                                                |
-| `lunamill preset choose KEY PRESET`      | To record one of those choices without questions, from a session or a script, as [Your choices](../customize/presets.md#your-choices) shows                                                                                                                                                            |
+| `lunamill preset choose KEY PRESET`      | To record one of those choices without questions, from a session or a script, as [Your choices](../concepts/presets.md#your-choices) shows                                                                                                                                                             |
 | `lunamill preset check`                  | In a checkout of a preset's own repository, before merging a change to it. It fails on a key or a value no repository could use. It also fails when the `cron` line of an organization's `.github/workflows/lunamill-poller.yml` there differs from [`builds.poll-minutes`](settings/builds.md#builds) |
-| `lunamill preset changes REF`            | To see what the presets' update changed since `REF`, a git branch, tag, or commit such as `origin/main`. It is the description of each [preset update's pull request](../customize/presets.md#when-a-preset-changes)                                                                                   |
+| `lunamill preset changes REF`            | To see what the presets' update changed since `REF`, a git branch, tag, or commit such as `origin/main`. It is the description of each [preset update's pull request](../concepts/presets.md#when-a-preset-changes)                                                                                    |
 
 `add` and `remove` ask only in a terminal. Elsewhere they print what would
 change and stop, unless given `--yes`; `--dry-run` prints it and changes

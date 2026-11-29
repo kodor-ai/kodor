@@ -8,7 +8,7 @@ package's, and a change to a file nobody accounted for still runs them
 all.
 
 Set Lunamill up first, at the repository's root, with the
-[quick start](../get-started/quick-start.md): one `lunamill init`, one
+[quick start](quick-start.md): one `lunamill init`, one
 `.claude/lunamill.yaml`, and one board, as for any repository. This
 page changes the commands under [`commands`](../reference/settings/commands.md#commands) in that file, on the
 branch the quick start leaves you on.
@@ -174,7 +174,7 @@ different commands for it.
 - **[`site`](../reference/settings/site.md#site),** if the repository holds more than
   one web app: list a site for each, and `lunamill site compare` takes
   screenshots of the ones a change touches.
-- **A [preset](presets.md),** a shared set of settings, if your company
+- **A [preset](../concepts/presets.md),** a shared set of settings, if your company
   has one written for one package, such as a Python preset: apply it to
   each of your services with `lunamill preset add NAME --in 'services/*'`.
 - **Notes for a session about one package** go in the coding agent's

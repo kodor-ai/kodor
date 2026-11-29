@@ -22,7 +22,7 @@ presets:
   sync stops and names the command that pins it.
 - **A repository not set up yet** names its presets as `lunamill init`
   sets it up: with `lunamill init --preset NAME`, once for each, or from
-  the list init offers ([Adding a preset](../../customize/presets.md#adding-a-preset)).
+  the list init offers ([Adding a preset](../../concepts/presets.md#adding-a-preset)).
 - **A preset for some folders** applies only there. Add one with:
 
   ```bash
@@ -42,11 +42,11 @@ presets:
   one in your own `lunamill.yaml`, where a preset without `in` would
   replace it. It can set only `commands`, `plugins`, `site`, and
   `approval-policies`.
-  [Presets](../../customize/presets.md#how-presets-combine) says how it combines.
+  [Presets](../../concepts/presets.md#how-presets-combine) says how it combines.
 
 - **A preset can't set** `repository`, `auto-merge.allow`, or
   `auto-merge.commands`, and can't list other presets
-  ([why](../../customize/writing-a-preset.md#what-a-preset-cant-set)).
+  ([why](../../concepts/writing-a-preset.md#what-a-preset-cant-set)).
 
-[Presets](../../customize/presets.md) says how they combine, how to choose between two
+[Presets](../../concepts/presets.md) says how they combine, how to choose between two
 that disagree, and how to write one.

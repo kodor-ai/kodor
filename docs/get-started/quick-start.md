@@ -24,9 +24,7 @@ A word you do not know is in the [glossary](../reference/glossary.md).
 Today the code host is [GitHub](../integrations/github.md) and the
 coding agent is [Claude Code](../integrations/claude-code.md), and
 [What you need](repository.md#what-you-need) says how to check each.
-Your repository can be written in any language:
-[A repository that is not JavaScript](../customize/any-language.md#a-repository-that-is-not-javascript)
-says what that takes.
+Your repository can be written in any language.
 
 ## 1. Install
 
@@ -233,5 +231,5 @@ optional, stands alone, and can come later.
   [`commands.before-commit`](../reference/settings/commands.md#commandsbefore-commit).
 - **Your own reviewers,** so a change to your content or your design is
   read by an expert agent: a few lines under
-  [`plugins`](../reference/settings/plugins.md#plugins), which [Plugins](../customize/plugins.md)
+  [`plugins`](../reference/settings/plugins.md#plugins), which [Plugins](../concepts/plugins.md)
   walks through.

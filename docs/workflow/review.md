@@ -49,7 +49,7 @@ Dismiss a failing test as flaky without reproducing it. Merge.
 conflicts with it, runs the gate, and pushes the merge. It never rebases or
 forces a push. A conflict in the lock file is settled by rebuilding it with
 [`commands.relock`](../reference/settings/commands.md#commandsrelock), and one in a file
-that a [`resolver` plugin](../customize/plugins.md#resolver) of yours rebuilds, by
+that a [`resolver` plugin](../concepts/plugins.md#resolver) of yours rebuilds, by
 that skill. When the two sides of a conflict contradict each other, it
 pushes nothing, comments why, and opens a ticket, because which side wins
 is your decision.

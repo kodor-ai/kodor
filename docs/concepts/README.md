@@ -47,8 +47,7 @@ You can change the rules in two ways. The size of a small change and the
 number of review rounds are numbers you set under
 [`rules`](../reference/settings/rules.md#rules). Anything else you change
 in your own instructions for the coding agent, such as `CLAUDE.md`, which
-win over Lunamill's rules. [The rules Lunamill follows](rules.md) has the
-steps.
+win over Lunamill's rules.
 
 ## What you add
 
@@ -91,23 +90,3 @@ numbered "When this, then that" lines that
 request names the test that checks each one. A
 [spec tool](../reference/glossary.md#the-tools), if you turn one on, also
 keeps a copy of each Spec in your repository.
-
-## The pages
-
-- [Your commands](commands.md): the commands that check a change, which
-  every build runs.
-- [The rules Lunamill follows](rules.md): change a rule's number, or
-  anything else about it, and check what the change does.
-- [Plugins](plugins.md): your own skill or agent, called at a set moment
-  of every build.
-- [Presets](presets.md): follow the settings your team shares, and get a
-  pull request whenever they change.
-- [Write a preset](writing-a-preset.md): make a preset that every
-  repository can add.
-- [Specs](specs.md): when a ticket gets a Spec, and whether your
-  repository keeps a copy, which needs a spec tool and runs in each
-  build.
-- [Any language](any-language.md): a repository written in a language
-  other than JavaScript.
-- [A monorepo](monorepo.md): a repository of several packages, where a
-  change runs only its own package's checks.

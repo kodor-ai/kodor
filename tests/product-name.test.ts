@@ -5,10 +5,6 @@ import { join } from "node:path";
 import ts from "typescript";
 import { describe, expect, it } from "vitest";
 
-/** The upgrade notes name the old package and the releases before lunamill,
- * which a repository on an old release follows with the old command. */
-const ALLOWED = new Set(["docs/maintain/upgrade-notes.md"]);
-
 const OLD = /\bthe\s+factory\b|\bsoftware\s+factory\b|\bkodor\b/gi;
 const MENTIONS = new RegExp(OLD.source, "i");
 
@@ -86,11 +82,9 @@ describe("the package", () => {
 
 describe("the product's name", () => {
   it("is Lunamill in every page, skill, agent, rule, and setting a reader reads", () => {
-    const found = READ.flatMap(files)
-      .filter((f) => !ALLOWED.has(f))
-      .flatMap((f) =>
-        oldNames(readFileSync(f, "utf8")).map((name) => `${f}: ${name}`),
-      );
+    const found = READ.flatMap(files).flatMap((f) =>
+      oldNames(readFileSync(f, "utf8")).map((name) => `${f}: ${name}`),
+    );
     expect(found).toEqual([]);
   });
 

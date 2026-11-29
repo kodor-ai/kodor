@@ -49,7 +49,7 @@ requests three times a day.
 ### Dependency bots
 
 Your dependency bot does not update Lunamill, or a
-[preset](../customize/presets.md). Nothing of Lunamill's is in
+[preset](../concepts/presets.md). Nothing of Lunamill's is in
 `package.json`, and Lunamill's own update job opens those pull requests
 ([Updating](../maintain/updating.md)). So the bot's settings need nothing
 for Lunamill. A group for Lunamill, which an earlier version had

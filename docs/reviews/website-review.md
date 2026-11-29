@@ -65,7 +65,7 @@ your visitors are from your project's own instructions.
 **When to use it.** When asked to redesign or restyle a page, and from
 `lunamill-refine` when a decision changes how something looks. A
 repository with `site` in its settings gets it as its
-[`mockups` plugin](../customize/plugins.md) without listing it; one without `site`
+[`mockups` plugin](../concepts/plugins.md) without listing it; one without `site`
 does not get it at all.
 
 **What it never does.** Make a mockup of a change with no look to choose,

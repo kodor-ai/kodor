@@ -41,7 +41,7 @@ with it.
 ## `tickets.columns`
 
 The board has one column for each of the six
-[states](../../workflow/README.md#the-six-states) a ticket goes through. This block
+[states](../../workflow/board.md#the-six-states) a ticket goes through. This block
 says which of your board's columns shows each state, and it names all
 six. `lunamill init` writes it for you, from the board you choose: see
 [You already have a board](../../workflow/board.md#you-already-have-a-board).
@@ -227,7 +227,7 @@ you confirm them.
   and `acceptance-criteria`, since a ticket has only one of them.
   `lunamill config check` stops on any other pair.
 - **A heading of your own,** such as one
-  [a refiner of your own](../../customize/plugins.md#refiner) writes, can go in a ticket
+  [a refiner of your own](../../concepts/plugins.md#refiner) writes, can go in a ticket
   field too: write it in lowercase, with hyphens for spaces, so
   `## Proposed docs` is `proposed-docs`.
 - **Changing a line** affects tickets refined afterwards. A ticket
@@ -250,10 +250,10 @@ tickets:
     spec: needs-spec # refinement adds needs-spec, not spec
 ```
 
-| Key        | Default name | What the label marks                                                                                                               |
-| ---------- | ------------ | ---------------------------------------------------------------------------------------------------------------------------------- |
-| `spec`     | `spec`       | A change your users will see, so [refinement writes a Spec](../../customize/specs.md#a-change-your-users-will-see) into the ticket |
-| `lunamill` | `lunamill`   | A ticket Lunamill works on: [Which tickets are Lunamill's](../../workflow/tickets.md#which-tickets-are-lunamills)                  |
+| Key        | Default name | What the label marks                                                                                                              |
+| ---------- | ------------ | --------------------------------------------------------------------------------------------------------------------------------- |
+| `spec`     | `spec`       | A change your users will see, so [refinement writes a Spec](../../concepts/specs.md#a-change-your-users-will-see) into the ticket |
+| `lunamill` | `lunamill`   | A ticket Lunamill works on: [Which tickets are Lunamill's](../../workflow/tickets.md#which-tickets-are-lunamills)                 |
 
 - **Write only the keys you change.** A key you leave out keeps its
   default name. `lunamill init` doesn't ask about labels, and doesn't write

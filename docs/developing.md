@@ -614,7 +614,7 @@ against it too, so nothing outside `src/specs/` assumes OpenSpec.
 
 A tool's own process, such as Spec Kit's `/speckit.clarify` or EGM's
 review, is not part of the adapter: a team that wants it sets it as a
-[plugin](customize/plugins.md), as the refiner or a reviewer.
+[plugin](concepts/plugins.md), as the refiner or a reviewer.
 
 ## Setting a tool up
 

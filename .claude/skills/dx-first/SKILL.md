@@ -26,7 +26,7 @@ folder, which `.gitignore` leaves out, so a later build finds a clean tree:
 
 - `draft.md`: the syntax and workflows, as Markdown with Mermaid blocks.
 - The docs page, once there is one (step 6), as one Markdown file at the
-  path it will have in the repository, such as `.dx-first/N/docs/customize/presets.md`.
+  path it will have in the repository, such as `.dx-first/N/docs/concepts/presets.md`.
 - `draft.html`: the page the owner reads. It renders those Markdown files
   as they are, Mermaid included, so the owner reviews the text that ships,
   not a copy of it.

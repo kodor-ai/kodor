@@ -72,7 +72,7 @@ is depends on who runs the poller:
 
   The `cron` line of that file and `builds.poll-minutes` in the preset
   say the same interval twice. Change both together:
-  [`lunamill preset check`](../customize/writing-a-preset.md#checking-and-releasing) fails when
+  [`lunamill preset check`](../concepts/writing-a-preset.md#checking-and-releasing) fails when
   they differ. A ticket in Ready in a repository the app is not
   installed on gets no comment: the pass shows a warning that names the
   repository in its run's log, and goes on to the next.
@@ -161,7 +161,7 @@ with a ticket in Ready it does what the list above says, in that
 repository: the same tickets, in the same order, with that repository's
 own count toward the builds an hour that [Its limits](#its-limits)
 allows. A repository that follows the
-organization's [preset](../customize/presets.md) runs no poller of its own.
+organization's [preset](../concepts/presets.md) runs no poller of its own.
 
 The poller skips a repository whose settings in effect set
 [`builds.trigger`](../reference/settings/builds.md#builds) to anything but `github-action`: its own
@@ -170,7 +170,7 @@ default, `manual`. So to keep a repository's tickets from the
 organization's poller, set `builds.trigger: manual` in its own
 `.claude/lunamill.yaml`. A repository that doesn't follow the
 organization's preset is skipped too, since its default is `manual`:
-[add the preset](../customize/presets.md#adding-a-preset) for the poller to build it.
+[add the preset](../concepts/presets.md#adding-a-preset) for the poller to build it.
 A repository with no `.claude/lunamill.yaml` is not skipped, and its
 ticket gets a comment saying why its build can't start.
 [A scheduled poller](#a-scheduled-poller-github-action) says what
@@ -222,8 +222,7 @@ has each line and what to do.
 variables: `LUNAMILL_BOARD_OWNER`, `LUNAMILL_BOARD_NUMBER`,
 `LUNAMILL_READY_COLUMN`, `LUNAMILL_LABEL`, and `LUNAMILL_MAX_PER_HOUR`. It
 no longer reads them, and keeps working with them set. When it starts,
-it names each one that is still set, for you to take out
-([The poller reads your settings](../maintain/upgrade-notes.md#the-poller-reads-your-settings)):
+it names each one that is still set, for you to take out:
 
 ```text
 LUNAMILL_BOARD_OWNER, LUNAMILL_BOARD_NUMBER, LUNAMILL_READY_COLUMN are no longer read: the settings on main are. Take them out of the poller's environment.

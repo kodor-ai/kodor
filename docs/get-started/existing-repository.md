@@ -19,10 +19,9 @@ have already merged.
 | What your repository already has                    | Where to go                                                                        |
 | --------------------------------------------------- | ---------------------------------------------------------------------------------- |
 | A board, or tickets with fields of their own        | [Board](../workflow/board.md#you-already-have-a-board)                             |
-| Several packages in one repository                  | [A monorepo](../customize/monorepo.md)                                             |
-| A language other than JavaScript                    | [Any language](../customize/any-language.md)                                       |
+| Several packages in one repository                  | [A monorepo](monorepo.md)                                                          |
 | Several people working on it                        | [Work as a team](team.md)                                                          |
-| Commands of its own to check a change               | [Your commands](../customize/commands.md)                                          |
+| Commands of its own to check a change               | [Your commands](commands.md)                                                       |
 | Agent instructions, agent settings, or CI workflows | [The section below](#you-already-have-agent-instructions-settings-or-ci-workflows) |
 
 ## You already have agent instructions, settings, or CI workflows

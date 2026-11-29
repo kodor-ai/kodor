@@ -5,8 +5,27 @@ board has a column for each state, and Lunamill keeps it up to date.
 
 ## What you get
 
+### The six states
+
+A ticket is always in one of six states, and your board shows each state in
+a column. These are the columns `lunamill init` adds, or matches to the
+columns you already have:
+
+| Column        | What it means                                                           |
+| ------------- | ----------------------------------------------------------------------- |
+| Backlog       | Nothing is happening                                                    |
+| In refinement | A session is turning it into a spec, or the spec waits for your answers |
+| Ready         | You approved it for a build in the cloud                                |
+| In progress   | A session is building it, or a build stopped and waits for you          |
+| In review     | Its pull request is open                                                |
+| Done          | Its pull request merged, or you closed it                               |
+
+Two moves are yours: approving a ticket moves it to Ready, and merging its
+pull request moves it to Done, unless the change merges itself. Lunamill
+moves it through every other column.
+
 A column for each of a ticket's
-[six states](README.md#the-six-states), and four fields Lunamill keeps up to date. The board sync, a workflow in your repository
+[six states](#the-six-states), and four fields Lunamill keeps up to date. The board sync, a workflow in your repository
 that reads what each session recorded on its ticket, moves each ticket to
 its column and fills in the fields
 ([The fields the sync writes](#the-fields-the-sync-writes)).
@@ -32,7 +51,7 @@ holds what refinement writes.
 
 ### You already have a board
 
-A ticket is always in one of six [states](README.md#the-six-states),
+A ticket is always in one of six [states](#the-six-states),
 and Lunamill shows each state as a column of your board. The settings
 call the states `backlog`, `refining`, `ready`, `building`, `review`, and
 `done`, in that order. `lunamill init` saves which of your columns shows
@@ -43,7 +62,7 @@ six, and every Lunamill command needs all six there.
 [`lunamill init --org`](../get-started/organization.md#set-an-organization-up-once).
 For a board the organization already has, that command asks about its
 columns exactly as this section shows `lunamill init` doing, and saves
-the answer in the organization's [preset](../customize/presets.md), the file
+the answer in the organization's [preset](../concepts/presets.md), the file
 `lunamill-preset.yaml` that its repositories share, where this section
 says `.claude/lunamill.yaml`. `lunamill init` in a repository that
 follows the preset takes the board from it, and asks nothing about
@@ -205,7 +224,7 @@ are Lunamill's fields for a refined ticket:
 
 A ticket has a Spec or Acceptance criteria, never both: refinement writes
 a Spec when the change is one
-[your users will notice](../customize/specs.md#a-change-your-users-will-see), and
+[your users will notice](../concepts/specs.md#a-change-your-users-will-see), and
 Acceptance criteria otherwise.
 
 This page calls a field of yours that is set on the ticket itself a

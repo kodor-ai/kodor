@@ -137,7 +137,7 @@ merges, the board sync, the poller, requiring the verdict, finding the conflicts
 a dependency bot's pull requests, turning auto-merge on for them, and the
 updates. Each
 makes a token that lasts an hour, for the run's repository and the
-organization's [preset](../customize/presets.md) repositories it follows. For a ticket
+organization's [preset](../concepts/presets.md) repositories it follows. For a ticket
 that names [other repositories](../workflow/across-repositories.md), a job also makes one
 for each of them alone, which can read its code and pull requests, write its
 tickets, and start its runs, and can't push to it. The verdict's and the

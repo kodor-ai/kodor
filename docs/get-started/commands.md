@@ -20,7 +20,7 @@ commands:
 ```
 
 Use your project's own commands. A start for each of five languages, to
-change to what your project runs ([Any language](any-language.md)):
+change to what your project runs:
 
 | Language   | `gate`                          | `test-one`                                  |
 | ---------- | ------------------------------- | ------------------------------------------- |

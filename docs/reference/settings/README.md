@@ -117,7 +117,7 @@ without you, and there is no board.
 have none:
 [`tickets.board`](tickets.md#tickets), your board's number, and
 [`tickets.columns`](tickets.md#ticketscolumns), which of its columns shows each of
-the six [states](../../workflow/README.md#the-six-states) a ticket goes through.
+the six [states](../../workflow/board.md#the-six-states) a ticket goes through.
 `lunamill init` writes both from the board you choose:
 
 ```yaml
@@ -156,7 +156,7 @@ when you confirm the ticket fields it suggests. None of it is required.
   [`auto-merge.allow`](auto-merge.md#auto-merge).
 - **Reviewers of your own:** an agent you wrote, which reads a change that
   touches certain files, under
-  [`plugins.build.reviewers`](plugins.md#pluginsbuild). [Plugins](../../customize/plugins.md) has a
+  [`plugins.build.reviewers`](plugins.md#pluginsbuild). [Plugins](../../concepts/plugins.md) has a
   worked example.
 
 **After you change the file,** run:
@@ -202,9 +202,7 @@ Write `2`.
 
 - **Default:** none. `lunamill init` writes it.
 - **If it is wrong,** every Lunamill command that reads this file stops
-  with `version: must be 2`. For a version 1 file, it also says where
-  [Upgrade notes](../../maintain/upgrade-notes.md#moving-to-settings-version-2) shows each setting
-  that moved.
+  with `version: must be 1`.
 
 ### `repository`
 

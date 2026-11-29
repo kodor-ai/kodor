@@ -33,10 +33,6 @@ The docs are at [lunamill.ai](https://www.lunamill.ai). Start with the
 from setting your repository up with `lunamill init` to your first built
 ticket.
 
-A repository that uses `@davidbyoung/software-factory`, Lunamill's old
-name, moves over by hand:
-[Moving to Lunamill](https://www.lunamill.ai/maintain/upgrade-notes#moving-to-lunamill).
-
 Working on Lunamill itself: [Developing](docs/developing.md).
 
 ## License

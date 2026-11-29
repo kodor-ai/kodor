@@ -27,14 +27,14 @@ alone, and code that builds what is sent to an outside service.
 3. Builds to the acceptance criteria: the test first where there is a
    defect to reproduce or a behavior to add, then the change. A ticket
    carrying a label of one of your
-   [`builder` plugins](../customize/plugins.md#builder) is built by that skill
+   [`builder` plugins](../concepts/plugins.md#builder) is built by that skill
    instead.
 4. Proves each new test can fail, by its failing run before the change or
-   with the [prover](../customize/plugins.md#prover), which is `lunamill-mutate` unless
+   with the [prover](../concepts/plugins.md#prover), which is `lunamill-mutate` unless
    you name your own, and has the
-   [test reviewers](../customize/plugins.md#test-reviewer) read the tests:
+   [test reviewers](../concepts/plugins.md#test-reviewer) read the tests:
    `lunamill-test-reviewer`, unless your settings list others.
-5. Has each [`reviewer` plugin](../customize/plugins.md#reviewer) that applies read the
+5. Has each [`reviewer` plugin](../concepts/plugins.md#reviewer) that applies read the
    change, and fixes what they find.
 6. Runs the gate with `lunamill gate`: the commands under
    [`commands.gate`](../reference/settings/commands.md#commandsgate) in your settings.

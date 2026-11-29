@@ -30,8 +30,7 @@ has tested about one tool, are on that tool's page:
   word means today.
 - **It needs Node on each machine,** 22.18 or later, even for a
   repository written in another language. Nothing of Node's goes in the
-  repository
-  ([A repository that is not JavaScript](../customize/any-language.md#a-repository-that-is-not-javascript)).
+  repository.
 - **A session your coding agent's vendor hosts is a machine too.** One
   such as [Claude Code on the web](../integrations/claude-code.md#limits-that-come-from-claude-code), which is
   not Lunamill's session in the cloud, starts without Lunamill, and Lunamill's hooks stop its commands until it is there. Put the install
@@ -45,7 +44,7 @@ has tested about one tool, are on that tool's page:
   that uses a setting your version does not know stops
   `lunamill preset add`, and fails the check on its update's pull
   request, with that setting's name
-  ([Writing a preset](../customize/writing-a-preset.md#making-the-repository)).
+  ([Writing a preset](../concepts/writing-a-preset.md#making-the-repository)).
 - **An organization cannot be set up on a self-hosted code host server,**
   only on the code host's own public service
   ([GitHub organizations](../integrations/github-organizations.md#limits-that-come-from-github)
@@ -104,7 +103,7 @@ has tested about one tool, are on that tool's page:
   folder, and a number of approvals before a merge, are rules you set on
   the code host, and Lunamill's pull requests are held by them like
   any other.
-- **The order of the workflow is fixed.** A [plugin](../customize/plugins.md) of
+- **The order of the workflow is fixed.** A [plugin](../concepts/plugins.md) of
   yours can replace how a ticket is refined, how a ticket with one of your
   labels is built, how a test is proved able to fail, which agents review
   the tests, and how a generated file is rebuilt after a conflict, and you
@@ -127,7 +126,7 @@ has tested about one tool, are on that tool's page:
 - **One lock file is rebuilt for you after a conflict,** the one
   [`commands.relock`](../reference/settings/commands.md#commandsrelock) rebuilds, npm's by
   default. A second, such as another package manager's beside npm's,
-  needs a [resolver](../customize/plugins.md#resolver) of yours.
+  needs a [resolver](../concepts/plugins.md#resolver) of yours.
 - **On a board with no refining column, a ticket cannot be sent back to the
   backlog by moving its card.** The card already shows in the backlog column
   while a ticket is being refined, so the move says nothing.
@@ -216,7 +215,7 @@ has tested about one tool, are on that tool's page:
 - **In a public repository, what a run hands over can be downloaded.**
   Anyone signed in to the code host can download a run's artifacts: for a
   day, what the session read, which holds the ticket and any
-  [preset](../customize/presets.md) the repository follows, and for seven days, what it
+  [preset](../concepts/presets.md) the repository follows, and for seven days, what it
   left. Keep builds in the cloud off in a public repository whose tickets
   are kept somewhere private, or that follows a private preset: leave
   "Builds in the cloud" unchecked in `lunamill init`. Nothing checks this

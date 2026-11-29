@@ -9,7 +9,7 @@ lunamill status
 
 It lists Lunamill's open tickets, those with its
 [label](tickets.md#which-tickets-are-lunamills), under their
-[six states](README.md#the-six-states), each with how long it has been in
+[six states](board.md#the-six-states), each with how long it has been in
 its state, what it has cost, and the session that has it:
 
 ```text

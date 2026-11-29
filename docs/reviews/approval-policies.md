@@ -35,7 +35,7 @@ policy.
 | What you want                                                                    | What to use                                                                                                        | What happens when it finds something                                             |
 | -------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------------------- |
 | A check with no exceptions, such as formatting, or tests that pass               | A command in [`commands.gate`](../reference/settings/commands.md#commandsgate)                                     | It fails, and the session fixes the change until it passes                       |
-| Advice the session weighs, such as an accessibility reviewer                     | A [plugin](../customize/plugins.md)                                                                                | The session reads what it says, and decides                                      |
+| Advice the session weighs, such as an accessibility reviewer                     | A [plugin](../concepts/plugins.md)                                                                                 | The session reads what it says, and decides                                      |
 | Certain people to review every change to certain files                           | Your code host's own rule for it, as [GitHub](../integrations/github.md#what-lunamill-can-and-cannot-do-there) has | The code host waits for one of them. Lunamill isn't involved                     |
 | Changes to some files never merging by themselves                                | [`auto-merge.deny`](../reference/settings/auto-merge.md#auto-merge)                                                | The pull request waits for you                                                   |
 | A person's yes on something a check finds inside a change, such as a new license | An approval policy                                                                                                 | The pull request waits until someone who can write to the repository approves it |
@@ -262,7 +262,7 @@ again.
 
 Some things a script can't judge, such as whether a migration's ticket
 says how to roll it back. An agent can. `agent: rollback-checker` names
-an agent file in `.claude/agents/`, written as for a [plugin](../customize/plugins.md).
+an agent file in `.claude/agents/`, written as for a [plugin](../concepts/plugins.md).
 Lunamill hands it the same JSON and tells it the shape to answer in,
 so its file says only what to look for:
 
@@ -352,11 +352,11 @@ except that a check always runs from the root.
 ### Ship a policy in a preset
 
 A company can ship the same policy to every repository through a
-[preset](../customize/presets.md). Put its files in `approval-policies/NAME/` beside
+[preset](../concepts/presets.md). Put its files in `approval-policies/NAME/` beside
 `lunamill-preset.yaml`, and the policy itself in the preset's settings.
 `lunamill sync` copies the folder into each repository's
 `.claude/approval-policies/`, as it copies the preset's agents
-([Write a preset](../customize/writing-a-preset.md)).
+([Write a preset](../concepts/writing-a-preset.md)).
 
 - **A preset added with `--in`** gives its policies only those folders,
   as it does its commands.

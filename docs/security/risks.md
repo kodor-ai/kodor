@@ -40,7 +40,7 @@ hijacked session could still:
   files you allow to merge themselves would merge.
 - **Give away what it was handed:** the code, the ticket, the code of the
   ticket's other repositories, the
-  [presets](../customize/presets.md), and the repository's own secrets, such as your
+  [presets](../concepts/presets.md), and the repository's own secrets, such as your
   registry's read-only token. It could send them to the npm registry, to
   a host under [`builds.hosts`](../reference/settings/builds.md#builds), or put them in
   its commits and comments.

@@ -202,7 +202,7 @@ the next: [Build it in the cloud](../workflow/across-repositories.md#build-it-in
 
 One more job runs no session: three times a day, the update job opens a
 pull request for a newer release of Lunamill, and for a
-[preset](../customize/presets.md) that changed. [Updating](../maintain/updating.md#what-happens)
+[preset](../concepts/presets.md) that changed. [Updating](../maintain/updating.md#what-happens)
 describes it.
 
 ## Its settings

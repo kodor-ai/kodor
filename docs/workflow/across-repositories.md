@@ -211,7 +211,7 @@ every file in it is listed there. You merge it.
 
 ## When it's done
 
-The ticket is [In review](README.md#the-six-states) once every repository
+The ticket is [In review](board.md#the-six-states) once every repository
 has a pull request open or merged. It closes when the last one merges.
 
 ```console

@@ -53,12 +53,12 @@ Lunamill SHALL behave as this line says: the pages under `docs/reference/setting
 
 ### Requirement: The plugins page
 
-Lunamill SHALL behave as this line says: `docs/customize/plugins.md` has one table for each role giving when it is called, what it is handed, what it returns, and what happens next. It lists what a `refiner` must deliver, what a `prover` must report, that `test.reviewers` is the whole list, that a resolver is read from the default branch's copy, that reviewers still run after a builder, and that extra refinement questions go in a "Refining: this repository" section of `CLAUDE.md`.
+Lunamill SHALL behave as this line says: `docs/concepts/plugins.md` has one table for each role giving when it is called, what it is handed, what it returns, and what happens next. It lists what a `refiner` must deliver, what a `prover` must report, that `test.reviewers` is the whole list, that a resolver is read from the default branch's copy, that reviewers still run after a builder, and that extra refinement questions go in a "Refining: this repository" section of `CLAUDE.md`.
 
 #### Scenario: The plugins page
 
 - **WHEN** a reader opens the docs
-- **THEN** `docs/customize/plugins.md` has one table for each role giving when it is called, what it is handed, what it returns, and what happens next. It lists what a `refiner` must deliver, what a `prover` must report, that `test.reviewers` is the whole list, that a resolver is read from the default branch's copy, that reviewers still run after a builder, and that extra refinement questions go in a "Refining: this repository" section of `CLAUDE.md`.
+- **THEN** `docs/concepts/plugins.md` has one table for each role giving when it is called, what it is handed, what it returns, and what happens next. It lists what a `refiner` must deliver, what a `prover` must report, that `test.reviewers` is the whole list, that a resolver is read from the default branch's copy, that reviewers still run after a builder, and that extra refinement questions go in a "Refining: this repository" section of `CLAUDE.md`.
 
 ### Requirement: The updating page
 
@@ -112,7 +112,7 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 #### Scenario: The presets docs
 
 - **WHEN** this ships
-- **THEN** the pages under `docs/reference/settings/` has a `presets` entry and says under "How the file works" that every command reads the lock, `docs/reference/cli.md` lists `lunamill preset add`, `remove`, `choices`, `choose`, `check`, and `changes`, `docs/maintain/updating.md` points preset updates to `docs/customize/presets.md`, and `docs/reference/glossary.md` has "Preset". the pages under `docs/reference/settings/` stops saying `plugins` needs no sync.
+- **THEN** the pages under `docs/reference/settings/` has a `presets` entry and says under "How the file works" that every command reads the lock, `docs/reference/cli.md` lists `lunamill preset add`, `remove`, `choices`, `choose`, `check`, and `changes`, `docs/maintain/updating.md` points preset updates to `docs/concepts/presets.md`, and `docs/reference/glossary.md` has "Preset". the pages under `docs/reference/settings/` stops saying `plugins` needs no sync.
 
 ### Requirement: The private npm docs
 
@@ -125,12 +125,12 @@ Lunamill SHALL behave as this line says: When this ships, `docs/integrations/pri
 
 ### Requirement: The docs require every column
 
-Lunamill SHALL behave as this line says: the pages under `docs/reference/settings/`, `docs/workflow/board.md`, `docs/maintain/upgrade-notes.md`, and `docs/cloud/builds-from-the-board.md` read as "The docs pages" under Proposed docs shows them, and `docs/workflow/README.md`, `docs/integrations/github-projects.md`, and `docs/customize/presets.md` change as "The docs that change" says.
+Lunamill SHALL behave as this line says: the pages under `docs/reference/settings/`, `docs/workflow/board.md`, `docs/maintain/upgrade-notes.md`, and `docs/cloud/builds-from-the-board.md` read as "The docs pages" under Proposed docs shows them, and `docs/workflow/README.md`, `docs/integrations/github-projects.md`, and `docs/concepts/presets.md` change as "The docs that change" says.
 
 #### Scenario: The docs require every column
 
 - **WHEN** the docs describe `tickets.columns`, the poller's variables, and updating
-- **THEN** the pages under `docs/reference/settings/`, `docs/workflow/board.md`, `docs/maintain/upgrade-notes.md`, and `docs/cloud/builds-from-the-board.md` read as "The docs pages" under Proposed docs shows them, and `docs/workflow/README.md`, `docs/integrations/github-projects.md`, and `docs/customize/presets.md` change as "The docs that change" says.
+- **THEN** the pages under `docs/reference/settings/`, `docs/workflow/board.md`, `docs/maintain/upgrade-notes.md`, and `docs/cloud/builds-from-the-board.md` read as "The docs pages" under Proposed docs shows them, and `docs/workflow/README.md`, `docs/integrations/github-projects.md`, and `docs/concepts/presets.md` change as "The docs that change" says.
 
 ### Requirement: The configuration page's code-host
 
@@ -152,12 +152,12 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/reference/cli
 
 ### Requirement: The updating and presets pages
 
-Lunamill SHALL behave as this line says: When a reader opens `docs/maintain/upgrade-notes.md`, it says the update that brings this in stops until `lunamill init` adds `branch-name`, beside #53's columns, and `docs/customize/writing-a-preset.md` names `code-host.branch-name` as a setting a preset can share.
+Lunamill SHALL behave as this line says: When a reader opens `docs/maintain/upgrade-notes.md`, it says the update that brings this in stops until `lunamill init` adds `branch-name`, beside #53's columns, and `docs/concepts/writing-a-preset.md` names `code-host.branch-name` as a setting a preset can share.
 
 #### Scenario: The updating and presets pages
 
 - **WHEN** a reader opens `docs/maintain/upgrade-notes.md`
-- **THEN** it says the update that brings this in stops until `lunamill init` adds `branch-name`, beside #53's columns, and `docs/customize/writing-a-preset.md` names `code-host.branch-name` as a setting a preset can share.
+- **THEN** it says the update that brings this in stops until `lunamill init` adds `branch-name`, beside #53's columns, and `docs/concepts/writing-a-preset.md` names `code-host.branch-name` as a setting a preset can share.
 
 ### Requirement: No approvers setting in the docs
 
@@ -224,11 +224,11 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/reference/set
 
 ### Requirement: The workflow page's spec section
 
-Lunamill SHALL behave as this line says: When a reader opens `docs/customize/specs.md`, its "A change your users will see" section reads as "The sections that change" under Proposed docs shows.
+Lunamill SHALL behave as this line says: When a reader opens `docs/concepts/specs.md`, its "A change your users will see" section reads as "The sections that change" under Proposed docs shows.
 
 #### Scenario: The workflow page's spec section
 
-- **WHEN** a reader opens `docs/customize/specs.md`
+- **WHEN** a reader opens `docs/concepts/specs.md`
 - **THEN** its "A change your users will see" section reads as "The sections that change" under Proposed docs shows.
 
 ### Requirement: The setup page's spec tool question
@@ -291,8 +291,8 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 
 #### Scenario: The presets and updating pages as drafted
 
-- **WHEN** a reader opens `docs/customize/presets.md` and `docs/customize/writing-a-preset.md` or `docs/maintain/updating.md` and `docs/maintain/upgrade-notes.md`
-- **THEN** `docs/customize/presets.md` and `docs/customize/writing-a-preset.md` and `docs/maintain/updating.md` and `docs/maintain/upgrade-notes.md`, down to "Moving to settings version 2", read as the comment "The docs pages, as drafted", corrected wherever the build had to differ.
+- **WHEN** a reader opens `docs/concepts/presets.md` and `docs/concepts/writing-a-preset.md` or `docs/maintain/updating.md` and `docs/maintain/upgrade-notes.md`
+- **THEN** `docs/concepts/presets.md` and `docs/concepts/writing-a-preset.md` and `docs/maintain/updating.md` and `docs/maintain/upgrade-notes.md`, down to "Moving to settings version 2", read as the comment "The docs pages, as drafted", corrected wherever the build had to differ.
 
 ### Requirement: The other pages and one install
 
@@ -359,21 +359,21 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 
 ### Requirement: The existing-repo page's monorepo section
 
-Lunamill SHALL behave as this line says: When the docs are read, `docs/customize/monorepo.md` is the page for several packages in one repository, and its first sentence names them as the comment's Proposed docs words it.
+Lunamill SHALL behave as this line says: When the docs are read, `docs/get-started/monorepo.md` is the page for several packages in one repository, and its first sentence names them as the comment's Proposed docs words it.
 
 #### Scenario: The existing-repo page's monorepo section
 
 - **WHEN** the docs are read
-- **THEN** `docs/customize/monorepo.md` is the page for several packages in one repository, and its first sentence names them as the comment's Proposed docs words it.
+- **THEN** `docs/get-started/monorepo.md` is the page for several packages in one repository, and its first sentence names them as the comment's Proposed docs words it.
 
 ### Requirement: The configuration page's commands for some folders
 
-Lunamill SHALL behave as this line says: When the docs are read, the pages under `docs/reference/settings/` has the comment's changes at the levels the real page uses (`### commands`, `#### Commands for some folders`, `#### commands.ignore`), `README.md`'s row for the existing-repo page names a monorepo, `docs/customize/writing-a-preset.md` has the folder preset's row and `--in`, and `docs/reference/cli.md` lists `lunamill coverage`, `lunamill relock`, `lunamill build-setup`, and the new flags.
+Lunamill SHALL behave as this line says: When the docs are read, the pages under `docs/reference/settings/` has the comment's changes at the levels the real page uses (`### commands`, `#### Commands for some folders`, `#### commands.ignore`), `README.md`'s row for the existing-repo page names a monorepo, `docs/concepts/writing-a-preset.md` has the folder preset's row and `--in`, and `docs/reference/cli.md` lists `lunamill coverage`, `lunamill relock`, `lunamill build-setup`, and the new flags.
 
 #### Scenario: The configuration page's commands for some folders
 
 - **WHEN** When the docs are read
-- **THEN** the pages under `docs/reference/settings/` has the comment's changes at the levels the real page uses (`### commands`, `#### Commands for some folders`, `#### commands.ignore`), `README.md`'s row for the existing-repo page names a monorepo, `docs/customize/writing-a-preset.md` has the folder preset's row and `--in`, and `docs/reference/cli.md` lists `lunamill coverage`, `lunamill relock`, `lunamill build-setup`, and the new flags.
+- **THEN** the pages under `docs/reference/settings/` has the comment's changes at the levels the real page uses (`### commands`, `#### Commands for some folders`, `#### commands.ignore`), `README.md`'s row for the existing-repo page names a monorepo, `docs/concepts/writing-a-preset.md` has the folder preset's row and `--in`, and `docs/reference/cli.md` lists `lunamill coverage`, `lunamill relock`, `lunamill build-setup`, and the new flags.
 
 ### Requirement: The approval policies docs
 
@@ -382,7 +382,7 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 #### Scenario: The approval policies docs
 
 - **WHEN** the docs are read
-- **THEN** `docs/reviews/approval-policies.md` is the page under "Proposed docs", and the pages under `docs/reference/settings/`, `docs/customize/presets.md`, `docs/customize/plugins.md`, `docs/reference/cli.md`, `docs/workflow/README.md`, and `docs/about/limitations.md` change as "What changes elsewhere in the docs" lists.
+- **THEN** `docs/reviews/approval-policies.md` is the page under "Proposed docs", and the pages under `docs/reference/settings/`, `docs/concepts/presets.md`, `docs/concepts/plugins.md`, `docs/reference/cli.md`, `docs/workflow/README.md`, and `docs/about/limitations.md` change as "What changes elsewhere in the docs" lists.
 
 ### Requirement: The credentials policy docs
 
