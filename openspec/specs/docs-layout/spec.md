@@ -44,12 +44,12 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/get-started/o
 
 ### Requirement: A feature page ends on its tools
 
-Lunamill SHALL behave as this line says: When a reader opens a page under `docs/reviews/` or `docs/cloud/`, or `docs/workflow/board.md` or `docs/concepts/specs.md`, and the feature depends on a page under `docs/integrations/`, its last heading is "On your tools", with one link to each such page.
+Lunamill SHALL behave as this line says: When a reader opens a page under `docs/reviews/` or `docs/cloud/`, or `docs/workflow/board.md` or `docs/concepts/specs.md`, and the feature depends on a page under `docs/integrations/`, its last heading is "Integrations", with one link to each such page.
 
 #### Scenario: A feature page ends on its tools
 
 - **WHEN** a reader opens a page under `docs/reviews/` or `docs/cloud/`, or `docs/workflow/board.md` or `docs/concepts/specs.md`, and the feature depends on a page under `docs/integrations/`
-- **THEN** Its last heading is "On your tools", with one link to each such page.
+- **THEN** Its last heading is "Integrations", with one link to each such page.
 
 ### Requirement: Troubleshooting
 

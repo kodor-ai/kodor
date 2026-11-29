@@ -307,6 +307,12 @@ describe("the docs' style", () => {
     expect(readerPages().flatMap((p) => diagramFaults(p, read(p)))).toEqual([]);
   });
 
+  it("leave the next page to the site's buttons, with no Next: link", () => {
+    expect(
+      readerPages().filter((p) => /^\**Next:?\**:? \[/m.test(read(p))),
+    ).toEqual([]);
+  });
+
   it("hold 40,000 words of prose at most", () => {
     const words = docsPages().reduce((n, p) => n + proseWords(read(p)), 0);
     expect(words).toBeLessThanOrEqual(40_000);

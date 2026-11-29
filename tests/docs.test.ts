@@ -370,7 +370,7 @@ const FEATURE_SHAPE = [
   "How it works",
   "Its settings",
   "When something goes wrong",
-  "On your tools",
+  "Integrations",
 ];
 
 /** An integration page's `##` headings, in order. "Limits that come from"
@@ -712,12 +712,12 @@ describe("anchorsOf", () => {
 });
 
 describe("offShape", () => {
-  const shape = ["What you get", "How it works", "On your tools"];
+  const shape = ["What you get", "How it works", "Integrations"];
   const page = (...h: string[]) => h.map((x) => `## ${x}\n\ntext\n`).join("\n");
 
   it("lets a page leave out a heading it has nothing for", () => {
     expect(
-      offShape("p", page("What you get", "On your tools"), shape, "k"),
+      offShape("p", page("What you get", "Integrations"), shape, "k"),
     ).toEqual([]);
   });
 
@@ -804,7 +804,6 @@ describe("the docs", () => {
     );
     for (const page of [
       "docs/concepts/presets.md",
-      "docs/concepts/writing-a-preset.md",
       "docs/about/limitations.md",
     ]) {
       const lines = read(page).split("\n");

@@ -28,7 +28,12 @@ reviewer, reads a changed page as that reader.
 - **Each fact has one home.** Every other page links to it.
 - **Lead with the command that does it.** The same steps by hand go on a
   page of their own, linked once.
-- **A step ends with how the reader knows it worked.**
+- **Say how to tell a step worked only when it can fail without saying
+  so,** and name the command or the line that shows it, such as init's
+  `✓ Opened …` or `lunamill gate` passing. A ticket getting a number, or a
+  step whose next step fails loudly anyway, needs no "It worked when".
+- **No "Next:" link to the next page.** The site's Previous and Next
+  buttons lead there, in the drawer's order.
 - **A setting the reader writes is shown as YAML they can paste,** with
   what each line is for.
 - **Write it as you would say it to a new teammate.** Whole sentences, a
@@ -45,14 +50,14 @@ reviewer, reads a changed page as that reader.
 - **A feature page** (each page under `docs/reviews/` and `docs/cloud/`,
   and the board and specs pages) takes its `##` headings from this list,
   in this order: What you get; What it needs; Turn it on; How it works;
-  Its settings; When something goes wrong; On your tools. Its own sections
+  Its settings; When something goes wrong; Integrations. Its own sections
   are `###` under them.
 - **An integration page** takes its `##` headings from: What Lunamill uses
   it for; You need; Set it up; What setup adds; Tokens and secrets; What
   Lunamill can and cannot do there; Limits that come from the tool, named
   for it; When something goes wrong; By hand.
 - **A heading a page has nothing for is left out.** The ones it has keep
-  the list's order. "On your tools" links each integration page the
+  the list's order. "Integrations" links each integration page the
   feature uses, when it uses one, and holds no step of that tool's own.
 - **A troubleshooting heading is the symptom in the reader's words,** and
   each fix has one home: the page that owns what failed, which the heading
@@ -105,6 +110,10 @@ a `/`.
 - **American English, with the Oxford comma.**
 - **Lunamill's own words:** ticket, follow-up, the six states, the seven
   roles. Not issue, card, or sweep.
+- **"your personal account", never "your own account",** for a code host
+  account that isn't an organization's.
+- **Node is linked where a page says it's needed:** "[Node 22.18 or
+  later](https://nodejs.org/en/download)".
 - **"repository" in prose, titles, and file names.** "repo" only inside
   code, such as `your-name/your-repo`, and in "monorepo". "PR" in a title,
   "pull request" in prose.

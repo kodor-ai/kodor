@@ -52,6 +52,9 @@ settings, and that `lunamill.yml` is enabled). There is no end-to-end suite.
   output reads, and how to release.
 - `README.md` and `docs/`: the `docs-writing` skill,
   `.claude/skills/docs-writing/SKILL.md`, loaded before changing a page.
+- **A change to what a command prints** updates every page under `docs/`
+  and `README.md` that shows the old output: search them for the old line,
+  and change each transcript in the same pull request.
 - Tests follow "Small changes" and "Branching, pushing, and review" in
   `.claude/lunamill/rules.md`. A test is seen failing first, by its red run
   or one mutation, and a test that reads a workflow reads its YAML, as

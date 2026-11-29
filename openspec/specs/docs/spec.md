@@ -125,11 +125,11 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/reference/cli
 
 ### Requirement: The updating and presets pages
 
-Lunamill SHALL behave as this line says: When a reader opens `docs/concepts/writing-a-preset.md`, it names `code-host.branch-name` as a setting a preset can share.
+Lunamill SHALL behave as this line says: When a reader opens "Writing a preset" in `docs/concepts/presets.md`, it names `code-host.branch-name` as a setting a preset can share.
 
 #### Scenario: The updating and presets pages
 
-- **WHEN** a reader opens `docs/concepts/writing-a-preset.md`
+- **WHEN** a reader opens "Writing a preset" in `docs/concepts/presets.md`
 - **THEN** It names `code-host.branch-name` as a setting a preset can share.
 
 ### Requirement: No approvers setting in the docs
