@@ -530,30 +530,29 @@ describe("an event that is not recorded", () => {
     ]);
   });
 
-  it("keeps one line of the reason, without the key", async () => {
-    const error = new Error(`bad ${KEY} ${"x".repeat(300)}.\nsecond line`);
-    await emit(claimed, {
+  const failWith = async (message: string) =>
+    emit(claimed, {
       env: on(),
       fetch: fakeFetch().f,
-      load: async () => Promise.reject(error),
+      load: async () => Promise.reject(new Error(message)),
     });
-    const [first] = await status();
-    expect(first).toMatch(
-      /^On, but the last event was not recorded: bad \[key\] x+\.$/,
+
+  it("keeps the first line of the reason, without the key or its periods", async () => {
+    await failWith(`bad ${KEY}..\nsecond line`);
+    expect((await status())[0]).toBe(
+      "On, but the last event was not recorded: bad [key].",
     );
-    expect(first).not.toContain(KEY);
-    expect(first!.length).toBeLessThanOrEqual(
-      "On, but the last event was not recorded: ".length + 200 + 1,
+  });
+
+  it("cuts the reason to 200 characters", async () => {
+    await failWith("x".repeat(300));
+    expect((await status())[0]).toBe(
+      `On, but the last event was not recorded: ${"x".repeat(200)}.`,
     );
   });
 
   it("replaces the key before it cuts the reason", async () => {
-    const error = new Error(`${"x".repeat(194)}${KEY} and more`);
-    await emit(claimed, {
-      env: on(),
-      fetch: fakeFetch().f,
-      load: async () => Promise.reject(error),
-    });
+    await failWith(`${"x".repeat(194)}${KEY} and more`);
     expect((await status())[0]).not.toContain(KEY.slice(0, 6));
   });
 
