@@ -74,6 +74,12 @@ that says when.
 | `lunamill update`         | To raise Lunamill and each preset to their newest now, leaving the files for you to commit ([Updating](../maintain/updating.md#doing-it-yourself)) |
 | `lunamill remove`         | To take Lunamill out of a repository ([Removing](../maintain/removing.md))                                                                         |
 
+**One command at another version:** put `LUNAMILL_VERSION` before it, such
+as `LUNAMILL_VERSION=0.3.0 lunamill init`, whatever the repository's lock
+names ([Which version runs](../get-started/install.md#which-version-runs)).
+Downloaded versions are kept in `$XDG_CACHE_HOME/lunamill/` when that is
+set, and in `~/.cache/lunamill/` otherwise.
+
 ## Presets
 
 A repository lists each [preset](../concepts/presets.md) it follows under
