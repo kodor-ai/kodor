@@ -387,7 +387,8 @@ const INTEGRATION_SHAPE = [
   "By hand",
 ];
 
-/** What is wrong with the `##` headings of `page`, against `shape`. */
+/** What is wrong with the `##` headings of `page`, against `shape`: one
+ * the shape lacks, or one out of its order. */
 export function offShape(
   page: string,
   text: string,
@@ -399,13 +400,17 @@ export function offShape(
     .split(/\r?\n/)
     .filter((line, i) => !fenced[i] && line.startsWith("## "))
     .map((line) => line.slice(3));
-  const fits =
-    headings.length === shape.length &&
-    headings.every((h, i) =>
-      shape[i] === "Limits that come from"
-        ? h.startsWith("Limits that come from ")
-        : h === shape[i],
-    );
+  // Each heading is the shape's, in its order; one the page has nothing for
+  // is left out.
+  const matches = (h: string, s: string) =>
+    s === "Limits that come from"
+      ? h.startsWith("Limits that come from ")
+      : h === s;
+  let at = 0;
+  const fits = headings.every((h) => {
+    while (at < shape.length && !matches(h, shape[at]!)) at++;
+    return at++ < shape.length;
+  });
   return fits
     ? []
     : [
@@ -703,6 +708,26 @@ describe("anchorsOf", () => {
     expect(anchorsOf("## Setup\n## Setup\n## Setup\n")).toEqual(
       new Set(["setup", "setup-1", "setup-2"]),
     );
+  });
+});
+
+describe("offShape", () => {
+  const shape = ["What you get", "How it works", "On your tools"];
+  const page = (...h: string[]) => h.map((x) => `## ${x}\n\ntext\n`).join("\n");
+
+  it("lets a page leave out a heading it has nothing for", () => {
+    expect(
+      offShape("p", page("What you get", "On your tools"), shape, "k"),
+    ).toEqual([]);
+  });
+
+  it("finds a heading out of order, or one the shape doesn't have", () => {
+    expect(
+      offShape("p", page("How it works", "What you get"), shape, "k"),
+    ).toHaveLength(1);
+    expect(
+      offShape("p", page("What you get", "Something else"), shape, "k"),
+    ).toHaveLength(1);
   });
 });
 
@@ -1462,10 +1487,7 @@ describe("the docs, naming tools and on their shapes", () => {
   it("put each integration page on its shape", () => {
     const found = pages()
       .filter(
-        (p) =>
-          p.startsWith("docs/integrations/") &&
-          !p.endsWith("README.md") &&
-          !p.endsWith("jira.md"),
+        (p) => p.startsWith("docs/integrations/") && !p.endsWith("README.md"),
       )
       .flatMap((p) =>
         offShape(p, read(p), INTEGRATION_SHAPE, "an integration page's"),
