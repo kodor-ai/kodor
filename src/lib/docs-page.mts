@@ -17,7 +17,6 @@ export const DOCS_PAGES = {
   secretsDoNotReach:
     "integrations/github-organizations.md#when-the-organizations-secrets-do-not-reach-you",
   developerNext: "get-started/organization.md#what-each-developer-does-next",
-  movingToLunamill: "maintain/upgrade-notes.md#moving-to-lunamill",
   commandsRunForYou: "reference/cli-internal.md",
 } as const;
 

@@ -41,7 +41,6 @@ import {
   type Status,
 } from "./lib/work-status.mts";
 import * as say from "./lib/output.mts";
-import { DOCS_PAGES, docsPage, installedVersion } from "./lib/docs-page.mts";
 
 export class SettingsError extends Error {}
 
@@ -1222,14 +1221,9 @@ export function parseSettings(
   }: { partial?: boolean; preset?: boolean } = {},
 ): Settings {
   const written = raw ?? {};
-  // The version comes before any other key, so a file in the older shape is
+  // The version comes before any other key, so a file in another shape is
   // told so, not told its keys are unknown.
   if (isObj(written)) {
-    if (written.version === 2)
-      fail(
-        "version",
-        `must be 1: this file is version 2, see ${docsPage(installedVersion(), DOCS_PAGES.movingToLunamill)}`,
-      );
     if (written.version !== 1) fail("version", "must be 1");
     for (const key of ["before-commit", "build-setup"])
       if (key in written) fail(key, `moved to commands.${key}`);

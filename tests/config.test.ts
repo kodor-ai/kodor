@@ -631,9 +631,9 @@ describe("parseSettings", () => {
     );
   });
 
-  it("fails on version 2, saying where to read how to move the file", () => {
+  it("fails on version 2 as on any other, with no address to move it by", () => {
     expect(() => parse({ ...MINIMAL, version: 2 })).toThrow(
-      ".claude/lunamill.yaml: version: must be 1: this file is version 2, see https://github.com/lunamill-ai/lunamill/blob/main/docs/maintain/upgrade-notes.md#moving-to-lunamill",
+      /^\.claude\/lunamill\.yaml: version: must be 1$/,
     );
   });
 
@@ -646,7 +646,7 @@ describe("parseSettings", () => {
         plugins: [{ agent: "a", role: "reviewer" }],
         colour: "red",
       }),
-    ).toThrow("version: must be 1: this file is version 2");
+    ).toThrow(/^\.claude\/lunamill\.yaml: version: must be 1$/);
   });
 
   describe("label names", () => {
@@ -2524,12 +2524,10 @@ describe("main", () => {
     expect(err).toEqual([]);
   });
 
-  it("fails the check on a version 2 file, with the page that says how to move it", async () => {
+  it("fails the check on a version 2 file as on any other version", async () => {
     const { d, err } = deps({ readFile: () => "version: 2\nrepository: a/b" });
     expect(await main(["check"], d)).toBe(1);
-    expect(err).toEqual([
-      ".claude/lunamill.yaml: version: must be 1: this file is version 2, see https://github.com/lunamill-ai/lunamill/blob/main/docs/maintain/upgrade-notes.md#moving-to-lunamill",
-    ]);
+    expect(err).toEqual([".claude/lunamill.yaml: version: must be 1"]);
   });
 
   it("says to run npm ci when js-yaml cannot be loaded", async () => {
