@@ -1,0 +1,226 @@
+// The events Lunamill sends to lunamill.ai: one envelope and a handful of
+// types, numbers and ids only. Every field is listed here, with what it may
+// hold, and `validateEvent` keeps only the fields listed: a field added
+// anywhere else is dropped, never sent. The CLI builds its events through
+// it, and the server checks what it receives with the same code.
+//
+// Never here: code, diffs, prompts, transcripts, ticket or pull request
+// text, file paths, or branch names.
+
+/** The schema's version. The server accepts this one and the one before. */
+export const SCHEMA_VERSION = 1;
+
+/** The most events one request may carry. */
+export const MAX_BATCH = 100;
+
+/** The most bytes one request's body may hold, before compression. */
+export const MAX_BODY_BYTES = 1_000_000;
+
+export const STAGES = [
+  "refine",
+  "build",
+  "review",
+  "answer",
+  "conflict",
+  "dependency",
+  "other",
+] as const;
+export type Stage = (typeof STAGES)[number];
+
+export const OUTCOMES = ["pr", "stopped", "nothing", "failed"] as const;
+export type Outcome = (typeof OUTCOMES)[number];
+
+export const PR_STATES = ["opened", "ready", "merged", "closed"] as const;
+export type PrState = (typeof PR_STATES)[number];
+
+/** What a field may hold: a check, and whether it may be left out. */
+type Field = { check: (value: unknown) => boolean; optional?: boolean };
+
+const ID = /^[A-Za-z0-9_.:@/#-]+$/;
+
+const text = (max: number, pattern: RegExp = ID): Field => ({
+  check: (v) => typeof v === "string" && v.length <= max && pattern.test(v),
+});
+const count = (): Field => ({
+  check: (v) => typeof v === "number" && Number.isInteger(v) && v >= 0,
+});
+const amount = (): Field => ({
+  check: (v) => typeof v === "number" && Number.isFinite(v) && v >= 0,
+});
+const flag = (): Field => ({ check: (v) => typeof v === "boolean" });
+const oneOf = (values: readonly string[]): Field => ({
+  check: (v) => typeof v === "string" && values.includes(v),
+});
+const nullable = (f: Field): Field => ({
+  check: (v) => v === null || f.check(v),
+  optional: true,
+});
+const optional = (f: Field): Field => ({ ...f, optional: true });
+
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+
+/** The envelope every event shares. */
+const ENVELOPE = {
+  id: text(36, UUID),
+  v: {
+    check: (v: unknown) =>
+      v === SCHEMA_VERSION || (SCHEMA_VERSION > 1 && v === SCHEMA_VERSION - 1),
+  },
+  type: { check: (v: unknown) => typeof v === "string" && v in TYPES },
+  at: {
+    check: (v: unknown) =>
+      typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)),
+  },
+  where: oneOf(["local", "cloud"]),
+  repo: nullable(text(140, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)),
+  ticket: nullable(text(140)),
+  pr: nullable(count()),
+  stage: nullable(oneOf(STAGES)),
+  session: nullable(text(80)),
+  lunamill: nullable(text(40)),
+  skills: nullable(text(64, /^[0-9a-f]+$/)),
+} satisfies Record<string, Field>;
+
+const TOKENS = {
+  input: count(),
+  cacheWrite5m: count(),
+  cacheWrite1h: count(),
+  cacheRead: count(),
+  output: count(),
+};
+
+/** Each event type, and what its `data` holds. */
+const TYPES = {
+  "stage.started": {},
+  "stage.ended": { outcome: oneOf(OUTCOMES), ms: optional(count()) },
+  "session.usage": {
+    model: text(80),
+    ...TOKENS,
+    usd: optional(amount()),
+    turns: optional(count()),
+    ms: optional(count()),
+  },
+  "reviewer.run": {
+    reviewer: text(80),
+    model: optional(text(80)),
+    ms: optional(count()),
+    verdict: optional(text(40)),
+    findings: optional(count()),
+    usd: optional(amount()),
+  },
+  "ticket.status": { from: nullable(text(40)), to: text(40) },
+  "pr.state": { state: oneOf(PR_STATES) },
+  "review.round": {
+    round: count(),
+    by: oneOf(["claude", "person"]),
+    fixed: optional(count()),
+    rejected: optional(count()),
+  },
+  "ci.result": { passed: flag(), ms: optional(count()) },
+} satisfies Record<string, Record<string, Field>>;
+
+export type EventType = keyof typeof TYPES;
+export const EVENT_TYPES = Object.keys(TYPES) as EventType[];
+
+export type Tokens = {
+  input: number;
+  cacheWrite5m: number;
+  cacheWrite1h: number;
+  cacheRead: number;
+  output: number;
+};
+
+/** What each type's `data` holds. */
+export type EventData = {
+  "stage.started": Record<string, never>;
+  "stage.ended": { outcome: Outcome; ms?: number };
+  "session.usage": Tokens & {
+    model: string;
+    usd?: number;
+    turns?: number;
+    ms?: number;
+  };
+  "reviewer.run": {
+    reviewer: string;
+    model?: string;
+    ms?: number;
+    verdict?: string;
+    findings?: number;
+    usd?: number;
+  };
+  "ticket.status": { from?: string | null; to: string };
+  "pr.state": { state: PrState };
+  "review.round": {
+    round: number;
+    by: "claude" | "person";
+    fixed?: number;
+    rejected?: number;
+  };
+  "ci.result": { passed: boolean; ms?: number };
+};
+
+/** One event, as it is sent. */
+export type TelemetryEvent<T extends EventType = EventType> = {
+  id: string;
+  v: number;
+  type: T;
+  at: string;
+  where: "local" | "cloud";
+  repo: string | null;
+  ticket: string | null;
+  pr: number | null;
+  stage: Stage | null;
+  session: string | null;
+  lunamill: string | null;
+  skills: string | null;
+  data: EventData[T];
+};
+
+export type Checked =
+  { ok: true; event: TelemetryEvent } | { ok: false; reason: string };
+
+const isRecord = (v: unknown): v is Record<string, unknown> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
+
+/** The fields of `input` that `fields` lists, each checked, or the first
+ * that fails. A field `fields` does not list is dropped. */
+function pick(
+  input: Record<string, unknown>,
+  fields: Record<string, Field>,
+  where: string,
+):
+  { ok: true; value: Record<string, unknown> } | { ok: false; reason: string } {
+  const value: Record<string, unknown> = {};
+  for (const [name, field] of Object.entries(fields)) {
+    const v = input[name];
+    if (v === undefined) {
+      if (field.optional) continue;
+      return { ok: false, reason: `${where}${name} is missing` };
+    }
+    if (!field.check(v))
+      return { ok: false, reason: `${where}${name} is not valid` };
+    value[name] = v;
+  }
+  return { ok: true, value };
+}
+
+/** The event as it may be sent: only the listed fields, each checked. An
+ * envelope field left out is null; a data field left out stays out. */
+export function validateEvent(input: unknown): Checked {
+  if (!isRecord(input)) return { ok: false, reason: "not an object" };
+  const envelope = pick(input, ENVELOPE, "");
+  if (!envelope.ok) return envelope;
+  const type = envelope.value.type as EventType;
+  const data = pick(
+    isRecord(input.data) ? input.data : {},
+    TYPES[type],
+    "data.",
+  );
+  if (!data.ok) return data;
+  const event = {
+    ...Object.fromEntries(Object.keys(ENVELOPE).map((k) => [k, null])),
+    ...envelope.value,
+    data: data.value,
+  } as TelemetryEvent;
+  return { ok: true, event };
+}

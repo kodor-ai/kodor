@@ -1,0 +1,27 @@
+{
+  "name": "@lunamill-ai/telemetry",
+  "version": "0.1.0",
+  "description": "What Lunamill sends to lunamill.ai, and nothing else: the event schema, the field allowlist and validator, and the model price table.",
+  "license": "MIT",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/lunamill-ai/lunamill.git",
+    "directory": "packages/telemetry"
+  },
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.mts",
+      "default": "./dist/index.mjs"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "prepare": "tsc -p tsconfig.json"
+  }
+}
