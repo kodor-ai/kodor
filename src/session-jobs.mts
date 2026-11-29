@@ -33,6 +33,7 @@ import { openCodeHost, reachCodeHost } from "./code-host/index.mts";
 import { startMarker } from "./poller.mts";
 import { linkLines } from "./ticket-repositories.mts";
 import { columnsOf, loadSettings, reachOf, repoRoot } from "./config.mts";
+import { recordRun } from "./telemetry/publish.mts";
 import { main as depsMain } from "./deps.mts";
 import { BUNDLE_LIMIT, type RunFile } from "./handoff/index.mts";
 import type { Kind } from "./handoff/requests.mts";
@@ -499,6 +500,7 @@ async function publishDeps(env: Env): Promise<PublishDeps> {
       const { run: token } = await import("./session-token.mts");
       if ((await token()) !== 0) throw new Error("Could not sign in again.");
     },
+    recordRun,
     out,
   };
 }

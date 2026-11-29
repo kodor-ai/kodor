@@ -113,6 +113,8 @@ function world(
     links?: string[];
     next?: string;
     startFails?: Error;
+    /** Why the run's usage was not sent. */
+    notSent?: string;
   } = {},
 ) {
   const run: RunFile = {
@@ -188,6 +190,7 @@ function world(
     commits: (clone, tip) =>
       commitsIn(git(clone, "log", "-z", COMMITS, `${base}..${tip}`)),
     signIn: async () => {},
+    recordRun: async () => o.notSent ?? null,
     out: (line) => out.push(line),
   };
   return { d, out, pushed, builds, asked, host, runner, tickets };
@@ -217,6 +220,22 @@ describe("a build", () => {
       head: { branch: "12-add" },
       base: { branch: "trunk" },
     });
+  });
+
+  it.each([
+    [
+      "says why its usage was not sent",
+      "fetch failed",
+      ["Usage not sent: fetch failed."],
+    ],
+    ["says nothing of usage that was sent", undefined, []],
+  ])("%s", async (_, notSent, lines) => {
+    commits();
+    asks(OPEN);
+    const w = world({}, { notSent });
+
+    expect(await publish(w.d)).toBe(0);
+    expect(w.out.filter((l) => l.startsWith("Usage"))).toEqual(lines);
   });
 
   it("publishes nothing once its claim has ended", async () => {

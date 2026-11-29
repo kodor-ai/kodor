@@ -8,7 +8,7 @@
 //   LUNAMILL_PUBLISH/in/run.json       from Prepare, as the session got it
 //   LUNAMILL_PUBLISH/out/build.bundle  the session's commits
 //   LUNAMILL_PUBLISH/out/request.json  the commands it asked for
-import { recordRun } from "./telemetry/publish.mts";
+import type { recordRun } from "./telemetry/publish.mts";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
@@ -116,6 +116,8 @@ export type PublishDeps = {
   sleep(ms: number): Promise<unknown>;
   /** Makes the sign-in new again, since waiting can outlast it. */
   signIn(): Promise<void>;
+  /** Records and sends the run's events, and says why they were not. */
+  recordRun: typeof recordRun;
   out(line: string): void;
 };
 
@@ -503,7 +505,7 @@ export async function publish(d: PublishDeps): Promise<number> {
   }
   if (run.kind === "build" && pull !== null) await buildNext(d, pull);
   await postCost(d, pull);
-  await recordRun(d.dir, run, {
+  const notSent = await d.recordRun(d.dir, run, {
     pull,
     opened: pull !== null && run.pull === null,
     outcome:
@@ -515,6 +517,7 @@ export async function publish(d: PublishDeps): Promise<number> {
             ? "pr"
             : "nothing",
   });
+  if (notSent) d.out(`Usage not sent: ${notSent}.`);
   if (d.session !== "success" && tip === null && !refused) {
     d.out("The session did not finish.");
     await tell(d, [

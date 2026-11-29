@@ -7,7 +7,7 @@ import { join } from "node:path";
 import type { Outcome } from "@lunamill-ai/telemetry";
 import type { RunFile } from "../handoff/index.mts";
 import type { EmitDeps, Emitted } from "./emit.mts";
-import { emit } from "./emit.mts";
+import { emit, notRecorded } from "./emit.mts";
 import { recording } from "./record.mts";
 
 type Env = Record<string, string | undefined>;
@@ -71,22 +71,24 @@ export function runEvents(
   return events;
 }
 
-/** Records and sends the run's events. Never throws. */
+/** Records and sends the run's events, and returns why they were not, or
+ * null. Never throws. */
 export async function recordRun(
   dir: string,
   run: Pick<RunFile, "kind" | "repository" | "ticket">,
   o: { pull: number | null; opened: boolean; outcome: Outcome },
   env: Env = process.env,
   deps: Partial<EmitDeps> = {},
-): Promise<void> {
+): Promise<string | null> {
   try {
-    if (!recording(env)) return;
+    if (!recording(env)) return null;
     const file = join(dir, "out/cost.json");
     const cost = existsSync(file)
       ? (JSON.parse(readFileSync(file, "utf8")) as Cost)
       : null;
-    await emit(runEvents(run, cost, o), { env, ...deps });
-  } catch {
-    // Telemetry never breaks a run.
+    const sent = await emit(runEvents(run, cost, o), { env, ...deps });
+    return sent?.state === "failed" ? sent.reason : null;
+  } catch (error) {
+    return notRecorded(error, env);
   }
 }

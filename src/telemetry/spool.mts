@@ -17,7 +17,7 @@ import type { TelemetryEvent } from "@lunamill-ai/telemetry";
 export const KEEP_MS = 30 * 24 * 60 * 60 * 1000;
 export const KEEP_BYTES = 10 * 1024 * 1024;
 
-/** What the last send left behind. */
+/** What the last send, and the last event not recorded, left behind. */
 export type SendState = {
   /** Sends in a row that failed. */
   failures: number;
@@ -25,6 +25,8 @@ export type SendState = {
   next: number;
   lastError: string | null;
   lastSent: string | null;
+  /** Why the last event was not recorded, until one is. */
+  notRecorded: string | null;
 };
 
 const NO_STATE: SendState = {
@@ -32,6 +34,7 @@ const NO_STATE: SendState = {
   next: 0,
   lastError: null,
   lastSent: null,
+  notRecorded: null,
 };
 
 export type Queued = { file: string; event: TelemetryEvent; bytes: number };

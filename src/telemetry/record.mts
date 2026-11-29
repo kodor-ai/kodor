@@ -10,7 +10,7 @@ import {
   type ModelUsage,
 } from "../lib/usage.mts";
 import { readFileSync } from "node:fs";
-import { emit, type EmitDeps, type Emitted } from "./emit.mts";
+import { emit, notRecorded, type EmitDeps, type Emitted } from "./emit.mts";
 import { telemetryKey, turnedOff } from "./settings.mts";
 
 type Env = Record<string, string | undefined>;
@@ -67,8 +67,8 @@ export async function recordUsage(
     );
     if (rows.length === 0) return;
     await emit(usageEvents(rows, o), { env: o.env, ...deps });
-  } catch {
-    // Telemetry never breaks a command.
+  } catch (error) {
+    notRecorded(error, o.env);
   }
 }
 
@@ -81,8 +81,8 @@ export async function record(
   try {
     if (!recording(env)) return;
     await emit(event, { env, ...deps });
-  } catch {
-    // Telemetry never breaks a command.
+  } catch (error) {
+    notRecorded(error, env);
   }
 }
 
