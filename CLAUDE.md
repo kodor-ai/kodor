@@ -50,8 +50,8 @@ settings, and that `lunamill.yml` is enabled). There is no end-to-end suite.
 - `docs/developing.md`: how the package is laid out, how to run it from
   source, how to change a skill or add a ticket system, how a command's
   output reads, and how to release.
-- `README.md` and `docs/`: "Writing for Lunamill" in
-  `docs/developing.md`, read before changing a page.
+- `README.md` and `docs/`: the `docs-writing` skill,
+  `.claude/skills/docs-writing/SKILL.md`, loaded before changing a page.
 - Tests follow "Small changes" and "Branching, pushing, and review" in
   `.claude/lunamill/rules.md`. A test is seen failing first, by its red run
   or one mutation, and a test that reads a workflow reads its YAML, as
@@ -188,8 +188,8 @@ they are.
 - `.github/workflows/poller.yml`, the workflow an organization's
   `lunamill-poller.yml` calls. No file here calls it.
 - `.claude/agents/docs-reader.md`, this repository's own reviewer.
-- `.claude/skills/dx-first/` and `.claude/skills/ticket-order/`, its own
-  skills.
+- `.claude/skills/dx-first/`, `.claude/skills/docs-writing/`, and
+  `.claude/skills/ticket-order/`, its own skills.
 
 The code that decides what runs and who merges, which the trace also
 covers, is everything under `src/` that a workflow, a hook, or a skill's

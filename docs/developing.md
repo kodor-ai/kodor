@@ -763,91 +763,18 @@ drawn out of.
 
 ## Writing for Lunamill
 
-- **American English, with the Oxford comma.**
-- **Lunamill's own words:** ticket, follow-up, the six states, the seven
-  roles. Not issue, card, or sweep.
+A page of the docs, `README.md` and every page under `docs/` but this one,
+follows the `docs-writing` skill, `.claude/skills/docs-writing/SKILL.md`:
+its shape, its diagrams, and its words. `docs-reader`, this repository's
+own reviewer, reads a changed page against it.
+
+What is not a page:
+
 - **A key name must make sense unexplained.** Each reference settings file
   is read cold by a fresh agent that is told only what Lunamill is. A key
   it explains wrongly, or cannot tell from another, is renamed or given a
   better comment.
 - **A setting has a default, or it has a reason not to.**
-- **A page says what is built.** Anything not built carries the _Planned_
-  mark where it is used, linked to "What is built", and a test fails on a
-  planned command named without it. When a ticket builds something, its
-  pull request removes the mark, and corrects the page where the build had
-  to differ.
-- **Examples carry the reason for a rule, without the host's private
-  history.**
-- **A code block's tag says what it holds:** `bash` for commands to run,
-  `console` for a command and what it printed, each command after a `$ `
-  prompt, `text` for output alone, and the file's language for a file. The
-  docs site, https://www.lunamill.ai, gives a block its Copy button by its tag:
-  whole for a command or a file, the commands alone for `console`, and
-  none for `text`. A test
-  fails on a `$` prompt in a block not tagged `console`, and on a `console`
-  block without one.
-
-### A page a reader follows
-
-`README.md` and every page under `docs/` but this one is read by someone
-who has never seen Lunamill and wants one thing done. `docs-reader`,
-this repository's own reviewer, reads a changed page as that person.
-
-- **A page says who it is for and what they will have at the end,** in its
-  first lines.
-- **The command is always written `lunamill ...`,** in a page, and in
-  text a skill, hook, workflow, or session reads. It is installed once
-  on a machine ([Install](get-started/install.md#which-version-runs)), so nothing runs
-  it through `npx`, and a test fails on a page that does.
-- **Lead with the command that does it.** The same steps by hand go on a
-  page of their own, linked once. A step that runs a skill shows its slash
-  command, such as `/lunamill-refine 12`, not only words to say to a
-  session: words leave the session to pick the skill, and leave the reader
-  not knowing which one ran.
-- **Say only what the reader must do or decide.** What a command does for
-  them is one sentence, and a link to the page that lists it.
-- **A skill is shown in Claude Code's form,** such as
-  `/lunamill-refine 12`, with nothing more. The one table of each coding
-  agent's form is on the Integrations overview, so a second agent adds a
-  row there and changes no other page.
-- **Outside `docs/integrations/` and the README, a page names the kind of
-  tool, never the product:** code host, ticket system, board, cloud
-  runner, coding agent, or spec tool. What only one tool has, such as a
-  button to click or a plan's limit, goes on that tool's page, and the
-  page links it. A link to an integration page may name its tool. A test
-  fails on a page that names one, and says which line.
-- **A feature page has these `##` headings, in order,** where a feature
-  page is each page under `docs/reviews/` and `docs/cloud/` but an
-  overview, and the board and specs pages: What you get;
-  What it needs; Turn it on; How it works; Its settings; When something
-  goes wrong; On your tools. Its own sections are `###` under them. "On
-  your tools" links each integration page the feature uses, and holds no
-  step of that tool's own.
-- **An integration page has these `##` headings, in order:** What Lunamill uses it for; You need; Set it up; What setup adds; Tokens and
-  secrets; What Lunamill can and cannot do there; Limits that come
-  from the tool, named for it; When something goes wrong; By hand.
-- **A heading a page has nothing for stays, with one line** that says
-  so. A test fails on a page whose headings are not its list.
-- **A setting links to its entry on its page under
-  `docs/reference/settings/` where a page first names it,** such as
-  `reference/settings/tickets.md#ticketsfields`. A test fails on one that
-  does not.
-- **A troubleshooting heading is the symptom in the reader's words,** and
-  each fix has one home: the page that owns what failed, which the heading
-  links to.
-- **A setting the reader writes is shown as YAML they can paste,** with
-  what each line is for.
-- **A step ends with how the reader knows it worked.**
-- **Each fact has one home.** Every other page links to it.
-- **Write it as you would say it to a new teammate.** Whole sentences, a
-  person doing each thing, and an example where the rule is abstract. A
-  word Lunamill gives its own meaning, such as "the sync" or "a
-  session", is explained or linked where the page first uses it. A table
-  cell reads as part of a sentence, and no column repeats another. A
-  column header names what its cells hold, such as "What it does" or
-  "Without one", and reads on its own: not a pronoun or a clipped phrase,
-  such as "It" or "Left out", that makes sense only once a cell is read
-  into it.
 
 ### A command's output
 

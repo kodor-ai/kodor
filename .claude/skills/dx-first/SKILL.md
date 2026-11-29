@@ -52,7 +52,8 @@ Then read:
   prints for each capability it touches;
 - the docs pages next to the one the draft will change, and the page it
   changes, if there is one;
-- "Writing for Lunamill" in `docs/developing.md`.
+- the `docs-writing` skill, `.claude/skills/docs-writing/SKILL.md`,
+  which a docs page follows, its diagrams included.
 
 The draft follows the docs' conventions, not the session's: a command is
 written `lunamill ...`, the one install `docs/get-started/install.md` describes.
