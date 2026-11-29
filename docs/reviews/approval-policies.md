@@ -26,29 +26,35 @@ Use one only where a person could reasonably say "yes, anyway":
 
 ## What it needs
 
-A check that runs with Node on the cloud runner. An agent also needs the
-coding agent's token, which `lunamill init` sets.
+A check: a command in any language, which Lunamill runs through the
+shell (`sh -c`) on the cloud runner. An agent also needs the coding
+agent's token, which `lunamill init` sets.
 
 ## Turn it on
 
 ### Add your first policy
 
-This example holds a dependency whose license you haven't allowed. Do it
-on your machine, since a build in the cloud can't commit a workflow
-change.
+This example flags each dependency a change adds whose license isn't on
+the list of allowed licenses you keep in `allowed.json`, so its pull
+request waits for your yes. Do it on your machine, since a build in the
+cloud can't commit a workflow change.
 
-**1. Write the check,** as `.claude/approval-policies/licenses/check.mjs`
-([What a check reads and prints](#what-a-check-reads-and-prints)):
+**1. Write the check,** as `.claude/approval-policies/licenses/check.mts`
+([What a check reads and prints](#what-a-check-reads-and-prints)). It is
+TypeScript, which [Node 22.18 or later](https://nodejs.org/en/download)
+runs directly:
 
-```js
+```ts
 import { readFileSync } from "node:fs";
 
-const change = JSON.parse(readFileSync(0, "utf8"));
-const allowed = JSON.parse(
+type Finding = { file: string; title: string; why?: string };
+
+const change: { diff: string } = JSON.parse(readFileSync(0, "utf8"));
+const allowed: string[] = JSON.parse(
   readFileSync(".claude/approval-policies/licenses/allowed.json", "utf8"),
 );
 
-const findings = [];
+const findings: Finding[] = [];
 for (const line of change.diff.split("\n")) {
   const license = /^\+\s*"license": "([^"]+)"/.exec(line)?.[1];
   if (license && !allowed.includes(license))
@@ -74,7 +80,7 @@ licenses you allow beside it, as `allowed.json`:
 ```yaml
 approval-policies:
   - name: licenses # what the pull request's status calls it
-    run: node .claude/approval-policies/licenses/check.mjs # the check, from the root
+    run: node .claude/approval-policies/licenses/check.mts # the check, from the root
     files: [package-lock.json] # the changed files that set it off
 ```
 
@@ -93,9 +99,8 @@ approval-policies: 1 applies, for the 2 files changed since origin/main
 it. If you turned `credentials` off, run `lunamill sync` first, which
 adds the job that runs policies.
 
-**It worked when** the next pull request that changes
-`package-lock.json` shows `licenses` in its **Approval policies** status,
-and `lunamill doctor` prints:
+**It worked when** `lunamill doctor` prints that the status is
+required, since nothing stops a merge past a policy otherwise:
 
 ```console
 $ lunamill doctor
@@ -124,9 +129,9 @@ A broken check exits 1, while a policy that waits exits 0:
 
 ```console
 $ lunamill approval-policies check
-✗ licenses: node .claude/approval-policies/licenses/check.mjs failed (exit 1). Fix it, then run: lunamill approval-policies check
+✗ licenses: node .claude/approval-policies/licenses/check.mts failed (exit 1). Fix it, then run: lunamill approval-policies check
   TypeError: Cannot read properties of undefined (reading 'split')
-      at check.mjs:9:30
+      at check.mts:11:30
 ```
 
 ## How it works
@@ -135,17 +140,17 @@ $ lunamill approval-policies check
 flowchart TB
     push["Push to a ready pull request"] --> check["Your check reads the change, in the cloud"]
     check -->|"Nothing found"| none["Nothing to approve"]
-    check -->|"Findings, with an agent"| agent["Your agent reads the findings"]
-    check -->|"Findings, no agent"| wait["Approval policies waits"]
-    agent -->|"Agent finds something"| wait
+    check -->|"Findings"| agent["Your agent, if the policy has one, reads them"]
     agent -->|"Agent clears them"| cleared["Cleared by the agent, not a person"]
-    wait --> fix(["You comment what to fix"])
-    fix -->|"Session pushes a fix"| check
+    agent -->|"Findings stand"| wait["Approval policies waits"]
     wait --> label(["You add policy-override"])
     label --> approved["Approved for this commit"]
     classDef yours fill:#1d4ed8,color:#fff,stroke:#1d4ed8
-    class fix,label yours
+    class label yours
 ```
+
+Instead of approving, you can comment with what to fix: a session pushes
+the fix, and the policy checks the change again.
 
 | Step              | What it gives you                                                                       |
 | ----------------- | --------------------------------------------------------------------------------------- |
@@ -209,7 +214,7 @@ the command found, which keeps its cost off most changes:
 ```yaml
 approval-policies:
   - name: raw-sql
-    run: node .claude/approval-policies/raw-sql/find.mjs # finds SQL built from strings
+    run: node .claude/approval-policies/raw-sql/find.mts # finds SQL built from strings
     agent: sql-reader # reads only those lines
     files: ["src/**"]
 ```
@@ -284,6 +289,6 @@ that commit, and the next push takes it off.
 - **`policy-override` passes no Review verdict, and `verdict-override`
   passes no policy.**
 
-## On your tools
+## Integrations
 
 - [GitHub Actions](../integrations/github-actions.md)

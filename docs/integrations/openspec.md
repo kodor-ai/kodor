@@ -18,10 +18,7 @@ Node, which Lunamill needs anyway. Your repository can be in any language.
 Choose OpenSpec when `lunamill init` asks "Which spec tool do you use?".
 To turn it on later, write
 [`specs: openspec`](../reference/settings/specs.md#specs) in your settings
-and run `lunamill init` again.
-
-**It worked when** init prints `Installed @fission-ai/openspec.` and your
-`package.json` lists it.
+and run `lunamill init` again, which installs it.
 
 ## What setup adds
 
@@ -59,5 +56,4 @@ lunamill sync
 ```
 
 Commit `package.json`, `package-lock.json`, your settings, and what `sync`
-wrote, and merge them. **It worked when**
-`npx --no-install openspec --version` prints OpenSpec's version.
+wrote, and merge them.

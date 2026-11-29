@@ -25,7 +25,7 @@ Run the image at the `version:` of your `.claude/lunamill.lock`, with the
 two variables [What it reads](builds-from-the-board.md#what-it-reads)
 names. `LUNAMILL_BOARD_TOKEN` is a classic token with `repo`, `project`,
 and `workflow` ([Secrets](../security/credentials.md#secrets)). On your
-own account it is the access token `lunamill init` stored, which a
+personal account it is the access token `lunamill init` stored, which a
 secret can't give back, so copy it from
 [the file on your machine](../security/credentials.md#the-file-on-your-machine).
 
@@ -75,7 +75,7 @@ It reads your board once a minute, and never exits:
 | A ticket in Ready is skipped                                                 | It's blocked by an open ticket, and starts once that closes                                                  |
 | Its log says `not polling:`                                                  | [When its log says `not polling:`](builds-from-the-board.md#when-its-log-says-not-polling) has each line     |
 
-## On your tools
+## Integrations
 
 - [GitHub Projects](../integrations/github-projects.md)
 - [GitHub Actions](../integrations/github-actions.md)

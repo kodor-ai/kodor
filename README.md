@@ -14,7 +14,7 @@ decide what merges.
 
 ## Install
 
-You need Node 22.18 or later, a repository on GitHub with the GitHub CLI
+You need [Node 22.18 or later](https://nodejs.org/en/download), a repository on GitHub with the GitHub CLI
 signed in, and Claude Code signed in:
 [What you need](https://www.lunamill.ai/get-started/repository#what-you-need) says how
 to check each. Install the `lunamill` command once on your machine:

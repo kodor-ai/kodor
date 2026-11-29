@@ -4,9 +4,9 @@ Find yourself in the table, and start on its page.
 
 | Who you are                                             | Start on                                                                                                  |
 | ------------------------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| One person, with repositories on your own account       | [Quick start](quick-start.md)                                                                             |
-| A developer whose repository belongs to an organization | [Set up a repository](repository.md), once an owner has set the organization up                           |
+| One person, with repositories on your personal account  | [Quick start](quick-start.md)                                                                             |
 | An owner of an organization                             | [Set up an organization](organization.md), before any of its repositories turns on a feature in the cloud |
+| A developer whose repository belongs to an organization | [Set up a repository](repository.md), once an owner has set the organization up                           |
 
 Building on your machine needs nothing from the organization. Only the
 features that run in the cloud do: the automated review, the board, and
@@ -22,6 +22,7 @@ other reading means:
   Organization     acme, set up: its app's key and its Claude token are stored
 ```
 
-Your repository already has a toolchain, a board, or agent instructions:
-[Add it to an existing repository](existing-repository.md). Someone has
-set it up already: [Work as a team](team.md).
+Does your repository already have a toolchain, a board, or agent
+instructions? [Add it to an existing repository](existing-repository.md).
+
+Joining a repository someone set up? [Work as a team](team.md).

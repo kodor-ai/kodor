@@ -1,26 +1,25 @@
 # Review and answer
 
 Read the pull request a build opened, and comment as you would on any
-other. A session answers every comment, fixed or rejected with evidence,
-and resolves its thread.
+other. The answers happen on their own: a session fixes each comment or
+rejects it with evidence, resolves its thread, and settles any conflict
+with your default branch.
 
-```text
-/lunamill-address-review 15
-```
+## Who answers
 
-Here 15 is the pull request's number. The session that built it runs
-this after every push without being asked.
+- **A pull request built on your machine:** the session that built it
+  watches it, and works each review and conflict as it lands.
+- **A pull request built in the cloud:** an
+  [Answer run](../security/cloud-runs.md#what-a-cloud-run-is) works a
+  review you submit, failing CI, or the
+  [automated review](../reviews/automated-review.md), at most four times
+  for one pull request. A Conflict run merges your default branch in after
+  each push to it, and nightly.
 
-**It worked when** every thread has a reply and is resolved, and the
-checks pass.
-
-## `lunamill-address-review`
-
-It works everything between a pull request and its merge: threads from
-you, your team, and the [automated review](../reviews/automated-review.md),
-failed checks, conflicts, and untested lines when
+Either way, the session works threads from you, your team, and the
+automated review, failed checks, and untested lines when
 [`commands.coverage`](../reference/settings/commands.md#commandscoverage) is
-set.
+set:
 
 - A finding is confirmed by a repro, not by reading.
 - Every thread gets a reply before it is resolved, and a rejection cites
@@ -29,28 +28,34 @@ set.
   failing test flaky without reproducing it, or merges.
 
 After two rounds ([`rules.review-rounds`](../reference/settings/rules.md#rules)),
-whatever is still in dispute goes to you. In the cloud, an
-[Answer run](../cloud/cloud-builds.md#what-a-build-in-the-cloud-does) does
-the same for a review you submit, or for CI or the automated review, at
-most four times for one pull request.
+whatever is still in dispute goes to you.
 
-## `lunamill-resolve-conflicts`
-
-It merges your default branch into a pull request that conflicts with it,
-runs the gate, and pushes, never rebasing or force pushing. A lock file is
-rebuilt with
+A conflict is settled by merging your default branch in, never by
+rebasing or force pushing. A lock file is rebuilt with
 [`commands.relock`](../reference/settings/commands.md#commandsrelock), and a
 file a [`resolver` plugin](../concepts/plugins.md#resolver) of yours owns,
-by that skill. When the two sides contradict each other, it pushes
-nothing, comments why, and opens a ticket, since which side wins is yours
-to decide.
+by that skill. When the two sides contradict each other, nothing is
+pushed: a comment says why, and a ticket is opened, since which side wins
+is yours to decide.
 
-`lunamill-address-review` calls it, or you run it for one pull request:
+## To do it yourself
+
+When the session that built a pull request has closed, start one.
+
+### `lunamill-address-review`
+
+```text
+/lunamill-address-review 15
+```
+
+Here 15 is the pull request's number. It works everything above, and calls
+`lunamill-resolve-conflicts` when the pull request conflicts.
+
+### `lunamill-resolve-conflicts`
 
 ```text
 /lunamill-resolve-conflicts 280
 ```
 
-**It worked when** the pull request no longer conflicts and its checks
-pass. In the cloud, a run looks for conflicts after each push to your
-default branch, and nightly.
+It merges your default branch into that pull request, runs the gate, and
+pushes.

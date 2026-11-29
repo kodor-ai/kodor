@@ -52,7 +52,7 @@ commands:
   library or the root's lock file. Lunamill looks at which files changed,
   not at what your code imports.
 
-**It worked when** `lunamill gate --dry-run` lists each command, such as
+`lunamill gate --dry-run` lists each command, such as
 `cd packages/api && npm test`, marked `runs` or `left out`.
 
 ## 2. Settle what nothing covers

@@ -21,10 +21,6 @@ organization, the organization's app is used.
 Run `lunamill init`, check "Pull requests that merge themselves", and
 type a short list of patterns, such as `docs/**`.
 
-**It worked when**, once the setup's pull request has merged, the next
-pull request that changes only those files has the `merge-automatic`
-label and merges once its checks pass.
-
 ## How it works
 
 - **Some files always wait for you:** Lunamill's own files, every
@@ -43,7 +39,7 @@ auto-merge:
   deny:
     - docs/legal/** # never does, even under allow
   commands:
-    - node scripts/public-api-changed.mjs # your own check: exits 0 to let it merge
+    - node scripts/public-api-changed.mts # your own check: exits 0 to let it merge
 ```
 
 [`auto-merge`](../reference/settings/auto-merge.md#auto-merge) has every
@@ -55,7 +51,7 @@ A pull request you expected to merge waits: its
 ["Who merges"](../workflow/merge.md#who-merges) status names each file or
 command that held it, and why.
 
-## On your tools
+## Integrations
 
 - [GitHub Actions](../integrations/github-actions.md)
 - [GitHub](../integrations/github.md)

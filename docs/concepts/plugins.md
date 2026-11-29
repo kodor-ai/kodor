@@ -1,8 +1,9 @@
 # Plugins
 
-A plugin is one of your own skills or agents that Lunamill calls at a set
-moment, so what only your project knows is part of every build. You write
-it the way your coding agent expects, and name it in your settings.
+A plugin is one of your own skills or agents that Lunamill calls at a step
+of the workflow: when a ticket is refined, built, tested, or reviewed, or a
+conflict resolved. You write it the way your coding agent expects, and
+name it in your settings.
 
 ```yaml
 plugins:

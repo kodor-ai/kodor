@@ -19,7 +19,5 @@ session-minutes:
 - **Run `lunamill sync` after changing one,** which writes it into
   `.github/workflows/lunamill.yml`. `lunamill config check` fails until you
   do.
-- **It worked when** `lunamill config explain` shows your number without
-  `# default`.
 - **The cloud runner may stop a job sooner**
   ([its limits](../../integrations/github-actions.md#limits-that-come-from-github)).

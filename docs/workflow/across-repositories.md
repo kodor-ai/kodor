@@ -30,10 +30,11 @@ Here ticket 12 lives in `acme/api`, and also changes the checkout page in
 ## What you need
 
 - **Each repository set up** with `lunamill init`, all under one owner.
-- **A token in each that reaches the others:** the build token or the
-  board token, which builds in the cloud or a board store, or the
-  organization's App ([Tokens and secrets](../security/credentials.md)).
-  Without one, you close the ticket yourself.
+- **A board or builds in the cloud, turned on in each.** `lunamill init`
+  then stores the token that lets one repository's checks read the
+  others, and in an organization its App covers it
+  ([Tokens and secrets](../security/credentials.md)). Without either, you
+  close the ticket yourself.
 - **Write access to each,** to make the list and to build on your machine.
 
 ## Refine it
@@ -50,8 +51,8 @@ Recorded on #12. acme/web merges after acme/api.
 ```
 
 A build refuses to start past a ✗ until you do what its line says.
-**It worked when** `lunamill ticket repositories 12` shows ✓ on every line,
-and the ticket has a `## Repositories` section.
+`lunamill ticket repositories 12` checks the list again, and the ticket
+gets a `## Repositories` section.
 
 ### Changing the list
 
@@ -104,8 +105,8 @@ Review verdict   Waits for acme/api#88 to merge        pending
 Both update within minutes of `acme/api#88` merging. "Review verdict"
 holds the merge only where the automated review,
 [`pr-review`](../reference/settings/pr-review.md#pr-review), is on and the
-repository has a token that reaches the others
-([What you need](#what-you-need)). Elsewhere, "Merge order" only tells you
+repository has the token under
+[What you need](#what-you-need). Elsewhere, "Merge order" only tells you
 when it's time.
 
 These pull requests never merge themselves, whatever

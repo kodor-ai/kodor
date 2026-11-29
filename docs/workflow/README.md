@@ -10,7 +10,7 @@ coding agent does the rest.
 ```mermaid
 flowchart TB
     write(["You write a ticket"]) -->|"/lunamill-refine 12"| refine["Refine on your machine"]
-    refine --> approve(["You approve it"])
+    refine --> approve(["You approve the spec"])
     approve -->|"/lunamill-build 12"| local["Build on your machine"]
     approve -->|"Ticket to Ready column"| remote["Build in the cloud"]
     local --> review["Review"]
@@ -20,9 +20,9 @@ flowchart TB
     class write,approve,merge yours
 ```
 
-Here 12 is the ticket's number. When you approve a ticket, you choose where
-it's built: on your machine, to watch it happen, or in the cloud, by
-moving it to Ready on your board, with your laptop closed. Building in the
+Here 12 is the ticket's number. Once you approve the spec, a build runs
+with no help from you: on your machine once you run `/lunamill-build 12`,
+or in the cloud once you move the ticket to Ready on your board. Building in the
 cloud needs a board and [builds from the board](../cloud/builds-from-the-board.md)
 turned on.
 

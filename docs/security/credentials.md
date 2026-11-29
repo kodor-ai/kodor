@@ -5,8 +5,8 @@ This page says who handles each token, where it is kept, and how
 
 ## Who handles a token
 
-Your [sessions](../reference/glossary.md#session) use your own sign-ins to the code host's command-line tool
-and to the coding agent ([GitHub](../integrations/github.md#you-need) and
+Your [sessions](../reference/glossary.md#session) use your own sign-ins
+to the code host's command-line tool and to the coding agent ([GitHub](../integrations/github.md#you-need) and
 [Claude Code](../integrations/claude-code.md#you-need) say how). A
 [session in the cloud](cloud-runs.md#what-a-cloud-run-is) is given no
 token of the code host's.
@@ -17,12 +17,15 @@ token of the code host's.
   makes one from the organization's app, whose key an owner stored once
   when they
   [set it up](../get-started/organization.md#set-an-organization-up-once).
-- **On your own account, you paste two tokens:** the code host's access
-  token, which your account needs in place of an app
+- **On your personal account, `lunamill init` asks you for two tokens
+  and stores them.** One is the code host's access token, which a
+  personal account needs in place of an app
   ([GitHub](../integrations/github.md#tokens-and-secrets) says why), and
-  the coding agent's. `lunamill init` stores both in each repository's
-  secrets, and in [a file on your machine](#the-file-on-your-machine). A second person joining needs only the sign-ins
-  and the command.
+  the other is the coding agent's. You paste each when `init` asks, and
+  it stores both in the repository's secrets and in
+  [a file on your machine](#the-file-on-your-machine), with no step of
+  your own outside `init`. A second person joining needs only the
+  sign-ins and the command.
 
 Lunamill warns you in each token's last month
 ([When the GitHub access token expires](../integrations/github.md#when-the-github-access-token-expires),
@@ -45,7 +48,7 @@ repository:
 | `LUNAMILL_APP_CLIENT_ID`, a variable | Which App the key belongs to                                                                                                                                                         |
 | `CLAUDE_CODE_OAUTH_TOKEN`, a secret  | What pays for sessions, or `ANTHROPIC_API_KEY` for an API key                                                                                                                        |
 
-On your own account, `lunamill init` stores these on each repository, and
+On your personal account, `lunamill init` stores these on each repository, and
 so does an organization's repository its secrets don't reach
 ([When the organization's secrets do not reach you](../integrations/github-organizations.md#when-the-organizations-secrets-do-not-reach-you)):
 
@@ -117,7 +120,7 @@ says where):
   [by hand](../integrations/github-organizations.md#replacing-the-apps-key).
   It never expires by itself.
 
-On your own account, anyone who can push a branch can read the
+On your personal account, anyone who can push a branch can read the
 repository's secrets the same way.
 
 ## Checking the setup

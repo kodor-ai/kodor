@@ -1,6 +1,6 @@
 # Set up a repository
 
-Set a repository up with `lunamill init`, on your own account or in an
+Set a repository up with `lunamill init`, on your personal account or in an
 organization an owner has set up. You end with a pull request that adds
 the parts you chose.
 
@@ -11,7 +11,7 @@ the parts you chose.
   ([GitHub's You need](../integrations/github.md#you-need)).
 - A supported coding agent, signed in
   ([Claude Code's You need](../integrations/claude-code.md#you-need)).
-- Node 22.18 or later, and [the `lunamill` command](install.md).
+- [Node 22.18 or later](https://nodejs.org/en/download), and [the `lunamill` command](install.md).
 
 ## Run `lunamill init`
 
@@ -35,7 +35,7 @@ start checked:
 - [Builds that start when you move a card to Ready](../cloud/builds-from-the-board.md)
 - [Pull requests that merge themselves](../reviews/auto-merge.md)
 - [Signed commits on Lunamill's updates](../integrations/github.md#signed-commits-on-lunamills-updates),
-  on your own account only
+  on a personal account only
 
 It asks these, in this order, and skips any that a preset or your
 settings already answer:
@@ -75,7 +75,7 @@ The steps in full:
 **It worked when** init prints `✓ Opened`, and after the merge
 `lunamill doctor` shows ✓ on every line, or `-` for a part you left off.
 
-### On your own account
+### On your personal account
 
 Init asks for up to two tokens, each only when a part you chose needs it:
 

@@ -77,9 +77,6 @@ ruleset "Lunamill"
 ([GitHub](../integrations/github.md#what-setup-adds) says where), or
 every pull request waits on it forever.
 
-**It worked when** `lunamill config explain` no longer lists
-`credentials`.
-
 ## When something goes wrong
 
 ### When `credentials` makes a pull request wait
@@ -97,14 +94,11 @@ The **Approval policies** status reads
    If it's fine, add the `policy-override` label
    ([When a pull request waits](approval-policies.md#when-a-pull-request-waits)).
 
-**It worked when** the status reads `Approved by` with your name, or
-`Nothing to approve` after a fix.
-
 **When it says the agent can't run here,** as on a pull request from a
 fork, read the lines **Details** lists yourself, then add the label.
 Where the coding agent's token is missing, `lunamill init` sets it.
 
-## On your tools
+## Integrations
 
 - [GitHub Actions](../integrations/github-actions.md)
 - [Claude Code](../integrations/claude-code.md)

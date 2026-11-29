@@ -23,8 +23,7 @@ In progress  1
   #127  Turn the pull request review on with true            4m              $1.20  local 749cadda
 ```
 
-**It worked when** it lists your open tickets, or each state with nothing
-under it. `lunamill status --watch` reads it again every 15 seconds.
+`lunamill status --watch` reads it again every 15 seconds.
 
 **⚠ stale** means a session has held the ticket in its state for over a
 day. If it closed or crashed, start the command again in a new session

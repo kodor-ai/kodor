@@ -47,8 +47,8 @@ gh secret set LUNAMILL_APP_PRIVATE_KEY --org acme --visibility all < FILE.pem
 ```
 
 Write `--repos NAME,NAME` for `--visibility all` if the secret was
-narrowed. Then delete the old key on the App's page, and the file.
-**It worked when** a build gets past the step "Sign in" of its
+narrowed. Then delete the old key on the App's page, and the file. A
+wrong key fails the step "Sign in" of the next build's
 [Prepare](../security/cloud-runs.md#what-a-cloud-run-is) job.
 
 ## What Lunamill can and cannot do there

@@ -85,8 +85,9 @@ and name `PACKAGES_TOKEN` in step 4.
 
 ### Replacing the token
 
-When the token expires, jobs fail at `npm ci` with a 401. Store the new one
-in both places, or run `lunamill init` again:
+When the token expires, jobs fail at `npm ci` with a 401. Run
+`lunamill init` again, which asks to replace the secrets it finds. Without
+it, store the new one in both places:
 
 ```bash
 gh secret set NPM_TOKEN

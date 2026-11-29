@@ -42,10 +42,6 @@ Add your dependency bot's settings file
 ([GitHub](../integrations/github.md#dependabot) names it), and run
 `lunamill sync`. Commit and push both, open a pull request, and merge it.
 
-**It worked when** `lunamill sync` writes `.claude/skills/lunamill-deps/`.
-Once that is merged, the bot's open pull requests are looked after three
-times a day.
-
 ## How it works
 
 ### Dependency bots
@@ -69,7 +65,7 @@ organization's app, the bot's pull requests don't merge themselves until
 an owner stores the app's key a second time
 ([GitHub organizations](../integrations/github-organizations.md#limits-that-come-from-github)).
 
-## On your tools
+## Integrations
 
 - [GitHub Actions](../integrations/github-actions.md)
 - [GitHub](../integrations/github.md)

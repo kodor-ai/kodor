@@ -83,7 +83,7 @@ GitHub switched lunamill.yml off after 60 days with no activity, so nothing post
 ```
 
 "Require the verdict" works through the `lunamill` property in an
-organization, and as a ruleset with your build token on your own account.
+organization, and as a ruleset with your build token on your personal account.
 Where it can't, a line starting `?` says who does it.
 
 #### With a part off
@@ -214,6 +214,9 @@ and "The review's number, to answer a review".
 - **`conflicts`, `dependencies`, `updates`, `board`, or `poller`:** type it
   in "What to run", and leave the rest empty.
 
+`lunamill init` stores these tokens when you check the part; these are the
+steps without it.
+
 ### The automated review
 
 1. Store your Claude token as `CLAUDE_CODE_OAUTH_TOKEN`
@@ -232,7 +235,6 @@ comments and a "Review verdict" status.
 2. Store a GitHub token that can push as `LUNAMILL_BUILD_TOKEN`, or as
    `LUNAMILL_BOARD_TOKEN` with the `workflow` scope.
 
-**It worked when** `lunamill build 12` prints a run's link, and the run
-opens a pull request. To start builds from the board, set
+Then `lunamill build 12` starts one. To start builds from the board, set
 [`builds.trigger`](../reference/settings/builds.md#builds)
 ([Builds from the board](../cloud/builds-from-the-board.md)).

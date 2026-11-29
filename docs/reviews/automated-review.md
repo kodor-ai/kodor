@@ -22,9 +22,6 @@ request". It asks for the coding agent's token, stores it, and opens a
 pull request with the change
 ([Set up a repository](../get-started/repository.md)).
 
-**It worked when** the next pull request you mark ready gets the review's
-comments and a "Review verdict" status.
-
 ## How it works
 
 - **The verdict is required** once the setup's pull request merges, where
@@ -54,7 +51,7 @@ A review that never starts, or stops at once, is usually the coding
 agent's token:
 [A review or a build in the cloud stops at once](../maintain/troubleshooting.md#a-review-or-a-build-in-the-cloud-stops-at-once).
 
-## On your tools
+## Integrations
 
 - [GitHub Actions](../integrations/github-actions.md)
 - [Claude Code](../integrations/claude-code.md)

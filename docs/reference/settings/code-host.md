@@ -37,7 +37,7 @@ with a space, `..`, `//`, `~`, `^`, `:`, `?`, `*`, `[`, or `\`:
 .claude/lunamill.yaml: code-host.branch-name: feature//{ticket} can't be a git branch name: it has //
 ```
 
-**It worked when**, after `lunamill sync`, `lunamill ticket branch 12`
+To see what a pattern gives, run `lunamill ticket branch 12`, which
 prints the name, such as `feature/octocat/12`.
 
 A ticket built a second time finds its old branch, and what happens

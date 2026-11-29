@@ -15,8 +15,8 @@ site:
 Install Playwright first, with `npm install -D playwright`, or
 `lunamill config check` fails.
 
-**It worked when** `lunamill site compare` builds your branch and the
-default branch, takes the screenshots, and prints where it saved them
+`lunamill site compare` builds your branch and the default branch, and
+takes the screenshots
 ([`lunamill site`](../../reviews/website-review.md#lunamill-site)).
 
 | Setting         | What it sets                                                                                               | Default                                                              |

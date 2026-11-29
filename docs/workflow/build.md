@@ -30,9 +30,6 @@ Running it is your approval, as moving the ticket to Ready is.
    [follow-ups](follow-ups.md).
 6. Marks it ready once CI passes, then [works the review](review.md).
 
-**It worked when** the pull request is open and `lunamill status` lists
-the ticket under In review.
-
 **When it stops,** on a question only you can answer, an open blocker, or
 a gate that won't pass, it says why, and the ticket waits on you in In
 progress. Answer or fix what it names, then run `/lunamill-build 12` again

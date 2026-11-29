@@ -9,7 +9,7 @@ whether it is deliberate.
 A [cloud build](../reference/glossary.md#build)'s commits name your
 [coding agent](../reference/glossary.md#coding-agent) as their author, and the
 account whose token pushes them as their committer, which opens the pull
-request too. Working alone, that is usually your own account. A team can
+request too. Working alone, that is usually your personal account. A team can
 give builds an
 [agent account](../cloud/cloud-builds.md#what-a-build-in-the-cloud-does)
 instead, so the pull request's author isn't

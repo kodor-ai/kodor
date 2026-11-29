@@ -47,7 +47,7 @@ Lunamill's own is installed in the repository
 
 Sessions on your machine use your own sign-in. Sessions in the cloud read
 the secret `CLAUDE_CODE_OAUTH_TOKEN`, which `claude setup-token` prints, or
-an API key as `ANTHROPIC_API_KEY`. On your own account, `lunamill init`
+an API key as `ANTHROPIC_API_KEY`. On your personal account, `lunamill init`
 stores it as a secret of the repository; in an organization,
 `lunamill init --org` stores it once, as a secret of the organization
 ([Secrets](../security/credentials.md#secrets)).
@@ -63,20 +63,17 @@ session as it starts:
 ? CLAUDE_CODE_OAUTH_TOKEN stops working by 2026-12-10, in 13 days. Run lunamill init to replace it
 ```
 
-**On your own account,** run `lunamill init` there and press Enter at
+**On your personal account,** run `lunamill init` there and press Enter at
 `Make a new one now?`. It runs `claude setup-token`, which takes any code
 your browser gives you and prints a line starting `sk-ant-oat01-`, to
-paste at the prompt `lunamill init` is waiting on. **It worked when**
-it prints
-`Stored for sam/notes, and on this machine for your next repository.`
+paste at the prompt `lunamill init` is waiting on.
 
 Then run `lunamill init` in each of your other repositories, and press
 Enter at `Store the one on this machine, pasted on 2026-11-27, in its place?`.
 
 **In an organization,** an owner runs `lunamill init --org acme` and
 presses Enter at `Replace it now?`. The owners are on the organization's
-People page. **It worked when** `lunamill doctor` shows a day a year from
-today.
+People page.
 
 Re-run a failed run from its page on the Actions tab.
 

@@ -34,9 +34,6 @@ plugins:
           - public/**
 ```
 
-**It worked when** `lunamill site compare` starts your branch and the
-default branch, takes the pictures, and prints where it saved them.
-
 ## How it works
 
 ### `lunamill-design`
@@ -93,6 +90,6 @@ yourself, with `PORT` set. With `in 5 minutes`, check
 [`site.url`](../reference/settings/site.md#site), or raise
 `site.start-minutes`.
 
-## On your tools
+## Integrations
 
 - [Claude Code](../integrations/claude-code.md)

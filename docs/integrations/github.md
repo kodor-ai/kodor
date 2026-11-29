@@ -51,7 +51,7 @@ the ruleset and the repository's secrets
 
 [Secrets](../security/credentials.md#secrets) lists every secret. In an
 organization, the organization's GitHub App makes a token for each run. On
-your own account there is no App, since a board a person owns refuses its
+your personal account there is no App, since a board a person owns refuses its
 token, so you make an access token that expires on a day you choose.
 
 ### When the GitHub access token expires
@@ -69,8 +69,8 @@ builds in the cloud, and merges stop, and their runs fail with
 **To replace it,** run `lunamill init` in that repository and press Enter
 at `Make a new one now?`, and it opens GitHub's page with the scopes
 ticked. Choose an expiry, where 90 days is a good balance, and paste the
-token. **It worked when** it prints
-`It belongs to sam. Stored for sam/api, and on this machine for your next repository.`
+token, which it stores for this repository and keeps on your machine for
+the next.
 
 Your other repositories still hold the old token, and `lunamill doctor`
 says so there:
@@ -80,9 +80,8 @@ says so there:
 ```
 
 Run `lunamill init` in each and press Enter at
-`Store the one on this machine in its place?`. **It worked when** it
-prints `✓ Stored 2 secrets for sam/blog from this machine.` Then re-run
-any failed run from its page on the Actions tab.
+`Store the one on this machine in its place?`. Then re-run any failed run
+from its page on the Actions tab.
 
 ## What Lunamill can and cannot do there
 
@@ -133,7 +132,9 @@ with `Bad credentials` usually mean the
 
 ## By hand
 
-Each part stands alone once the basics are in:
+`lunamill init` takes each step below for you, storing every token and
+key, when you check a part. These are the same steps without it. Each part
+stands alone once the basics are in:
 [the automated review](github-actions.md#the-automated-review),
 [builds in the cloud](github-actions.md#builds-in-the-cloud),
 [a board](github-projects.md#a-board), and the parts below.
@@ -169,8 +170,8 @@ Each part stands alone once the basics are in:
 
 3. Merge it, pull your default branch, and start a new session.
 
-**It worked when** typing `/lunamill` offers `/lunamill-refine` and
-`/lunamill-build`. Each other part is its settings, `lunamill sync`, and
+**It worked when** `lunamill doctor` shows `✓ Lunamill's files match the
+settings`. Each other part is its settings, `lunamill sync`, and
 its own steps.
 
 ### A public repository
@@ -184,7 +185,7 @@ In your repository's Settings, Actions, Policies, create a policy named
    `pull_request_target`, `pull_request_review`, `push`, `schedule`, and
    `workflow_dispatch`.
 
-**It worked when** `lunamill doctor` shows the ✓ line under
+Then `lunamill doctor` shows the ✓ line under
 [A public repository](#a-public-repository).
 
 ### Pull requests that merge themselves
@@ -208,7 +209,10 @@ has the rest.
 ### Signed commits on Lunamill's updates
 
 Without a key, the commits of Lunamill's update pull requests are
-unsigned. An organization's App can't sign them, so skip this there.
+unsigned. `lunamill init` makes and stores one when you check "Signed
+commits on Lunamill's updates", and adds its public half to your account
+when the updates' token is yours. An organization's App can't sign, so
+skip this there. By hand:
 
 ```bash
 ssh-keygen -t ed25519 -N "" -C "lunamill updates" -f lunamill-signing-key
@@ -217,7 +221,7 @@ gh secret set LUNAMILL_SIGNING_KEY < lunamill-signing-key
 
 Add `lunamill-signing-key.pub` to the account whose token the updates use,
 under Settings, "SSH and GPG keys", as a Signing Key. Then delete both
-files. **It worked when** the next update's commits show as "Verified".
+files. The next update's commits then show as "Verified".
 
 ### Waiting for you on every change to a workflow
 
@@ -228,8 +232,8 @@ your branch rules:
 /.github/ @your-username
 ```
 
-**It worked when** a pull request that changes `.github/` lists you as a
-required reviewer.
+A pull request that changes `.github/` then lists you as a required
+reviewer.
 
 ### Dependabot and Lunamill's updates
 

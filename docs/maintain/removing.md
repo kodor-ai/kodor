@@ -27,7 +27,7 @@ and pull requests beyond its comments and labels.
 
 - **Let running builds finish,** or stop them.
 - **Stop requiring the review's verdict** on your default branch, or every
-  pull request waits on it forever. On your own account, delete the
+  pull request waits on it forever. On your personal account, delete the
   ruleset "Lunamill" ([GitHub](../integrations/github.md#what-setup-adds)).
   In an organization, ask an owner to set your repository's `lunamill`
   property to "off", under Custom properties.
@@ -43,8 +43,7 @@ Lunamill's files, takes its lines out of the files it shares with your
 coding agent, and prints what is left for you to remove by hand, such as
 secrets, labels, the board's fields, and the tokens on your machine.
 
-**It worked when** it prints that list. It commits nothing: commit the
-changes on a branch and merge them. Then delete the public repository's
+It commits nothing: commit the changes on a branch and merge them. Then delete the public repository's
 policy by hand
 ([A public repository](../integrations/github.md#a-public-repository-1)).
 

@@ -20,7 +20,7 @@ opening a ticket.
 line or [preset](../../concepts/presets.md) answers it. For `openspec`, it
 runs `npm install --save-dev @fission-ai/openspec` when `package.json`
 doesn't list it, writing a small private `package.json` first if there is
-none. It worked when init prints `Installed @fission-ai/openspec.`
+none.
 
 To turn it on later, write `specs: openspec` and run `lunamill init`
 again, which keeps your settings. Without the spec tool installed, a
@@ -46,6 +46,3 @@ specs:
 - **It runs with `DO_NOT_TRACK=1`,** so the spec tool collects no usage
   statistics.
 - **With `specs: none`,** a `check` line fails `lunamill config check`.
-
-**It worked when** `lunamill specs check` ends with
-`✓ The specs check passed.`

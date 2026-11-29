@@ -51,7 +51,7 @@ builds:
 
 ### A scheduled poller: `github-action`
 
-On your own account, `lunamill sync` writes the schedule into
+On your personal account, `lunamill sync` writes the schedule into
 `.github/workflows/lunamill.yml`, whose job runs one pass:
 
 ```bash
@@ -75,7 +75,7 @@ A repository that follows its organization's
 
 To change how often it passes, an owner edits that file's `cron` line and
 the preset's `builds.poll-minutes` together:
-[`lunamill preset check`](../concepts/writing-a-preset.md#checking-and-releasing)
+[`lunamill preset check`](../concepts/presets.md#checking-and-releasing)
 fails when they differ.
 
 - **It starts a build at its next pass,** every `builds.poll-minutes`
@@ -197,7 +197,7 @@ interval and 15 minutes more:
 | The poller's job failed with `not polling: LUNAMILL_BOARD_TOKEN not set` | Run `lunamill init` to add the board's token                                    |
 | "not started, is the poller in acme/lunamill-config running?"            | Run `lunamill doctor`, and read that repository's last run of "Lunamill poller" |
 
-## On your tools
+## Integrations
 
 - [GitHub Projects](../integrations/github-projects.md)
 - [GitHub Actions](../integrations/github-actions.md)

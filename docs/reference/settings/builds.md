@@ -30,7 +30,7 @@ builds:
   A repository whose [preset](../../concepts/presets.md)'s repository runs
   the poller gets no schedule of its own, and `poll-minutes` must match
   that poller's `cron` line
-  ([Checking and releasing](../../concepts/writing-a-preset.md#checking-and-releasing)).
+  ([Writing a preset](../../concepts/presets.md#writing-a-preset)).
 
 The trigger is `github-action`, singular; the runner is
 `github-actions`, plural.

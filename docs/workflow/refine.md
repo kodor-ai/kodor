@@ -43,11 +43,11 @@ ahead as written. Approving it picks your replies up, or run
   The [`credentials` policy](../reviews/credentials-policy.md#lunamills-own-policy)
   reads the pull request built from it.
 
-**It worked when** the ticket has a comment saying refinement is done,
-and it stays In refinement, waiting on you. Read it, then approve it:
+When refinement is done, a comment on the ticket says so, and the ticket
+stays In refinement, waiting on you. Read it, then approve it:
 [build it](build.md) with `/lunamill-build 12`, or move it to Ready. A
 session never does either unasked.
 
 **To add questions,** write them under "Refining: this repository" in
-your `CLAUDE.md`. To refine your own way, name a skill as the
-[`refiner` plugin](../concepts/plugins.md#refiner).
+your `CLAUDE.md`. To refine your own way,
+[name your own refiner](../concepts/plugins.md#refiner).

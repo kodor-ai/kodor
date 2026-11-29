@@ -31,9 +31,6 @@ Spec in your repository too, choose a spec tool when `lunamill init` asks
 "Which spec tool do you use?", or write the line under
 [Its settings](#its-settings) and run `lunamill init` again.
 
-**It worked when** init prints that it installed the spec tool, and your
-`package.json` lists it.
-
 ## Its settings
 
 ```yaml
@@ -49,6 +46,6 @@ What fails is the spec tool's step:
 [When something goes wrong](../integrations/openspec.md#when-something-goes-wrong)
 on its page says what to do.
 
-## On your tools
+## Integrations
 
 - [OpenSpec](../integrations/openspec.md)

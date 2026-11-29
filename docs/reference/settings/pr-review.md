@@ -20,5 +20,5 @@ pr-review: true
   with no sign-in to your code host.
 - **`pr-review: {}`,** from an older file, fails `lunamill config check`.
 
-**It worked when** `lunamill config get pr-review` prints `on`.
+`lunamill config get pr-review` prints `on` or `off`.
 [Automated PR review](../../reviews/automated-review.md) has what it needs.

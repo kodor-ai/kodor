@@ -44,9 +44,6 @@ tickets:
 [`tickets.columns`](tickets.md#ticketscolumns) says what to write for a
 state your board has no column for.
 
-**It worked when** `lunamill config check` prints
-`✓ The settings are valid.`
-
 ## The settings most repositories change
 
 | What you want to set                     | The setting                                                   |

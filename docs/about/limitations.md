@@ -6,8 +6,8 @@ comes from one tool is on that tool's page under
 
 ## Everywhere
 
-- **It needs Node 22.18 or later on each machine,** even for a repository
-  written in another language.
+- **It needs [Node 22.18 or later](https://nodejs.org/en/download) on each
+  machine,** even for a repository written in another language.
 - **Repositories under your personal account get no app.** Builds there act
   with an access token of yours
   ([Who handles a token](../security/credentials.md#who-handles-a-token)).

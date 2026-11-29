@@ -12,8 +12,8 @@ says why.
 ## You need
 
 A repository cloned from a supported code host, with its command-line
-tool signed in; a supported coding agent, signed in; and Node 22.18 or
-later. [What you need](repository.md#what-you-need) says how to check
+tool signed in; a supported coding agent, signed in; and
+[Node 22.18 or later](https://nodejs.org/en/download). [What you need](repository.md#what-you-need) says how to check
 each.
 
 ## 1. Install
@@ -22,8 +22,7 @@ each.
 npm install -g @lunamill-ai/lunamill
 ```
 
-**It worked when** `lunamill`, run in your repository, prints the list of
-its commands. [Install](install.md) has the rest.
+[Install](install.md) says how to tell it worked.
 
 ## 2. Set it up
 
@@ -81,8 +80,8 @@ After it merges:
   3. Refine a ticket with /lunamill-refine N, then build it with /lunamill-build N.
 ```
 
-**It worked when** typing `/lunamill` in the new session lists
-`lunamill-refine` and `lunamill-build`.
+**It worked when** `lunamill doctor`, run there, shows
+`✓ Lunamill's files match the settings`.
 
 ## 4. Open a ticket
 
@@ -97,7 +96,7 @@ The hours are only on the contact page, and people ask for them.
 Done when: every page's footer shows the same hours the contact page does.
 ```
 
-**It worked when** the ticket has a number. This page uses 12.
+This page uses 12 for its number.
 
 ## 5. Refine it
 
@@ -114,8 +113,7 @@ Where should the hours come from?
   2. A new footer-only setting
 ```
 
-**It worked when** the ticket ends with acceptance criteria and the
-session says it's ready to build.
+Once you've answered, it writes the spec into the ticket.
 
 ## 6. Build it
 
@@ -123,12 +121,12 @@ session says it's ready to build.
 /lunamill-build 12
 ```
 
-Building a ticket is how you approve it. The session writes a test, then
+Building a ticket is how you approve its spec. The session writes a test, then
 the change, and opens a pull request that closes the ticket. Expect
 minutes, not seconds.
 
-**It worked when** its last message names the pull request, here 15, and
-says what it built and how it checked it.
+Its last message names the pull request, here 15, and says how it
+checked the change.
 
 ## 7. Read it and merge
 
@@ -140,8 +138,7 @@ To ask for changes, comment on it, then have a session answer:
 /lunamill-address-review 15
 ```
 
-**It worked when** the pull request is merged and ticket 12 is closed.
-If something goes wrong, see [Troubleshooting](../maintain/troubleshooting.md).
+Merge it, and ticket 12 closes. If something goes wrong, see [Troubleshooting](../maintain/troubleshooting.md).
 
 ## What to add next
 

@@ -2,12 +2,12 @@
 
 Lunamill turns a ticket you write into a tested pull request, built by a
 [session](../reference/glossary.md#the-words) of your coding agent. You
-write the ticket, approve it, and merge the result.
+write the ticket, approve its spec, and merge the result.
 
 ```mermaid
 flowchart TB
     write(["You write a ticket"]) -->|"/lunamill-refine 12"| refine["Refine on your machine"]
-    refine --> approve(["You approve it"])
+    refine --> approve(["You approve the spec"])
     approve -->|"/lunamill-build 12"| local["Build on your machine"]
     approve -->|"Ticket to Ready column"| remote["Build in the cloud"]
     local --> review["Review on your code host"]
@@ -17,9 +17,12 @@ flowchart TB
     class write,approve,merge yours
 ```
 
-Approving a ticket and merging its pull request are your two decisions,
-and a session does everything else. On your machine, Lunamill needs only
-the `lunamill` command: no board, no secrets, and nothing to host. Builds
+Approving a ticket's spec and merging its pull request are your two
+decisions. A build needs no help from you: on your machine once you run
+`/lunamill-build 12` in your session, or in the cloud once you move the
+ticket to Ready, where it's picked up automatically.
+
+On your machine, Lunamill needs only the `lunamill` command: no board, no secrets, and nothing to host. Builds
 in the cloud, the [automated review](../reviews/automated-review.md), and
 [the board](../workflow/board.md) are optional, and can come later.
 
@@ -48,6 +51,4 @@ guessed after that. [Integrations](../integrations/README.md) names the
 tool of each kind supported today.
 
 You need a repository on a supported code host, a supported coding agent,
-and Node 22.18 or later. The repository can be in any language.
-
-Next: [Install](install.md).
+and [Node 22.18 or later](https://nodejs.org/en/download). The repository can be in any language.

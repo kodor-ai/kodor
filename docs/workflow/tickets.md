@@ -36,15 +36,20 @@ back from anywhere else.
 
 ## Tickets that wait on another
 
-When one ticket must be built before another, record it:
+When one ticket must be built before another, mark it as blocked in your
+ticket system, as you would for any ticket. Lunamill reads and writes your
+ticket system's own "blocked by" links, so a build refuses ticket 13 while
+its blocker, 12, is still open.
+
+From a terminal, the same link is:
 
 ```bash
 lunamill ticket block 13 --by 12
 ```
 
-**It worked when** `lunamill ticket blockers 13` lists ticket 12. No build
-starts on 13 while 12 is open, and `lunamill ticket unblock 13 --by 12`
-takes it off. Sessions record the blockers they find for you.
+`lunamill ticket unblock 13 --by 12` takes it off. Refinement records the
+blockers it finds among your open tickets, but nothing else looks for one
+that is missing.
 
 Two tickets touching the same file is a merge conflict, not a blocker,
 and a session [resolves it](review.md#lunamill-resolve-conflicts).

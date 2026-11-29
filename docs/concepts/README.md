@@ -65,7 +65,8 @@ spec tool that keeps a copy of each is optional.
 ### Plugins
 
 A [plugin](plugins.md) is one of your own skills or agents that Lunamill
-calls at a set moment, such as a reviewer for your database migrations.
+calls at a step of the workflow, such as a reviewer for your database
+migrations.
 You name it under [`plugins`](../reference/settings/plugins.md#plugins),
 and an update never touches it.
 

@@ -19,19 +19,19 @@ by moving a ticket to Ready, add
 
 ## What it needs
 
-Two secrets: your coding agent's credential, which pays for the session,
-and an access token for the code host, which the build acts as. In an
-organization, an owner stored them once
+Your coding agent's credential, which pays for the session, and an access
+token for the code host, which the build acts as. `lunamill init` asks
+for both when you check "Builds in the cloud", and stores them as
+secrets, so there is nothing to store yourself.
+
+In an organization, an owner's `lunamill init --org` stored them once
 ([Tokens and secrets](../security/credentials.md#who-handles-a-token)).
+[Secrets](../security/credentials.md#secrets) has the steps by hand, for
+when `init` can't store them.
 
 ## Turn it on
 
-Run `lunamill init` and check "Builds in the cloud", and it stores the two
-secrets.
-
-**It worked when** `lunamill doctor` shows ✓ on each line that ends "for
-builds in the cloud", and `lunamill build 12` prints the address of the
-run it started.
+Run `lunamill init` and check "Builds in the cloud".
 
 ## How it works
 
@@ -61,7 +61,7 @@ The review, and the answers to it, are runs of their own
   at a time
   ([Build it in the cloud](../workflow/across-repositories.md#build-it-in-the-cloud)).
 
-**Who it acts as.** On your own account, the build acts as whoever owns
+**Who it acts as.** On your personal account, the build acts as whoever owns
 the access token, and its commits name your coding agent as author. In
 an organization, it acts as the organization's app.
 
@@ -142,7 +142,7 @@ Publish also refuses commits that add a symbolic link or a submodule,
 merge anything but your default branch, are in another person's name,
 or close another ticket.
 
-## On your tools
+## Integrations
 
 - [GitHub Actions](../integrations/github-actions.md)
 - [Claude Code](../integrations/claude-code.md)

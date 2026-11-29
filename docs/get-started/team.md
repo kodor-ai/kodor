@@ -52,5 +52,3 @@ npm install -g @lunamill-ai/lunamill
 Then sign in there, as [What you need](repository.md#what-you-need) says.
 Board and ticket commands don't work in such a session
 ([Claude Code's limits](../integrations/claude-code.md#limits-that-come-from-claude-code)).
-
-**It worked when** `lunamill`, run there, prints the list of its commands.

@@ -31,7 +31,7 @@ or `FORCE_COLOR=1` to keep it through a pipe.
 `doctor` marks each check ✓ works, ✗ needs fixing, ? worth a look, or - off
 on purpose, and exits 1 on a ✗. It gives the day
 [the coding agent's token](../integrations/claude-code.md#when-the-claude-tokens-year-is-up)
-and, on your own account,
+and, on your personal account,
 [the code host's access token](../integrations/github.md#when-the-github-access-token-expires)
 stop working. Until the setup's pull request merges, or on a plan with no
 branch rules for a private repository, its line on requiring

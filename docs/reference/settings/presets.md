@@ -41,7 +41,7 @@ presets:
 
 - **A preset can't set** `repository`, `auto-merge.allow`, or
   `auto-merge.commands`, and can't list other presets
-  ([why](../../concepts/writing-a-preset.md#what-a-preset-cant-set)).
+  ([why](../../concepts/presets.md#writing-a-preset)).
 
 [Presets](../../concepts/presets.md#how-presets-combine) says how they
 combine, and how to write one.

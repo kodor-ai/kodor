@@ -10,19 +10,17 @@ never on the same one.
 flowchart TB
     start["A build, review, answer, conflict, or dependency run starts"]
     start --> prepare["Prepare, in the cloud: no AI, has the sign-in"]
-    prepare -->|"Nothing to do"| done["The run ends"]
     prepare -->|"Files handed over"| session["Session, in the cloud: the AI in its sandbox, no sign-in"]
     session -->|"Files left behind"| publish["Publish, in the cloud: no AI, has the sign-in"]
-    publish -->|"Checks fail"| refused["Nothing pushed, and a comment says why"]
-    publish -->|"Checks pass"| pr["The pull request"]
-    pr -->|"CI or review finishes"| start
+    publish -->|"Checks fail"| refused["Nothing pushed, a comment says why"]
+    publish -->|"Checks pass"| pr["Pushed to the pull request"]
 ```
 
-| Job                                         | What it does                                                                                                                                        |
-| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Prepare](../reference/glossary.md#prepare) | Decides whether there is anything to do, claims the ticket of a build, and hands over the code, the ticket, and what the session may read, as files |
-| [Session](../reference/glossary.md#session) | Runs the skill on those files, in the coding agent's sandbox. Its commands reach the npm registry, the hosts you list, and nothing else             |
-| [Publish](../reference/glossary.md#publish) | Checks the commits and requests the session left, then pushes, opens the pull request, replies, and comments. It runs nothing the session wrote     |
+| Job                                         | What it does                                                                                                                                                                                               |
+| ------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Prepare](../reference/glossary.md#prepare) | Decides whether there is anything to do, ending the run when there is not, claims the ticket of a build, and hands over the code, the ticket, and what the session may read, as files                      |
+| [Session](../reference/glossary.md#session) | Runs the skill on those files, in the coding agent's sandbox. Its commands reach the npm registry, the hosts you list, and nothing else                                                                    |
+| [Publish](../reference/glossary.md#publish) | Checks the commits and requests the session left, then pushes, opens the pull request, replies, and comments. It runs nothing the session wrote, and when a check fails it pushes nothing and comments why |
 
 | Run        | What starts it                                                                                                                                     | What its session does                                                         |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |

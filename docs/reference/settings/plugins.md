@@ -32,8 +32,7 @@ A skill lives at `.claude/skills/NAME/SKILL.md` and an agent at
 `.claude/agents/NAME.md`
 ([Claude Code](../../integrations/claude-code.md#skills-in-claude-code)).
 
-- **It worked when** `lunamill plugins` lists yours beside Lunamill's,
-  after `lunamill sync`.
+- **`lunamill plugins`** lists every plugin in use, Lunamill's included.
 - **To leave out one a [preset](presets.md#presets) adds** to a list,
   name it with `off: true`:
 

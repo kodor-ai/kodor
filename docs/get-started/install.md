@@ -1,7 +1,7 @@
 # Install
 
 Install the `lunamill` command once on each machine you use it on, and it
-works in every repository there. You need Node 22.18 or later.
+works in every repository there. You need [Node 22.18 or later](https://nodejs.org/en/download).
 
 ```bash
 npm install -g @lunamill-ai/lunamill
@@ -21,25 +21,24 @@ npm install -g @lunamill-ai/lunamill@latest
 
 ## Which version runs
 
-Each repository names its version of Lunamill in the `version:` line of
-`.claude/lunamill.lock`, and the command you installed runs that one
-there. The first time, it downloads it, and says so:
+Each repository pins the version of Lunamill it uses, so everyone on it,
+and every build in the cloud, runs the same one. The `lunamill` command
+you installed reads that pin and runs the pinned version for you:
 
-```text
-Downloading Lunamill 0.3.0, which this repository names. This happens once.
-```
+- **In a repository that's set up,** it runs the version in
+  `.claude/lunamill.lock`, downloading it the first time:
 
-| When you run `lunamill`                        | What runs                                                                    |
-| ---------------------------------------------- | ---------------------------------------------------------------------------- |
-| In a repository whose lock names a version     | That version                                                                 |
-| In a repository not set up yet, or outside one | The version installed on your machine                                        |
-| As `lunamill update`, anywhere                 | The version installed, which has the newest release rewrite Lunamill's files |
-| With `LUNAMILL_VERSION=0.3.0` before it        | That release, for that one command                                           |
+  ```text
+  Downloading Lunamill 0.3.0, which this repository names. This happens once.
+  ```
 
-Downloaded versions are kept in `~/.cache/lunamill/`, or under
-`$XDG_CACHE_HOME` when that is set, and the folder is safe to delete. A
-run in the cloud installs the version the repository names
-([What a job installs](../integrations/github-actions.md#what-a-job-installs)).
+- **Anywhere else,** it runs the version you installed.
+- **`lunamill update`** runs the version you installed, and moves the
+  repository's pin to the newest release.
+
+So you install Lunamill once, and each repository moves to a new version
+only when you merge its update. Downloaded versions are kept in
+`~/.cache/lunamill/`, which is safe to delete.
 
 ## When something goes wrong
 
@@ -56,5 +55,3 @@ session tries, and print:
 ```text
 lunamill is not installed on this machine. Install it once: npm install -g @lunamill-ai/lunamill
 ```
-
-Next: [Quick start](quick-start.md).

@@ -27,7 +27,7 @@ moves it through every other column.
 
 ## What it needs
 
-A board, and a token that can write to it, which init asks for on your own
+A board, and a token that can write to it, which init asks for on your personal
 account ([GitHub Projects](../integrations/github-projects.md)).
 
 ## Turn it on
@@ -150,7 +150,7 @@ your settings name that the board lacks.
 [Commands](../reference/cli.md#setting-up) says what to do about each
 mark.
 
-## On your tools
+## Integrations
 
 - [GitHub Projects](../integrations/github-projects.md)
 - [GitHub](../integrations/github.md)

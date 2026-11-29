@@ -20,7 +20,7 @@ Project's number, the last part of its address, is
 
 Run `lunamill init` and check "A board"
 ([Turn it on](../workflow/board.md#turn-it-on)). It makes the Project or
-uses yours, and asks for a GitHub access token on your own account.
+uses yours, and asks for a GitHub access token on your personal account.
 
 ## What setup adds
 
@@ -30,8 +30,8 @@ ordinary Project.
 
 ## Tokens and secrets
 
-The sync writes with `LUNAMILL_BOARD_TOKEN`
-([Secrets](../security/credentials.md#secrets)), which
+The sync writes with `LUNAMILL_BOARD_TOKEN`, which `lunamill init` stores
+([Secrets](../security/credentials.md#secrets)). It
 [expires](github.md#when-the-github-access-token-expires) on a day you
 chose.
 
