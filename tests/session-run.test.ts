@@ -185,13 +185,39 @@ describe("a session in the cloud", () => {
           type: "result",
           total_cost_usd: 1.5,
           session_id: "abc",
+          num_turns: 12,
+          duration_ms: 60000,
+          modelUsage: {
+            "claude-opus-5-5": {
+              inputTokens: 10,
+              outputTokens: 20,
+              cacheReadInputTokens: 30,
+              cacheCreationInputTokens: 40,
+              costUSD: 1.5,
+            },
+          },
         }),
       ),
     );
     await runSession(w.d);
     expect(
       JSON.parse(readFileSync(join(dir, "clean/cost.json"), "utf8")),
-    ).toEqual({ dollars: 1.5, session: "abc" });
+    ).toEqual({
+      dollars: 1.5,
+      session: "abc",
+      turns: 12,
+      ms: 60000,
+      models: [
+        {
+          model: "claude-opus-5-5",
+          input: 10,
+          output: 20,
+          cacheRead: 30,
+          cacheWrite: 40,
+          usd: 1.5,
+        },
+      ],
+    });
   });
 
   it("starts with the default branch's dependencies", async () => {

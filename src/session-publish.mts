@@ -8,6 +8,7 @@
 //   LUNAMILL_PUBLISH/in/run.json       from Prepare, as the session got it
 //   LUNAMILL_PUBLISH/out/build.bundle  the session's commits
 //   LUNAMILL_PUBLISH/out/request.json  the commands it asked for
+import { recordRun } from "./telemetry/publish.mts";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
@@ -502,6 +503,18 @@ export async function publish(d: PublishDeps): Promise<number> {
   }
   if (run.kind === "build" && pull !== null) await buildNext(d, pull);
   await postCost(d, pull);
+  await recordRun(d.dir, run, {
+    pull,
+    opened: pull !== null && run.pull === null,
+    outcome:
+      d.session !== "success" || failed
+        ? "failed"
+        : asked.some(isStop)
+          ? "stopped"
+          : pull !== null && tip !== null
+            ? "pr"
+            : "nothing",
+  });
   if (d.session !== "success" && tip === null && !refused) {
     d.out("The session did not finish.");
     await tell(d, [

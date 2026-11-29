@@ -1,0 +1,67 @@
+// Where telemetry goes and whether it may: hidden until telemetry is
+// released, and only for a machine or a run that holds an ingest key. No key,
+// no send: without one nothing is written or sent, so a fresh install does
+// nothing at all.
+import { homedir } from "node:os";
+import { join } from "node:path";
+import { readCredential } from "../lib/credentials.mts";
+
+type Env = Record<string, string | undefined>;
+
+export const DEFAULT_API = "https://api.lunamill.ai";
+
+/** The key's name, in the environment of a cloud run and in the
+ * credentials file on a machine. */
+export const KEY_NAME = "LUNAMILL_TELEMETRY_TOKEN";
+
+/** The credentials file's entry for keys, filed by the API's host. */
+export const KEY_TOOL = "telemetry";
+
+/** The API's address, without a trailing slash. */
+export function apiUrl(env: Env): string {
+  return (env.LUNAMILL_TELEMETRY_URL?.trim() || DEFAULT_API).replace(
+    /\/+$/,
+    "",
+  );
+}
+
+/** The API's host, as the credentials file files its key. */
+export const apiHost = (env: Env) => new URL(apiUrl(env)).host;
+
+const OFF = new Set(["0", "off", "false", "no"]);
+
+/** Why telemetry is off in this environment, or null when it is not. */
+export function turnedOff(env: Env): string | null {
+  const dnt = env.DO_NOT_TRACK?.trim().toLowerCase();
+  if (dnt && !OFF.has(dnt)) return "DO_NOT_TRACK is set";
+  const own = env.LUNAMILL_TELEMETRY?.trim().toLowerCase();
+  if (own && OFF.has(own)) return `LUNAMILL_TELEMETRY is ${own}`;
+  return null;
+}
+
+export type Key = { key: string; source: "env" | "file" };
+
+/** The ingest key, or null when there is none or it cannot be read. */
+export function telemetryKey(env: Env): Key | null {
+  try {
+    const found = readCredential({
+      tool: KEY_TOOL,
+      site: apiHost(env),
+      names: [KEY_NAME],
+      env,
+    });
+    return found.state === "found"
+      ? { key: found.values[KEY_NAME]!, source: found.source }
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/** Where unsent events wait: Lunamill's state folder on a machine. */
+export function spoolDir(env: Env): string {
+  if (env.LUNAMILL_TELEMETRY_SPOOL?.trim())
+    return env.LUNAMILL_TELEMETRY_SPOOL.trim();
+  const base = env.XDG_STATE_HOME?.trim() || join(homedir(), ".local", "state");
+  return join(base, "lunamill", "telemetry");
+}

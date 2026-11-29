@@ -52,6 +52,8 @@ import { labelOf, PR_LABELS, type Labels } from "./labels.mts";
 
 import type { Tickets } from "./tickets/types.mts";
 import { takeCost, type CostDeps } from "./ticket.mts";
+import { clockTicket, record, recordUsage } from "./telemetry/record.mts";
+import type { Emitted } from "./telemetry/emit.mts";
 import * as say from "./lib/output.mts";
 
 export type Deps = {
@@ -298,6 +300,21 @@ export function newestRuns(runs: Run[]): Run[] {
  * then until every workflow run for that commit has completed, and says how
  * they ended. It goes by runs, not check runs alone, since a job that waits
  * on another has no check run until that one finishes. */
+/** Records an event about pull request `pr`, for telemetry. Quiet with no
+ * key. */
+async function prEvent(d: Deps, pr: number, event: Emitted): Promise<void> {
+  const env = d.env ?? process.env;
+  await record(
+    {
+      ...event,
+      repo: d.repository,
+      ticket: clockTicket(env),
+      pr,
+    },
+    env,
+  );
+}
+
 async function waitChecks(
   p: CodeHost,
   d: Deps,
@@ -535,6 +552,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
         }
         await p.ready(pr);
         d.out("ready");
+        await prEvent(d, pr, { type: "pr.state", data: { state: "ready" } });
         return 0;
       }
       case "for-branch": {
@@ -559,6 +577,15 @@ export async function main(argv: string[], d: Deps): Promise<number> {
         await p.comment(pr, commentBody({ kind: "cost", cost: taken.note }));
         taken.restart();
         d.out("posted");
+        await recordUsage({
+          repo: d.repository,
+          ticket: clockTicket(d.cost.env),
+          pr,
+          stage: "build",
+          env: d.cost.env,
+          session: taken.session,
+          since: taken.since,
+        });
         return 0;
       }
       case "wait-checks": {
@@ -566,6 +593,11 @@ export async function main(argv: string[], d: Deps): Promise<number> {
         if (!pr) throw new Error(USAGE);
         const result = await waitChecks(p, d, pr);
         d.out(result.line);
+        if (result.line === "success" || result.code === 3)
+          await prEvent(d, pr, {
+            type: "ci.result",
+            data: { passed: result.code === 0 },
+          });
         return result.code;
       }
       case "review-pending": {
@@ -659,6 +691,10 @@ export async function main(argv: string[], d: Deps): Promise<number> {
           draft: !rest.includes("--ready"),
         });
         d.out(String(number));
+        await prEvent(d, number, {
+          type: "pr.state",
+          data: { state: "opened" },
+        });
         return 0;
       }
       case "push": {
