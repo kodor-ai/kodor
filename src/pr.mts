@@ -296,10 +296,6 @@ export function newestRuns(runs: Run[]): Run[] {
   return [...newest.values()];
 }
 
-/** Waits until GitHub shows the pushed commit as the pull request's head,
- * then until every workflow run for that commit has completed, and says how
- * they ended. It goes by runs, not check runs alone, since a job that waits
- * on another has no check run until that one finishes. */
 /** Records an event about pull request `pr`, for telemetry. Quiet with no
  * key. */
 async function prEvent(d: Deps, pr: number, event: Emitted): Promise<void> {
@@ -315,6 +311,10 @@ async function prEvent(d: Deps, pr: number, event: Emitted): Promise<void> {
   );
 }
 
+/** Waits until GitHub shows the pushed commit as the pull request's head,
+ * then until every workflow run for that commit has completed, and says how
+ * they ended. It goes by runs, not check runs alone, since a job that waits
+ * on another has no check run until that one finishes. */
 async function waitChecks(
   p: CodeHost,
   d: Deps,

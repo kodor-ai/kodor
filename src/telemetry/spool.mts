@@ -6,6 +6,7 @@ import {
   mkdirSync,
   readdirSync,
   readFileSync,
+  renameSync,
   rmSync,
   statSync,
   writeFileSync,
@@ -48,11 +49,11 @@ export class Spool {
 
   add(event: TelemetryEvent, now: number): void {
     mkdirSync(this.events, { recursive: true, mode: 0o700 });
-    writeFileSync(
-      join(this.events, `${now}-${event.id}.json`),
-      JSON.stringify(event),
-      { mode: 0o600 },
-    );
+    // Written under another name and renamed into place, so list() in
+    // another command never reads a file half written and drops it.
+    const file = join(this.events, `${now}-${event.id}.json`);
+    writeFileSync(`${file}.tmp`, JSON.stringify(event), { mode: 0o600 });
+    renameSync(`${file}.tmp`, file);
   }
 
   /** The events waiting, oldest first. A file that cannot be read is

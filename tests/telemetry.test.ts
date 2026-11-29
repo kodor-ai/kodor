@@ -1,8 +1,15 @@
+import * as fs from "node:fs";
 import { mkdtempSync, readdirSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+
+// Passes through, so a test can see the names the spool writes to.
+vi.mock("node:fs", async (original) => {
+  const real = await original<typeof import("node:fs")>();
+  return { ...real, writeFileSync: vi.fn(real.writeFileSync) };
+});
 import {
   listPrice,
   SCHEMA_VERSION,
@@ -190,6 +197,19 @@ describe("emit", () => {
     );
     expect(sent).toMatchObject({ state: "failed" });
     expect(new Spool(join(dir, "spool")).list()).toHaveLength(1);
+  });
+});
+
+describe("the spool", () => {
+  it("never shows a half-written event under its final name", () => {
+    const write = vi.mocked(fs.writeFileSync);
+    write.mockClear();
+    const spool = new Spool(join(dir, "spool"));
+    spool.add(event(), 1);
+    const written = write.mock.calls.map(([file]) => String(file));
+    expect(written).toHaveLength(1);
+    expect(written[0]).not.toMatch(/\.json$/);
+    expect(spool.list().map((q) => q.event.id)).toEqual([event().id]);
   });
 });
 
