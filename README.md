@@ -2,10 +2,10 @@
 
 For a developer who already asks a coding agent to write code, and wants
 it done the same careful way every time. Lunamill is a software factory for
-your coding agent. You write a ticket. Your agent turns it into a spec,
-asking you only the decisions that are yours, builds it with tests, has
-it reviewed, answers the review, and hands you a pull request to read.
-You decide what merges.
+your coding agent: you write a ticket, and your agent turns it into a spec,
+asking you only the decisions that are yours, then builds it with tests,
+has it reviewed, answers the review, and hands you a pull request. You
+decide what merges.
 
 > **Early, and not yet for general use.** This is below 1.0: it changes
 > weekly, and any minor version may break what the one before it did,
