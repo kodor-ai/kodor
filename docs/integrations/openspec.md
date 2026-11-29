@@ -1,62 +1,59 @@
 # OpenSpec
 
 The spec tool: it keeps each ticket's Spec in your repository, as well as
-in the ticket. It is optional ([Specs](../customize/specs.md)).
+in the ticket. It is optional ([Specs](../concepts/specs.md)).
 
 ## What Lunamill uses it for
 
-Each build writes the ticket's Spec into `openspec/specs/`, using
+Each build writes the ticket's Spec into `openspec/specs/`, with
 [OpenSpec](https://github.com/Fission-AI/OpenSpec), so that folder always
-describes what your project does, readable without opening a ticket.
+says what your project does, readable without opening a ticket.
 
 ## You need
 
-Node, which Lunamill needs anyway. Your repository can be in any
-language.
+Node, which Lunamill needs anyway. Your repository can be in any language.
 
 ## Set it up
 
-`lunamill init` asks "Which spec tool do you use?". Choose OpenSpec. To
-turn it on later, write
-[`specs: openspec`](../reference/settings/specs.md#specs) in your
-settings and run `lunamill init` again.
-
-**It worked when** init prints `Installed @fission-ai/openspec.` and your
-`package.json` lists the package.
+Choose OpenSpec when `lunamill init` asks "Which spec tool do you use?".
+To turn it on later, write
+[`specs: openspec`](../reference/settings/specs.md#specs) in your settings
+and run `lunamill init` again, which installs it.
 
 ## What setup adds
 
-- OpenSpec as a development dependency, through
-  `npm install --save-dev @fission-ai/openspec`, when `package.json`
-  doesn't list it.
+- OpenSpec as a development dependency, when `package.json` doesn't list
+  it.
 - In a repository with no `package.json`, a small private one first, and
   `node_modules/` in your `.gitignore`.
 - The folder `openspec/`, which the builds fill.
 
-## Tokens and secrets
-
-Nothing: OpenSpec needs no token.
-
 ## What Lunamill can and cannot do there
 
 A build runs `lunamill specs new`, `check`, and `finish` itself.
-`lunamill specs list` prints the specs your repository keeps, which is what
-to read before changing what one describes
+`lunamill specs list` prints the specs your repository keeps
 ([Your repository's commands](../reference/cli.md#your-repositorys-commands)).
-
-OpenSpec collects usage statistics unless `DO_NOT_TRACK=1` is set, so Lunamill sets it whenever it runs
-[`specs.check`](../reference/settings/specs.md#specscheck).
 
 ## Limits that come from OpenSpec
 
-None Lunamill adds to.
+OpenSpec collects usage statistics unless `DO_NOT_TRACK=1` is set, so
+Lunamill sets it whenever it runs
+[`specs.check`](../reference/settings/specs.md#specscheck).
 
 ## When something goes wrong
 
-A build that stops at its first spec step, saying to run `lunamill init`:
-OpenSpec is not installed. Run `lunamill init` again.
+A build that stops at its first spec step, saying to run `lunamill init`,
+means OpenSpec is not installed. Run `lunamill init` again.
 
 ## By hand
 
-Install it with `npm install --save-dev @fission-ai/openspec` and write
-`specs: openspec` in your settings.
+Install it, write `specs: openspec` in `.claude/lunamill.yaml`, and run
+`lunamill sync`:
+
+```bash
+npm install --save-dev @fission-ai/openspec
+lunamill sync
+```
+
+Commit `package.json`, `package-lock.json`, your settings, and what `sync`
+wrote, and merge them.

@@ -1,72 +1,44 @@
 # Quick start
 
-For someone with a repository and a coding agent who has never used Lunamill. At the end you have a pull request built from one of your
-tickets. You run a few commands, answer the questions `lunamill init`
-asks as it sets your repository up, which step 2 lists, write one
-ticket, and settle the decisions your coding agent asks you about it. It
-needs no board, no secrets, and nothing to host.
+Go from nothing to a merged pull request built from one of your tickets,
+in one sitting. It all runs on your machine, with no board, no secrets,
+and nothing to host.
 
 **If your repository belongs to an organization,** nothing on this page
 changes. Before you turn on a feature that runs in the cloud, ask an owner
-whether the organization is set up:
-[Where to start](where-to-start.md) says why.
-
-A word you do not know is in the [glossary](../reference/glossary.md).
+whether the organization is set up: [Where to start](where-to-start.md)
+says why.
 
 ## You need
 
-- A repository on a supported code host, cloned on your machine, with the
-  code host's command-line tool signed in. It can be new and empty:
-  `lunamill init` then offers to push a first commit.
-- A supported coding agent, signed in. `lunamill init` stops without one.
-- Node 22.18 or later.
-
-Today the code host is [GitHub](../integrations/github.md) and the
-coding agent is [Claude Code](../integrations/claude-code.md), and
-[What you need](repository.md#what-you-need) says how to check each.
-Your repository can be written in any language:
-[A repository that is not JavaScript](../customize/any-language.md#a-repository-that-is-not-javascript)
-says what that takes.
+A repository cloned from a supported code host, with its command-line
+tool signed in; a supported coding agent, signed in; and
+[Node 22.18 or later](https://nodejs.org/en/download). [What you need](repository.md#what-you-need) says how to check
+each.
 
 ## 1. Install
-
-Once on your machine, for every repository you use it in:
 
 ```bash
 npm install -g @lunamill-ai/lunamill
 ```
 
-Nothing is installed in your repository, unless you choose a spec tool
-that npm installs in step 2 ([`specs`](../reference/settings/specs.md#specs) says
-what). Once it is set up, it names the
-version of Lunamill it uses, and `lunamill` runs that version there
-([Updating](../maintain/updating.md#what-happens)).
-
-**It worked when** `lunamill`, run in your repository, prints the list of
-its commands.
+[Install](install.md) says how to tell it worked.
 
 ## 2. Set it up
 
-On your default branch, in your repository:
+In your repository, on its default branch:
 
 ```bash
 lunamill init
 ```
 
-It shows what it found, then asks two things first: how a build names
-its branch, and which spec tool you use. If you are unsure, press Enter
-for the first and choose None for the second.
+It asks how a build names its branch, and which spec tool you use: press
+Enter, then choose None. Of the optional parts, uncheck the three that
+start checked, since each needs a token or a secret.
 
-Next it asks which optional parts you want. Three start checked: "An
-automated review of every pull request", "A board", and "Builds in the
-cloud". For this first ticket, uncheck those three:
-each needs a token or a secret you set up later, and this page needs
-none. Keep them checked instead if you want the full setup now. If
-your repository belongs to an organization, and one of its owners has
-already run Lunamill's setup for the whole organization, init asks
-less, and for no token:
-[In an organization](repository.md#in-an-organization) shows what you
-see.
+When you check "A board" later, init reads your board and has your coding agent
+match its columns and your ticket fields to Lunamill's. You confirm, and
+nothing is guessed after that.
 
 Then it asks how a change is checked:
 
@@ -74,30 +46,14 @@ Then it asks how a change is checked:
 ? Which command checks a change here, such as npm test? (leave empty to add it later)
 ```
 
-Type the command that tests your project. A build runs it before it
-opens its pull request, and cannot finish without one. Init saves it in
-your settings file, `.claude/lunamill.yaml`, under
-[`commands.gate`](../reference/settings/commands.md#commandsgate). To have a build run
-more than one command, in order, add the others there afterward, with
-your own in place of these:
+Type the command that tests your project: a build can't finish without
+one. Init saves it under
+[`commands.gate`](../reference/settings/commands.md#commandsgate) in
+`.claude/lunamill.yaml`; [Your commands](commands.md) shows how to add
+more.
 
-```yaml
-commands:
-  # What a build runs to check its change, in order.
-  gate:
-    - npm test
-    - npm run lint
-```
-
-A repository with no tests yet gives a check it does have, such as a
-formatter or a compile, and adds its tests to the gate when there are
-some.
-
-Last, it lists everything it will do and asks "Go ahead?". Type `y`:
-Enter alone answers no, and nothing changes. It then writes your
-settings file and the instructions and checks your coding agent follows,
-runs the command you gave, commits what it wrote on a new branch,
-`set-up-lunamill`, pushes it, and opens a pull request:
+At "Go ahead?", type `y`, since Enter alone answers no. Init runs your
+command and opens a pull request from the branch `set-up-lunamill`:
 
 ```text
 ✓ npm test passes here.
@@ -105,23 +61,16 @@ runs the command you gave, commits what it wrote on a new branch,
 Merge it to finish. Nothing else is left to do.
 ```
 
-When the command fails, init says so and commits nothing. Fix what
-failed, or change the command in `.claude/lunamill.yaml`, and run
-`lunamill init` again. On a public repository init also adds a policy
-that lets Lunamill's workflow run, which needs admin rights on the
-repository ([A public repository](../integrations/github.md#a-public-repository)).
-[What it changes](../maintain/removing.md) lists every file.
+When your command fails, init commits nothing: fix it, and run init
+again. On a public repository, init needs admin rights
+([A public repository](../integrations/github.md#a-public-repository)).
 
-**It worked when** init prints `✓ Opened` with the pull request's
-number, and the checks it prints last all show ✓, or `-` for a part you
-left off. `lunamill doctor` runs them again at any time, and
-`lunamill gate` runs your command, ending with
-`✓ Every gate command passed.`
+**It worked when** init prints `✓ Opened`, and the checks it prints last,
+under `Checks`, show ✓, or `-` for a part you left off.
 
 ## 3. Merge the setup
 
-Merge the pull request `init` opened, as for any change. Under the
-pull request's line, `init` printed what comes next:
+Merge the pull request, then do the first two steps init printed:
 
 ```text
 After it merges:
@@ -131,19 +80,14 @@ After it merges:
   3. Refine a ticket with /lunamill-refine N, then build it with /lunamill-build N.
 ```
 
-Do the first two now. Your checkout is left on the branch
-`set-up-lunamill`, and the first step names your own default branch. The
-third is steps 5 and 6 of this page, once you have a ticket.
-
-**It worked when** typing `/lunamill` in the new session lists
-`lunamill-refine` and `lunamill-build`.
+**It worked when** `lunamill doctor`, run there, shows
+`✓ Lunamill's files match the settings`.
 
 ## 4. Open a ticket
 
-Open a ticket in your ticket system: on
-[GitHub Issues](../integrations/github-issues.md), an issue in your
-repository. Say three things: what you want, why, and how you will know it
-is done. A few sentences is enough.
+Open a ticket in your ticket system, such as an issue on
+[GitHub Issues](../integrations/github-issues.md). Say what you want, why,
+and how you'll know it's done:
 
 ```text
 Title: Show the opening hours in the footer
@@ -152,21 +96,16 @@ The hours are only on the contact page, and people ask for them.
 Done when: every page's footer shows the same hours the contact page does.
 ```
 
-**It worked when** the ticket has a number. This page uses 12.
+This page uses 12 for its number.
 
 ## 5. Refine it
-
-In the session, type:
 
 ```text
 /lunamill-refine 12
 ```
 
-That runs the `lunamill-refine` skill on ticket 12.
-[Skills and agents](../reference/skills.md#at-a-glance) lists the other commands.
-
-The session reads the ticket and the code it touches, then asks you the
-decisions that are yours, each as a choice with its recommendation first:
+The session reads the ticket and the code it touches, then asks you each
+decision that's yours, with its recommendation first:
 
 ```text
 Where should the hours come from?
@@ -174,64 +113,39 @@ Where should the hours come from?
   2. A new footer-only setting
 ```
 
-**It worked when** the ticket ends with acceptance criteria, a checklist
-of exactly what "done" means, and the session says it is ready to build.
+Once you've answered, it writes the spec into the ticket.
 
 ## 6. Build it
-
-In the same session, or a new one:
 
 ```text
 /lunamill-build 12
 ```
 
-Running `lunamill-build` on a ticket is how you approve it. The session
-makes a branch, writes a test and then the change, and opens a pull
-request that closes the ticket. Expect minutes, not seconds.
-[The workflow](../workflow/README.md#from-a-ticket-to-a-merge) has each step.
+Building a ticket is how you approve its spec. The session writes a test, then
+the change, and opens a pull request that closes the ticket. Expect
+minutes, not seconds.
 
-**It worked when** its last message names the pull request, says what it
-built, and says how it checked it. This page uses 15 for the pull
-request's number.
+Its last message names the pull request, here 15, and says how it
+checked the change.
 
 ## 7. Read it and merge
 
-Open the pull request. Its description says what changed, how it was
-verified, and what the session [noticed and did not fix](../workflow/follow-ups.md). Nothing merges
-without you.
-
-To ask for changes, comment on the pull request, then have a session
-answer your comments:
+The pull request's description says what changed, how it was verified,
+and what the session [noticed and didn't fix](../workflow/follow-ups.md).
+To ask for changes, comment on it, then have a session answer:
 
 ```text
 /lunamill-address-review 15
 ```
 
-**It worked when** the pull request is merged and ticket 12 is closed.
-That is the whole loop: **ticket, refine, build, read, merge.**
-
-If something goes wrong, [Troubleshooting](../maintain/troubleshooting.md)
-says what to do.
+Merge it, and ticket 12 closes. If something goes wrong, see [Troubleshooting](../maintain/troubleshooting.md).
 
 ## What to add next
 
-Everything above runs on your machine while you watch. Each of these is
-optional, stands alone, and can come later.
-
-- **An automated review, a board, builds in the cloud, builds that start
-  from the board, and pull requests that merge themselves.** Run
-  `lunamill init` again and check the parts you want. It asks for a token
-  or two, sets everything else up, and opens a pull request titled
-  "Change Lunamill's settings" with the files it changed,
-  and says how to bring your default branch up to date once it merges. In
-  an organization whose owner has run Lunamill's setup for it, init
-  asks for no token.
-  [Set up a repository](repository.md#run-lunamill-init) says what each
-  part gives you and what it asks.
-- **A command before every commit a session makes,** such as your linter:
-  a few lines under
-  [`commands.before-commit`](../reference/settings/commands.md#commandsbefore-commit).
-- **Your own reviewers,** so a change to your content or your design is
-  read by an expert agent: a few lines under
-  [`plugins`](../reference/settings/plugins.md#plugins), which [Plugins](../customize/plugins.md)
-  walks through.
+- **The automated review, the board, builds in the cloud, and pull
+  requests that merge themselves:** run `lunamill init` again and check
+  them ([Set up a repository](repository.md#run-lunamill-init)).
+- **A command before every commit,** such as your linter:
+  [Your commands](commands.md).
+- **Your own reviewers** for your content or design:
+  [Plugins](../concepts/plugins.md).

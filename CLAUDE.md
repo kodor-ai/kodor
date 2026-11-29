@@ -50,8 +50,11 @@ settings, and that `lunamill.yml` is enabled). There is no end-to-end suite.
 - `docs/developing.md`: how the package is laid out, how to run it from
   source, how to change a skill or add a ticket system, how a command's
   output reads, and how to release.
-- `README.md` and `docs/`: "Writing for Lunamill" in
-  `docs/developing.md`, read before changing a page.
+- `README.md` and `docs/`: the `docs-writing` skill,
+  `.claude/skills/docs-writing/SKILL.md`, loaded before changing a page.
+- **A change to what a command prints** updates every page under `docs/`
+  and `README.md` that shows the old output: search them for the old line,
+  and change each transcript in the same pull request.
 - Tests follow "Small changes" and "Branching, pushing, and review" in
   `.claude/lunamill/rules.md`. A test is seen failing first, by its red run
   or one mutation, and a test that reads a workflow reads its YAML, as
@@ -188,8 +191,8 @@ they are.
 - `.github/workflows/poller.yml`, the workflow an organization's
   `lunamill-poller.yml` calls. No file here calls it.
 - `.claude/agents/docs-reader.md`, this repository's own reviewer.
-- `.claude/skills/dx-first/` and `.claude/skills/ticket-order/`, its own
-  skills.
+- `.claude/skills/dx-first/`, `.claude/skills/docs-writing/`, and
+  `.claude/skills/ticket-order/`, its own skills.
 
 The code that decides what runs and who merges, which the trace also
 covers, is everything under `src/` that a workflow, a hook, or a skill's
@@ -225,6 +228,5 @@ that installs Lunamill.
   it did not read, and by the third it refused honest text. No library was
   tried, since one reads words too, and does not ask GitHub. It went back to
   the forms GitHub documents, in one expression, and Publish asks GitHub
-  itself what the pull request would close. What is left is in "What a
-  hijacked session could still do" in `docs/security/risks.md`: do not extend
-  the matcher for it.
+  itself what the pull request would close. What is left is under "In the
+  cloud" in `docs/security/risks.md`: do not extend the matcher for it.

@@ -297,15 +297,10 @@ const KINDS: Record<string, string> = {
 };
 
 /** Pages that may name a product: the tools' own, the README a newcomer
- * reads for which tools, the contributors' page, and the notes of what a
- * release did. */
+ * reads for which tools, and the contributors' page. */
 const NAMES_PRODUCTS = (page: string) =>
   page.startsWith("docs/integrations/") ||
-  [
-    "README.md",
-    "docs/developing.md",
-    "docs/maintain/upgrade-notes.md",
-  ].includes(page);
+  ["README.md", "docs/developing.md"].includes(page);
 
 /** Each line of `page` whose prose names a product, with the kind to say
  * instead. Code, bare addresses, and the words of a link to an integration
@@ -351,7 +346,7 @@ export function productNamesIn(page: string, text: string): string[] {
 const SECTIONS = [
   "get-started",
   "workflow",
-  "customize",
+  "concepts",
   "reviews",
   "cloud",
   "security",
@@ -365,7 +360,7 @@ const SECTIONS = [
  * an overview, and the board and specs pages. */
 const isFeaturePage = (page: string) =>
   (/^docs\/(reviews|cloud)\//.test(page) && !page.endsWith("README.md")) ||
-  ["docs/workflow/board.md", "docs/customize/specs.md"].includes(page);
+  ["docs/workflow/board.md", "docs/concepts/specs.md"].includes(page);
 
 /** A feature page's `##` headings, in order. */
 const FEATURE_SHAPE = [
@@ -375,7 +370,7 @@ const FEATURE_SHAPE = [
   "How it works",
   "Its settings",
   "When something goes wrong",
-  "On your tools",
+  "Integrations",
 ];
 
 /** An integration page's `##` headings, in order. "Limits that come from"
@@ -392,7 +387,8 @@ const INTEGRATION_SHAPE = [
   "By hand",
 ];
 
-/** What is wrong with the `##` headings of `page`, against `shape`. */
+/** What is wrong with the `##` headings of `page`, against `shape`: one
+ * the shape lacks, or one out of its order. */
 export function offShape(
   page: string,
   text: string,
@@ -404,13 +400,17 @@ export function offShape(
     .split(/\r?\n/)
     .filter((line, i) => !fenced[i] && line.startsWith("## "))
     .map((line) => line.slice(3));
-  const fits =
-    headings.length === shape.length &&
-    headings.every((h, i) =>
-      shape[i] === "Limits that come from"
-        ? h.startsWith("Limits that come from ")
-        : h === shape[i],
-    );
+  // Each heading is the shape's, in its order; one the page has nothing for
+  // is left out.
+  const matches = (h: string, s: string) =>
+    s === "Limits that come from"
+      ? h.startsWith("Limits that come from ")
+      : h === s;
+  let at = 0;
+  const fits = headings.every((h) => {
+    while (at < shape.length && !matches(h, shape[at]!)) at++;
+    return at++ < shape.length;
+  });
   return fits
     ? []
     : [
@@ -711,6 +711,26 @@ describe("anchorsOf", () => {
   });
 });
 
+describe("offShape", () => {
+  const shape = ["What you get", "How it works", "Integrations"];
+  const page = (...h: string[]) => h.map((x) => `## ${x}\n\ntext\n`).join("\n");
+
+  it("lets a page leave out a heading it has nothing for", () => {
+    expect(
+      offShape("p", page("What you get", "Integrations"), shape, "k"),
+    ).toEqual([]);
+  });
+
+  it("finds a heading out of order, or one the shape doesn't have", () => {
+    expect(
+      offShape("p", page("How it works", "What you get"), shape, "k"),
+    ).toHaveLength(1);
+    expect(
+      offShape("p", page("What you get", "Something else"), shape, "k"),
+    ).toHaveLength(1);
+  });
+});
+
 describe("brokenLinks", () => {
   const files: Record<string, string> = {
     "README.md": "# Readme\n",
@@ -783,8 +803,7 @@ describe("the docs", () => {
       "private-npm-packages",
     );
     for (const page of [
-      "docs/customize/presets.md",
-      "docs/customize/writing-a-preset.md",
+      "docs/concepts/presets.md",
       "docs/about/limitations.md",
     ]) {
       const lines = read(page).split("\n");
@@ -1004,9 +1023,7 @@ describe("the shortest file on the settings page", () => {
 describe("the docs, for settings version 2", () => {
   const configuration = settingsText();
   const entries = settingsEntries(configuration);
-  const plugins = read("docs/customize/plugins.md");
-  const updating = read("docs/maintain/upgrade-notes.md");
-  const MOVING = "Moving to settings version 2";
+  const plugins = read("docs/concepts/plugins.md");
 
   it.each(SETTINGS_KEYS.commands)(
     "give commands.%s an entry on its settings page",
@@ -1057,13 +1074,9 @@ describe("the docs, for settings version 2", () => {
       expect(parseSettings(load(file), () => true).version).toBe(1);
   });
 
-  it("say version 1 in every settings example, but the upgrade notes below Moving to lunamill", () => {
-    const notes = "docs/maintain/upgrade-notes.md";
+  it("say version 1 in every settings example", () => {
     const versions = pages().flatMap((page) => {
-      const text =
-        page === notes
-          ? read(page).split(/^## (?!Moving to lunamill)/m)[0]
-          : read(page);
+      const text = read(page);
       return [...text.matchAll(/^\s*```ya?ml\n([\s\S]*?)^\s*```/gm)].flatMap(
         (block) =>
           [...block[1].matchAll(/^\s*version:\s*(\S+)/gm)].map(
@@ -1077,7 +1090,7 @@ describe("the docs, for settings version 2", () => {
   });
 
   it.each(ROLES)(
-    "give the %s role a table in docs/customize/plugins.md of when it is called, what it is handed, what it returns, and what happens next",
+    "give the %s role a table in docs/concepts/plugins.md of when it is called, what it is handed, what it returns, and what happens next",
     (role) => {
       const steps = rows(sectionOf(plugins, `### \`${role}\``)).map(
         ([step]) => step,
@@ -1101,44 +1114,9 @@ describe("the docs, for settings version 2", () => {
     ["test-reviewer", "is the whole list"],
     ["resolver", "from your default branch's copy"],
     ["builder", "Reviewers still run after a builder"],
-  ])(
-    "say in docs/customize/plugins.md, under the %s role: %s",
-    (role, said) => {
-      expect(flat(sectionOf(plugins, `### \`${role}\``))).toContain(said);
-    },
-  );
-
-  it("have the section the refusal of a version 2 file names, in the page it names", () => {
-    let refusal = "";
-    try {
-      parseSettings({ version: 2, repository: "o/r" }, () => true);
-    } catch (e) {
-      refusal = (e as Error).message;
-    }
-    const [, page, anchor] = /\/docs\/(\S+\.md)#(\S+)$/.exec(refusal)!;
-
-    expect(page).toBe("maintain/upgrade-notes.md");
-    expect(read(`docs/${page}`).split("\n")).toContain("## Moving to Lunamill");
-    expect(anchor).toBe(headingSlug("Moving to Lunamill"));
+  ])("say in docs/concepts/plugins.md, under the %s role: %s", (role, said) => {
+    expect(flat(sectionOf(plugins, `### \`${role}\``))).toContain(said);
   });
-
-  it.each([
-    ["`version: 1`", "`version: 2`"],
-    ["`before-commit`", "`commands.before-commit`"],
-    ["`build-setup`", "`commands.build-setup`"],
-    ["`plugins`", "grouped by phase"],
-    ["`specs`", "`check`"],
-  ])(
-    "show in the upgrade notes, under moving to version 2, %s before and %s after",
-    (before, after) => {
-      const table = rows(sectionOf(updating, `## ${MOVING}`));
-
-      expect(table[0]).toEqual(["Version 1", "Version 2"]);
-      expect(
-        table.filter(([was, is]) => was.includes(before) && is.includes(after)),
-      ).toHaveLength(1);
-    },
-  );
 
   it.each([
     "lunamill gate",
@@ -1248,7 +1226,7 @@ describe("the docs on spec tools", () => {
 
   it("give every visible change a Spec, a design, and tasks, whatever the tool", () => {
     const workflow = flat(
-      "docs/customize/specs.md",
+      "docs/concepts/specs.md",
       "### A change your users will see",
     );
     for (const part of ["- **Spec:**", "- **Design:**", "- **Tasks:**"])
@@ -1302,19 +1280,6 @@ describe("the docs on an organization's branch names", () => {
     );
     expect(flatly(settingsPage("code-host"), "# `code-host`")).toContain(
       "in an organization `lunamill init --org` asks for it once and writes it in the preset.",
-    );
-  });
-
-  it("say what an organization set up earlier adds to its preset, and that a repository's own pattern wins", () => {
-    const updating = flatly(
-      "docs/maintain/upgrade-notes.md",
-      "## Naming build branches",
-    );
-    expect(updating).toContain(
-      "add the lines above to `factory-preset.yaml` in your `factory-config`",
-    );
-    expect(updating).toContain(
-      "A repository that has its own `branch-name` keeps it",
     );
   });
 });
@@ -1424,7 +1389,6 @@ describe("the README", () => {
     for (const link of [
       "](https://www.lunamill.ai)",
       "](https://www.lunamill.ai/get-started/quick-start)",
-      "](https://www.lunamill.ai/maintain/upgrade-notes#moving-to-lunamill)",
       "](docs/developing.md)",
     ])
       expect(next).toContain(link);
@@ -1434,30 +1398,6 @@ describe("the README", () => {
     const words = readme.split(/\s+/).filter(Boolean).length;
     expect(words).toBeGreaterThanOrEqual(200);
     expect(words).toBeLessThanOrEqual(300);
-  });
-});
-
-describe("the upgrade notes", () => {
-  it("list each release's steps newest first", () => {
-    const headings = read("docs/maintain/upgrade-notes.md")
-      .split("\n")
-      .filter((line) => line.startsWith("## "))
-      .map((line) => line.slice(3));
-
-    expect(headings).toEqual([
-      "Moving to Lunamill",
-      "Grouped checks",
-      "The poller reads your settings",
-      "Follow-ups in the pull request",
-      "Tickets across repositories",
-      "Cloud runs in three jobs",
-      "Moving to one install on your machine",
-      "Labeling your open tickets",
-      "A spec for every visible change",
-      "Naming build branches",
-      "Naming every column",
-      "Moving to settings version 2",
-    ]);
   });
 });
 
@@ -1546,10 +1486,7 @@ describe("the docs, naming tools and on their shapes", () => {
   it("put each integration page on its shape", () => {
     const found = pages()
       .filter(
-        (p) =>
-          p.startsWith("docs/integrations/") &&
-          !p.endsWith("README.md") &&
-          !p.endsWith("jira.md"),
+        (p) => p.startsWith("docs/integrations/") && !p.endsWith("README.md"),
       )
       .flatMap((p) =>
         offShape(p, read(p), INTEGRATION_SHAPE, "an integration page's"),
@@ -1559,62 +1496,29 @@ describe("the docs, naming tools and on their shapes", () => {
 });
 
 describe("the docs' sections", () => {
-  /** The links on `page` to the other pages of its own folder. */
-  const linkedSiblings = (page: string, text: string) =>
-    [...text.matchAll(/\]\(([^)\s#/]+\.md)(?:#[^)]*)?\)/g)]
-      .map((m) => posix.join(posix.dirname(page), m[1]!))
-      .filter((p) => p !== page);
-
-  /** The other pages of the folder `page` is in. */
-  const siblings = (page: string) =>
-    pages().filter(
-      (p) => posix.dirname(p) === posix.dirname(page) && p !== page,
-    );
-
   it("title each page as the sections list it", () => {
     const titles: Record<string, string> = {
       "docs/get-started/where-to-start.md": "Where to start",
+      "docs/get-started/commands.md": "Your commands",
+      "docs/get-started/monorepo.md": "A monorepo",
+      "docs/workflow/README.md": "The workflow",
       "docs/workflow/board.md": "Board",
-      "docs/customize/README.md": "How Lunamill fits your repository",
-      "docs/customize/rules.md": "The rules Lunamill follows",
-      "docs/customize/plugins.md": "Plugins",
-      "docs/customize/presets.md": "Presets",
-      "docs/customize/specs.md": "Specs",
-      "docs/reviews/README.md": "What decides whether a PR merges",
+      "docs/concepts/README.md": "How Lunamill fits your repository",
+      "docs/concepts/plugins.md": "Plugins",
+      "docs/concepts/presets.md": "Presets",
+      "docs/concepts/specs.md": "Specs",
       "docs/reviews/automated-review.md": "Automated PR review",
       "docs/reviews/credentials-policy.md": "Credentials approval policy",
       "docs/reviews/auto-merge.md": "PRs that merge themselves",
       "docs/reviews/website-review.md": "Automated website review",
+      "docs/reference/settings/README.md": "Settings",
+      "docs/integrations/README.md": "Integrations",
     };
     for (const [page, title] of Object.entries(titles))
       expect(read(page).split("\n")[0], page).toBe(`# ${title}`);
   });
 
-  it("give each new overview one line for each page of its section", () => {
-    for (const page of ["docs/customize/README.md", "docs/reviews/README.md"])
-      expect(
-        new Set(linkedSiblings(page, sectionOf(read(page), "## The pages"))),
-        page,
-      ).toEqual(new Set(siblings(page)));
-  });
-
-  it("list the pages of Builds in the cloud before the first heading of its first page", () => {
-    const page = "docs/cloud/cloud-builds.md";
-    const lead = read(page).split(/^## /m)[0]!;
-    expect(new Set(linkedSiblings(page, lead))).toEqual(
-      new Set(siblings(page)),
-    );
-  });
-
-  it("give the rules a glossary entry, and open Presets and the rules on their task", () => {
-    expect(read("docs/reference/glossary.md")).toContain("\n**Rules.** ");
-    for (const page of [
-      "docs/customize/presets.md",
-      "docs/customize/rules.md",
-    ]) {
-      const opening = read(page).split(/^## /m)[0]!;
-      expect(opening, page).toMatch(/\]\(README\.md#[^)]+\)/);
-      expect(read(page), page).not.toContain("## The idea");
-    }
+  it("give the rules a glossary entry", () => {
+    expect(read("docs/reference/glossary.md")).toMatch(/^### Rules$/m);
   });
 });

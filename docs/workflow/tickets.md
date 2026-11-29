@@ -1,72 +1,60 @@
 # Write a ticket
 
-For someone writing a ticket for Lunamill to build. At the end the
-ticket says what you want and why, carries Lunamill's label, and
-records which ticket it waits on, if any.
+A ticket says what you want, and why. Open it in your ticket system with
+the `lunamill` label, and Lunamill builds it after any ticket it waits on.
+
+```markdown
+Title: Let shoppers save a cart for later
+
+Shoppers who leave and come back lose their cart. A "Save for later"
+button on the cart page should keep it for 30 days, for a signed-in
+shopper.
+```
+
+It needs no format: [refining it](refine.md) turns it into what a build
+needs.
 
 ## Which tickets are Lunamill's
 
-Lunamill works only on tickets that carry its label, a label named
-`lunamill`, which Lunamill creates the first time it needs it.
-Everything else is left alone: Lunamill doesn't add it to the board,
-move its card, fill in its fields, comment on it, or build it, and
-`lunamill status` doesn't list it. A ticket without the label that is
-already on your board, because you or your board's own automation put
-it there, stays where it is. That way a board you share with
-people who work by hand stays theirs. You can give the label another
-name under [`tickets.labels`](../reference/settings/tickets.md#ticketslabels).
+Lunamill works only on tickets with its label, `lunamill`, so a board you
+share with people who work by hand stays theirs. A ticket gets the label
+in one of three ways:
 
-A ticket gets the label in one of three ways:
+- **Lunamill opens it,** such as from a [follow-up](follow-ups.md).
+- **You add it,** in your ticket system or with `lunamill ticket adopt 12`.
+- **You run `/lunamill-refine 12` or `/lunamill-build 12` on it,** and the
+  session says it added the label.
 
-- **Lunamill opens it.** Every ticket Lunamill opens carries the
-  label, such as one opened from a [follow-up](follow-ups.md).
-- **You add it,** in your ticket system as you would any label, or from
-  a terminal with `lunamill ticket adopt 12`.
-- **You name it in a session.** Running `/lunamill-refine 12` or
-  `/lunamill-build 12` on a ticket without the label adds it, even one you
-  took the label off, and the session says so:
+You can rename the label under
+[`tickets.labels`](../reference/settings/tickets.md#ticketslabels).
 
-  ```text
-  #12 had no lunamill label: added it, so Lunamill now tracks #12
-  ```
-
-**Removing the label hands a ticket back.** Lunamill leaves its card
-in the column it's in, with its fields as they were, and nothing builds
-it. To work a ticket by hand, remove the label first. While a ticket has
-the label, Lunamill keeps its card in the column the ticket's state
-calls for, which it works out from what sessions record on the ticket,
-each time the [board sync](board.md) runs. It keeps two moves of yours: to Ready, which
-approves a build, and back to Backlog. Drag a labeled card anywhere
-else and the next sync moves it back.
-
-If you set Lunamill up before the label existed, the update that
-brings it has you label every open ticket once:
-[Labeling your open tickets](../maintain/upgrade-notes.md#labeling-your-open-tickets).
+**Removing the label hands a ticket back.** Nothing builds it, and it
+stays in its column. While it has the label, the
+[board sync](../reference/glossary.md#board-sync) keeps it in its state's
+column: it keeps your moves to Ready and back to Backlog, and moves it
+back from anywhere else.
 
 ## Tickets that wait on another
 
-When building one ticket first would break another, or mean redoing work,
-the second is recorded as blocked by the first, using the ticket system's
-own relationship between tickets. A build never starts on a ticket with an open blocker, and
-starts at the poller's first pass after the blocker closes if the ticket is in Ready.
+When one ticket must be built before another, mark it as blocked in your
+ticket system, as you would for any ticket. Lunamill reads and writes your
+ticket system's own "blocked by" links, so a build refuses ticket 13 while
+its blocker, 12, is still open.
 
-A session that opens or refines a ticket records its blockers for you. To
-record one yourself, say that ticket 13 waits on ticket 12:
+From a terminal, the same link is:
 
 ```bash
 lunamill ticket block 13 --by 12
 ```
 
-**It worked when** `lunamill ticket blockers 13` lists ticket 12.
-`lunamill ticket unblock 13 --by 12` takes it off
-([Commands run for you](../reference/cli-internal.md#tickets)).
+`lunamill ticket unblock 13 --by 12` takes it off. Refinement records the
+blockers it finds among your open tickets, but nothing else looks for one
+that is missing.
 
-Two tickets touching the same file is not a blocker. That is a merge
-conflict, and the session that owns the pull request resolves it, or a run
-in the cloud.
+Two tickets touching the same file is a merge conflict, not a blocker,
+and a session [resolves it](review.md#lunamill-resolve-conflicts).
 
 ## Tickets across repositories
 
-A ticket can name several repositories. Each gets its own pull request, and
-the ticket closes when the last one merges:
-[A ticket across repositories](across-repositories.md).
+A ticket can name several repositories, and each gets its own pull
+request: [A ticket across repositories](across-repositories.md).

@@ -32,9 +32,10 @@ understood something only that way, it is a finding.
 file, and never commit. Use Bash only for `git diff`, `git status`, and
 `git log`.
 
-**Read only what a reader has:** `README.md` and the pages under `docs/`.
-Never open `src/`, `skills/`, `agents/`, `tests/`, `.claude/`, `.github/`,
-or `CLAUDE.md`. What a page neither says nor links to, its reader does not
+**Read only what a reader has:** `README.md` and the pages under `docs/`,
+and, for the second read, `.claude/skills/docs-writing/SKILL.md`. Never
+open `src/`, `skills/`, `agents/`, `tests/`, the rest of `.claude/`,
+`.github/`, or `CLAUDE.md`. What a page neither says nor links to, its reader does not
 know, and neither do you.
 
 ## Scope
@@ -86,8 +87,8 @@ time:
 - **List Lunamill's own words.** List every word or phrase Lunamill
   gives a meaning of its own, such as "the sync", "a session", "the gate",
   or "the cloud runner", and every name for one of its parts. For each,
-  find where this page says what it is, or links to a page that does,
-  before it is first used. One that has neither is a finding, however
+  find where this page says what it is, or links to its glossary entry or
+  a page that does, before it is first used. One that has neither is a finding, however
   ordinary it looks. So is one word used for two things.
 - **Read each header alone, before its cells.** Say what you expect the
   column to hold. A header that is a pronoun, a verb with no subject, or
@@ -110,9 +111,9 @@ other is.
 
 ## Second read: against the guide
 
-Then read "A page a reader follows" under "Writing for Lunamill" in
-`docs/developing.md`, as it is in the working tree, and check each page
-against every rule there. A finding that breaks one cites it. A setting
+Then read `.claude/skills/docs-writing/SKILL.md`, the rules for a page,
+as it is in the working tree, and check each page against every rule
+there. A finding that breaks one cites it. A setting
 with no link to its entry is a test's to find, so leave it out.
 
 ## Report

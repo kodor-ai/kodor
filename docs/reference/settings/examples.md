@@ -1,14 +1,14 @@
 # Example settings files
 
-The skills, agents, and scripts these files name are examples. Yours would
-have to exist in your repository for `lunamill config check` to pass.
+Three whole settings files to start from. The skills, agents, and
+scripts they name must exist in your repository for
+`lunamill config check` to pass.
 
 ## A web application with its own reviewers
 
-An online store with a board, a skill of its own for building new API
-endpoints, two reviewers of its own, and Lunamill's UI reviewer.
-Changes to components, styles, docs, and tests merge unread, except
-anything touching checkout or consent.
+An online store with a builder for new API endpoints, reviewers of its
+own, and Lunamill's UI reviewer. Components, styles, docs, and tests
+merge unread, except checkout and consent.
 
 ```yaml
 # $schema: https://raw.githubusercontent.com/lunamill-ai/lunamill/main/settings.schema.json
@@ -85,8 +85,9 @@ pr-review: true
 
 ## A small website
 
-A marketing site with a board and nothing else changed. Builds start when
-someone asks a session, since `builds.trigger` defaults to `manual`.
+A marketing site with a board and the defaults, so a build starts only
+when someone runs `/lunamill-build N` in a
+[session](../glossary.md#session).
 
 ```yaml
 # $schema: https://raw.githubusercontent.com/lunamill-ai/lunamill/main/settings.schema.json
@@ -118,10 +119,10 @@ commands:
 
 ## A project that isn't JavaScript
 
-A PHP library. Its commands are Composer's and PHPUnit's, and a session in
-the cloud copies the dependencies installed before it started, as its
-`CLAUDE.md` says. Docs merge unread, and one reviewer of its own reads
-changes to its public API.
+A PHP library. Its `CLAUDE.md` tells a session in the cloud to copy what
+`build-setup` installed with `cp -R vendor ../work/`
+([`commands.build-setup`](commands.md#commandsbuild-setup)). Docs merge
+unread, and a reviewer of its own reads changes to its public API.
 
 ```yaml
 # $schema: https://raw.githubusercontent.com/lunamill-ai/lunamill/main/settings.schema.json

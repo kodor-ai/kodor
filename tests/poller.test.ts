@@ -2175,7 +2175,7 @@ describe("one pass for every repository on an organization's board", () => {
         }),
       ).toBe(1);
       expect(o.logs).toEqual([
-        "lunamill-preset.yaml: version: must be 1: this file is version 2, see https://github.com/lunamill-ai/lunamill/blob/main/docs/maintain/upgrade-notes.md#moving-to-lunamill",
+        "lunamill-preset.yaml: version: must be 1",
         "lunamill-preset.yaml could not be read: ENOENT: no such file or directory",
       ]);
       expect(o.calls).toEqual([]);

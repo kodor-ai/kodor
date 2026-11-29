@@ -293,7 +293,7 @@ describe.each(Object.entries({ ...OWN_READERS, ...PRESET_READERS }))(
     it("refuses an older version in the shared words", () =>
       readIt(
         file([]).replace("version: 1", "version: 2"),
-        "version: must be 1: this file is version 2, see https://github.com/lunamill-ai/lunamill/blob/main/docs/maintain/upgrade-notes.md#moving-to-lunamill",
+        "version: must be 1",
       ));
 
     it("refuses a file YAML cannot read in YAML's own words", async () => {

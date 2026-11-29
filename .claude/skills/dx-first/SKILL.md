@@ -26,7 +26,7 @@ folder, which `.gitignore` leaves out, so a later build finds a clean tree:
 
 - `draft.md`: the syntax and workflows, as Markdown with Mermaid blocks.
 - The docs page, once there is one (step 6), as one Markdown file at the
-  path it will have in the repository, such as `.dx-first/N/docs/customize/presets.md`.
+  path it will have in the repository, such as `.dx-first/N/docs/concepts/presets.md`.
 - `draft.html`: the page the owner reads. It renders those Markdown files
   as they are, Mermaid included, so the owner reviews the text that ships,
   not a copy of it.
@@ -52,7 +52,8 @@ Then read:
   prints for each capability it touches;
 - the docs pages next to the one the draft will change, and the page it
   changes, if there is one;
-- "Writing for Lunamill" in `docs/developing.md`.
+- the `docs-writing` skill, `.claude/skills/docs-writing/SKILL.md`,
+  which a docs page follows, its diagrams included.
 
 The draft follows the docs' conventions, not the session's: a command is
 written `lunamill ...`, the one install `docs/get-started/install.md` describes.

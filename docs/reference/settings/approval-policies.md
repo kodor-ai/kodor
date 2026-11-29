@@ -1,13 +1,10 @@
 # `approval-policies`
 
-Checks whose findings make a pull request wait until someone who can
-write to the repository accepts them with the
-[`policy-override`](code-host.md#code-hostlabels) label.
-[Approval policies](../../reviews/approval-policies.md) says when to use one, what
-each key means, what a check reads and prints, and what a pull request
-shows while one waits. Lunamill adds one policy of its own,
-`credentials` ([Lunamill's own policy](../../reviews/credentials-policy.md#lunamills-own-policy)),
-which `off: true` turns off.
+Checks whose findings hold a pull request until someone who can write to
+the repository adds the [`policy-override`](code-host.md#code-hostlabels)
+label. [Approval policies](../../reviews/approval-policies.md) says when to
+use one, what a check reads and prints, and what a waiting pull request
+shows.
 
 ```yaml
 approval-policies:
@@ -20,8 +17,11 @@ approval-policies:
     files: ["./db/migrations/**"]
 ```
 
-[The settings](../../reviews/approval-policies.md#the-settings) there has a table of
-the keys: `name`, `run`, `agent`, `in`, `files`, and `off`. Turning
-off every policy, `credentials` included, or turning the first one back
-on, changes `.github/workflows/lunamill.yml`, which `lunamill sync`
-rewrites, so commit it from your computer.
+- **Its keys** are `name`, `run`, `agent`, `in`, `files`, and `off`
+  ([The settings](../../reviews/approval-policies.md#the-settings)).
+- **Lunamill adds one policy of its own, `credentials` ([Lunamill's own policy](../../reviews/credentials-policy.md#lunamills-own-policy)), which `off: true` turns off.**
+- **It worked when** the next pull request that touches a policy's
+  `files` shows it in the Approval policies status.
+- **Turning every policy off, or the first back on,** changes
+  `.github/workflows/lunamill.yml`, so run `lunamill sync` and commit it
+  from your computer.

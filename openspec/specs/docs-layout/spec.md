@@ -8,21 +8,12 @@ How the docs are laid out: the README as a router, ten sections under `docs/`, a
 
 ### Requirement: The docs folders
 
-Lunamill SHALL behave as this line says: When a reader lists `docs/`, it holds `developing.md` and the ten folders `get-started`, `workflow`, `customize`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, one for each section of the docs site, each holding the pages "The sections, in order" in ticket 139 names, and no other page.
+Lunamill SHALL behave as this line says: When a reader lists `docs/`, it holds `developing.md` and the ten folders `get-started`, `workflow`, `concepts`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, each holding the pages "The sections, in order" in ticket 142 names, but for Write a preset, which is the section "Writing a preset" of Presets after the owner's review, and no other page.
 
 #### Scenario: The docs folders
 
 - **WHEN** a reader lists `docs/`
-- **THEN** It holds `developing.md` and the ten folders `get-started`, `workflow`, `customize`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, one for each section of the docs site, each holding the pages "The sections, in order" in ticket 139 names, and no other page.
-
-### Requirement: Nothing in today's docs is lost
-
-Lunamill SHALL behave as this line says: When a section of today's docs is looked for, its text is on the page "Where today's pages go" names, so no fact in today's docs is missing from the new pages.
-
-#### Scenario: Nothing in today's docs is lost
-
-- **WHEN** a section of today's docs is looked for
-- **THEN** Its text is on the page "Where today's pages go" names, so no fact in today's docs is missing from the new pages.
+- **THEN** It holds `developing.md` and the ten folders `get-started`, `workflow`, `concepts`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, each holding the pages "The sections, in order" in ticket 142 names, but for Write a preset, which is the section "Writing a preset" of Presets after the owner's review, and no other page.
 
 ### Requirement: How it works
 
@@ -53,12 +44,12 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/get-started/o
 
 ### Requirement: A feature page ends on its tools
 
-Lunamill SHALL behave as this line says: When a reader opens a page under `docs/reviews/` or `docs/cloud/` other than an overview, or `docs/workflow/board.md` or `docs/customize/specs.md`, its last heading is "On your tools", with one link to each page under `docs/integrations/` the feature depends on.
+Lunamill SHALL behave as this line says: When a reader opens a page under `docs/reviews/` or `docs/cloud/`, or `docs/workflow/board.md` or `docs/concepts/specs.md`, and the feature depends on a page under `docs/integrations/`, its last heading is "Integrations", with one link to each such page.
 
 #### Scenario: A feature page ends on its tools
 
-- **WHEN** a reader opens a page under `docs/reviews/` or `docs/cloud/` other than an overview, or `docs/workflow/board.md` or `docs/customize/specs.md`
-- **THEN** Its last heading is "On your tools", with one link to each page under `docs/integrations/` the feature depends on.
+- **WHEN** a reader opens a page under `docs/reviews/` or `docs/cloud/`, or `docs/workflow/board.md` or `docs/concepts/specs.md`, and the feature depends on a page under `docs/integrations/`
+- **THEN** Its last heading is "Integrations", with one link to each such page.
 
 ### Requirement: Troubleshooting
 
@@ -68,15 +59,6 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/maintain/trou
 
 - **WHEN** a reader opens `docs/maintain/troubleshooting.md`
 - **THEN** It starts with reading `lunamill doctor`, then has one heading per symptom in the reader's words, each linking to the page that owns the fix.
-
-### Requirement: Upgrade notes
-
-Lunamill SHALL behave as this line says: When a reader opens `docs/maintain/upgrade-notes.md`, it holds the by-hand steps of each release, newest first, one heading per change, from "Moving to one install on your machine" to "Grouped checks" in today's `docs/updating.md`.
-
-#### Scenario: Upgrade notes
-
-- **WHEN** a reader opens `docs/maintain/upgrade-notes.md`
-- **THEN** It holds the by-hand steps of each release, newest first, one heading per change, from "Moving to one install on your machine" to "Grouped checks" in today's `docs/updating.md`.
 
 ### Requirement: A setting links to its page
 
@@ -89,63 +71,144 @@ Lunamill SHALL behave as this line says: When a page first names a setting, it l
 
 ### Requirement: The rules for a page
 
-Lunamill SHALL behave as this line says: When a reader opens "A page a reader follows" in `docs/developing.md`, it holds rules 2 and 5 of "Rules that keep it tidy".
+Lunamill SHALL behave as this line says: When a reader opens `.claude/skills/docs-writing/SKILL.md`, it holds rules 2 and 5 of "Rules that keep it tidy" in ticket 125, with the rest of the rules for a page.
 
 #### Scenario: The rules for a page
 
-- **WHEN** a reader opens "A page a reader follows" in `docs/developing.md`
-- **THEN** It holds rules 2 and 5 of "Rules that keep it tidy".
+- **WHEN** a reader opens `.claude/skills/docs-writing/SKILL.md`
+- **THEN** It holds rules 2 and 5 of "Rules that keep it tidy" in ticket 125, with the rest of the rules for a page.
 
 ### Requirement: The README is short
 
-Lunamill SHALL behave as this line says: When a reader opens `README.md`, it holds, in order, who Lunamill is for and what it does, the early-use warning, "Install" with how to tell it worked, "Next" with links to https://www.lunamill.ai, its quick start, "Moving to Lunamill", and "Developing", and "License", in 200 to 300 words, as `wc -w` counts the whole file.
+Lunamill SHALL behave as this line says: When a reader opens `README.md`, it holds, in order, who Lunamill is for and what it does, the early-use warning, "Install" with how to tell it worked, "Next" with links to https://www.lunamill.ai, its quick start, and "Developing", and "License", in 200 to 300 words, as `wc -w` counts the whole file.
 
 #### Scenario: The README is short
 
 - **WHEN** a reader opens `README.md`
-- **THEN** it holds, in order, who Lunamill is for and what it does, the early-use warning, "Install" with how to tell it worked, "Next" with links to https://www.lunamill.ai, its quick start, "Moving to Lunamill", and "Developing", and "License", in 200 to 300 words, as `wc -w` counts the whole file.
-
-### Requirement: Where the old overviews went
-
-Lunamill SHALL behave as this line says: When a reader opens `docs/get-started/where-to-start.md`, "Where to start", it reads as `docs/setup/README.md` did, and each row of the old `docs/features/README.md` is on the overview of the section its page joined: `docs/workflow/README.md`, `docs/customize/README.md`, `docs/reviews/README.md`, or, for Builds in the cloud, a list of the section's pages near the top of `docs/cloud/cloud-builds.md`.
-
-#### Scenario: Where the old overviews went
-
-- **WHEN** a reader opens `docs/get-started/where-to-start.md`, "Where to start"
-- **THEN** it reads as `docs/setup/README.md` did, and each row of the old `docs/features/README.md` is on the overview of the section its page joined: `docs/workflow/README.md`, `docs/customize/README.md`, `docs/reviews/README.md`, or, for Builds in the cloud, a list of the section's pages near the top of `docs/cloud/cloud-builds.md`.
-
-### Requirement: The Customize overview
-
-Lunamill SHALL behave as this line says: When a reader opens `docs/customize/README.md`, "How Lunamill fits your repository", it says what the settings file is, what `lunamill sync` copies in, what the rules are and how a repository changes them, through its own `CLAUDE.md` and the numbers under `rules`, introduces plugins, presets, and specs, and has one line for each page of the section.
-
-#### Scenario: The Customize overview
-
-- **WHEN** a reader opens `docs/customize/README.md`, "How Lunamill fits your repository"
-- **THEN** it says what the settings file is, what `lunamill sync` copies in, what the rules are and how a repository changes them, through its own `CLAUDE.md` and the numbers under `rules`, introduces plugins, presets, and specs, and has one line for each page of the section.
-
-### Requirement: The Reviews and approvals overview
-
-Lunamill SHALL behave as this line says: When a reader opens `docs/reviews/README.md`, "What decides whether a PR merges", it says what the automated review and its verdict decide, what approval policies decide, with the credentials approval policy as the one Lunamill ships, what the merge policy decides, the order they apply in, and has one line for each page of the section.
-
-#### Scenario: The Reviews and approvals overview
-
-- **WHEN** a reader opens `docs/reviews/README.md`, "What decides whether a PR merges"
-- **THEN** it says what the automated review and its verdict decide, what approval policies decide, with the credentials approval policy as the one Lunamill ships, what the merge policy decides, the order they apply in, and has one line for each page of the section.
+- **THEN** It holds, in order, who Lunamill is for and what it does, the early-use warning, "Install" with how to tell it worked, "Next" with links to https://www.lunamill.ai, its quick start, and "Developing", and "License", in 200 to 300 words, as `wc -w` counts the whole file.
 
 ### Requirement: The titles
 
-Lunamill SHALL behave as this line says: When a reader opens a page "The sections, in order" in ticket 139 gives a title, its first heading is that title: named for the thing it covers, with "PR" in place of "pull request", and no colon and explanation after it.
+Lunamill SHALL behave as this line says: When a reader opens a page "The sections, in order" in ticket 142 names, but for Write a preset, now a section of Presets, its first heading is the title it gives there.
 
 #### Scenario: The titles
 
-- **WHEN** a reader opens a page "The sections, in order" in ticket 139 gives a title
-- **THEN** its first heading is that title: named for the thing it covers, with "PR" in place of "pull request", and no colon and explanation after it.
+- **WHEN** a reader opens a page "The sections, in order" in ticket 142 names, but for Write a preset, now a section of Presets
+- **THEN** Its first heading is the title it gives there.
 
 ### Requirement: The rules in the glossary
 
-Lunamill SHALL behave as this line says: When a reader opens `docs/reference/glossary.md`, it has an entry for rules, and "Presets" and "The rules Lunamill follows" open on their task and link the Customize overview for the idea.
+Lunamill SHALL behave as this line says: When a reader opens `docs/reference/glossary.md`, it has an entry for rules.
 
 #### Scenario: The rules in the glossary
 
 - **WHEN** a reader opens `docs/reference/glossary.md`
-- **THEN** it has an entry for rules, and "Presets" and "The rules Lunamill follows" open on their task and link the Customize overview for the idea.
+- **THEN** It has an entry for rules.
+
+### Requirement: The workflow page
+
+Lunamill SHALL behave as this line says: When a reader opens `docs/workflow/README.md`, it reads as "Proposed docs" shows it: a three-sentence opening, the diagram from "You write a ticket" to "You merge it", one paragraph on where a ticket is built, the table of what each step gives, and a closing paragraph on what waits for you.
+
+#### Scenario: The workflow page
+
+- **WHEN** a reader opens `docs/workflow/README.md`
+- **THEN** It reads as "Proposed docs" shows it: a three-sentence opening, the diagram from "You write a ticket" to "You merge it", one paragraph on where a ticket is built, the table of what each step gives, and a closing paragraph on what waits for you.
+
+### Requirement: The six states on Board
+
+Lunamill SHALL behave as this line says: When a reader opens `docs/workflow/board.md`, "What you get" opens with "The six states", as "Proposed docs" shows it, and every link to the six states goes there.
+
+#### Scenario: The six states on Board
+
+- **WHEN** a reader opens `docs/workflow/board.md`
+- **THEN** "What you get" opens with "The six states", as "Proposed docs" shows it, and every link to the six states goes there.
+
+### Requirement: The Concepts overview
+
+Lunamill SHALL behave as this line says: When a reader opens `docs/concepts/README.md`, "How Lunamill fits your repository", it says what the settings file is, what `lunamill sync` copies in, what the rules are and how a repository changes them, through the numbers under `rules` and its own `CLAUDE.md` under a heading such as "Small changes: this repository", and introduces plugins, presets, and specs, with no list of the section's pages.
+
+#### Scenario: The Concepts overview
+
+- **WHEN** a reader opens `docs/concepts/README.md`, "How Lunamill fits your repository"
+- **THEN** It says what the settings file is, what `lunamill sync` copies in, what the rules are and how a repository changes them, through the numbers under `rules` and its own `CLAUDE.md` under a heading such as "Small changes: this repository", and introduces plugins, presets, and specs, with no list of the section's pages.
+
+### Requirement: Your commands
+
+Lunamill SHALL behave as this line says: When a reader opens `docs/get-started/commands.md`, "Your commands", it shows `gate` and `test-one` with a row for each of JavaScript, Python, Go, PHP, and Rust, and one line for each other key under `commands`, linking its settings entry.
+
+#### Scenario: Your commands
+
+- **WHEN** a reader opens `docs/get-started/commands.md`, "Your commands"
+- **THEN** It shows `gate` and `test-one` with a row for each of JavaScript, Python, Go, PHP, and Rust, and one line for each other key under `commands`, linking its settings entry.
+
+### Requirement: The limitations page
+
+Lunamill SHALL behave as this line says: When a reader opens `docs/about/limitations.md`, it holds the 15 items "Limitations: 15 items, under three headings" lists, under the headings "Everywhere", "In the cloud", and "Website review", and nothing else.
+
+#### Scenario: The limitations page
+
+- **WHEN** a reader opens `docs/about/limitations.md`
+- **THEN** It holds the 15 items "Limitations: 15 items, under three headings" lists, under the headings "Everywhere", "In the cloud", and "Website review", and nothing else.
+
+### Requirement: The risks page
+
+Lunamill SHALL behave as this line says: When a reader opens `docs/security/risks.md`, it holds the three parts "Risks that remain: three parts" lists, headed "In the cloud", "On your machine", and "Your repository's settings", and none of the five items it cuts.
+
+#### Scenario: The risks page
+
+- **WHEN** a reader opens `docs/security/risks.md`
+- **THEN** It holds the three parts "Risks that remain: three parts" lists, headed "In the cloud", "On your machine", and "Your repository's settings", and none of the five items it cuts.
+
+### Requirement: The maintain folder
+
+Lunamill SHALL behave as this line says: When a reader lists `docs/maintain/`, it holds `updating.md`, `troubleshooting.md`, and `removing.md`.
+
+#### Scenario: The maintain folder
+
+- **WHEN** a reader lists `docs/maintain/`
+- **THEN** It holds `updating.md`, `troubleshooting.md`, and `removing.md`.
+
+### Requirement: A page's opening
+
+Lunamill SHALL behave as this line says: When a page under `docs/` other than `docs/developing.md`, or `README.md`, opens with a paragraph of more than three sentences, or one that starts "For someone" or "For anyone", the docs tests fail and name the page.
+
+#### Scenario: A page's opening
+
+- **WHEN** a page under `docs/` other than `docs/developing.md`, or `README.md`, opens with a paragraph of more than three sentences, or one that starts "For someone" or "For anyone"
+- **THEN** The docs tests fail and name the page.
+
+### Requirement: A paragraph's length
+
+Lunamill SHALL behave as this line says: When a paragraph on such a page, outside a list, a table, or a code block, has more than three sentences, the docs tests fail and name the page and the paragraph's first words.
+
+#### Scenario: A paragraph's length
+
+- **WHEN** a paragraph on such a page, outside a list, a table, or a code block, has more than three sentences
+- **THEN** The docs tests fail and name the page and the paragraph's first words.
+
+### Requirement: Diagrams follow the conventions
+
+Lunamill SHALL behave as this line says: When a Mermaid block on such a page is anything but a `flowchart`; has a class other than `yours`, or `yours` on a box whose words don't start with "You"; has `style`, `linkStyle`, `subgraph`, or a diamond; or has a label that starts with anything but a capital letter or `/`, the docs tests fail and name the page and the line.
+
+#### Scenario: Diagrams follow the conventions
+
+- **WHEN** a Mermaid block on such a page is anything but a `flowchart`; has a class other than `yours`, or `yours` on a box whose words don't start with "You"; has `style`, `linkStyle`, `subgraph`, or a diamond; or has a label that starts with anything but a capital letter or `/`
+- **THEN** The docs tests fail and name the page and the line.
+
+### Requirement: How long the docs are
+
+Lunamill SHALL behave as this line says: When the words outside fenced code blocks, across every page under `docs/` but `docs/developing.md`, pass 40,000, the docs tests fail with the count. Headings and tables count; today's count, the same way, is about 81,000.
+
+#### Scenario: How long the docs are
+
+- **WHEN** the words outside fenced code blocks, across every page under `docs/` but `docs/developing.md`, pass 40,000
+- **THEN** The docs tests fail with the count. Headings and tables count; today's count, the same way, is about 81,000.
+
+### Requirement: A heading with nothing under it
+
+Lunamill SHALL behave as this line says: When a feature or integration page has nothing for one of its fixed headings, it leaves the heading out, and the headings it has keep their order.
+
+#### Scenario: A heading with nothing under it
+
+- **WHEN** a feature or integration page has nothing for one of its fixed headings
+- **THEN** It leaves the heading out, and the headings it has keep their order.

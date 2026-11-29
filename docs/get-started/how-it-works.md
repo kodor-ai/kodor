@@ -1,78 +1,54 @@
 # How it works
 
-For someone deciding whether to try Lunamill. At the end you know what
-it does with a ticket, which steps are yours, and what it needs from you.
-Read this before installing anything.
-
-## A ticket's path
+Lunamill turns a ticket you write into a tested pull request, built by a
+[session](../reference/glossary.md#the-words) of your coding agent. You
+write the ticket, approve its spec, and merge the result.
 
 ```mermaid
-flowchart LR
-    A[You write a ticket] --> B[Refine: a session asks your decisions and writes the spec]
-    B --> C{You approve}
-    C -->|"run /lunamill-build N in a session"| D[Build: on your machine]
-    C -->|move its card to Ready| E[Build: in the cloud]
-    D --> F[A pull request, with tests and a review]
-    E --> F
-    F --> G[A session answers the review]
-    G --> H{You merge}
+flowchart TB
+    write(["You write a ticket"]) -->|"/lunamill-refine 12"| refine["Refine on your machine"]
+    refine --> approve(["You approve the spec"])
+    approve -->|"/lunamill-build 12"| local["Build on your machine"]
+    approve -->|"Ticket to Ready column"| remote["Build in the cloud"]
+    local --> review["Review on your code host"]
+    remote --> review
+    review -->|"Review passes"| merge(["You merge it"])
+    classDef yours fill:#1d4ed8,color:#fff,stroke:#1d4ed8
+    class write,approve,merge yours
 ```
 
-Two steps are yours: approving a ticket, and merging its pull request. A
-[session](../reference/glossary.md) of your coding agent does every step in
-between. [The workflow](../workflow/README.md) follows a ticket through
-each step.
+Approving a ticket's spec and merging its pull request are your two
+decisions. A build needs no help from you: on your machine once you run
+`/lunamill-build 12` in your session, or in the cloud once you move the
+ticket to Ready, where it's picked up automatically.
 
-## What runs where
+On your machine, Lunamill needs only the `lunamill` command: no board, no secrets, and nothing to host. Builds
+in the cloud, the [automated review](../reviews/automated-review.md), and
+[the board](../workflow/board.md) are optional, and can come later.
 
-- **On your machine,** while you watch: refining a ticket, building it
-  with `/lunamill-build 12`, and answering its review. This needs only the
-  `lunamill` command: no board, no secrets, and nothing to host.
-- **In the cloud,** with nobody at the keyboard, once you turn it on: the
-  [automated review](../reviews/automated-review.md),
-  [the board](../workflow/board.md), and
-  [builds in the cloud](../cloud/cloud-builds.md). Each is optional and
-  can come later.
+| Step                            | What you get                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------ |
+| [Refine](../workflow/refine.md) | The ticket's spec, as numbered "when this, then that" lines, once you answer its questions |
+| [Build](../workflow/build.md)   | A tested change in a pull request                                                          |
+| [Review](../workflow/review.md) | Comments on it, each fixed or answered by a session                                        |
+| [Merge](../workflow/merge.md)   | The change on your default branch, and the ticket closed                                   |
 
-## What changes for you
-
-- **You write tickets, not prompts.** A few sentences of what you want and
-  why. Lunamill asks the rest.
-- **Every change is built the same way.** A test first, the change, your
-  own checks, a review, and a pull request that says how it was verified.
-- **You are asked only what is yours to decide,** each question with a
-  recommended answer, and nothing merges without you unless you said which
-  files may ([PRs that merge themselves](../reviews/auto-merge.md)).
-- **Work can run while you are away.** Start a build in the cloud with one
-  command, or have one start whenever you move a ticket to Ready on your
-  board, with no session open on your machine.
-- **You can see where everything stands.** A board shows every ticket's
-  state, which session has it, and what it cost.
+[The workflow](../workflow/README.md) follows a ticket through each step.
 
 ## The tools it works through
 
-Lunamill works through five kinds of tool: a code host for your
-repository and its pull requests, a ticket system, a board, a cloud runner
-for the work with nobody at the keyboard, and a coding agent. A board and a
-cloud runner are optional. [Integrations](../integrations/README.md) says
-which tool of each kind is supported today.
+| Kind of tool  | What Lunamill uses it for                                |
+| ------------- | -------------------------------------------------------- |
+| Code host     | Your repository and its pull requests                    |
+| Ticket system | The tickets you write                                    |
+| Coding agent  | The sessions that refine, build, and review              |
+| Board         | Optional: each ticket's state at a glance                |
+| Cloud runner  | Optional: builds and reviews with nobody at the keyboard |
 
-## What you need
+`lunamill init` reads your board and has your coding agent match its
+columns and your ticket fields to Lunamill's. You confirm, and nothing is
+guessed after that. [Integrations](../integrations/README.md) names the
+tool of each kind supported today.
 
-A repository on a supported code host, cloned on your machine, with the
-code host's command-line tool signed in; a supported coding agent, signed
-in; and Node 22.18 or later. Your repository can be in any language.
-[Integrations](../integrations/README.md) names the supported tools, and
-[Install](install.md) is the next step.
-
-## Who it is for
-
-Someone who uses a coding agent on a repository, in any language, and
-wants tickets built the same careful way every time: one person with
-several repositories, or a small team.
-
-**What it is not.** It is not a hosted service: everything runs in your
-repository, your CI, and your agent's account. It does not replace reading
-the pull request.
-
-Next: [Install](install.md).
+You need a repository on a supported code host, a supported coding agent,
+and [Node 22.18 or later](https://nodejs.org/en/download). The repository can be in any language.
