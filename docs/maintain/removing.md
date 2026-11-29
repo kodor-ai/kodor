@@ -1,73 +1,35 @@
 # What it changes, and removing it
 
-What Lunamill adds to your repository, your code host, and your board,
-and how to undo it. Read this before you set it up, and again if you
-decide to take it out. Each tool's page lists what setup adds there:
-[Claude Code](../integrations/claude-code.md#what-setup-adds) for the
-files in your repository,
-[GitHub](../integrations/github.md#what-setup-adds),
-[GitHub Projects](../integrations/github-projects.md#what-setup-adds), and
-[GitHub organizations](../integrations/github-organizations.md#what-setup-adds).
+What Lunamill adds, and how to take it out, all of it or one part. It never
+touches your code, your own skills, agents, or workflows, or your tickets
+and pull requests beyond its comments and labels.
 
 ## What it adds
 
-- **In your repository:** its settings file, `.claude/lunamill.yaml`, and a
-  lock file beside it; its own skills, agents, and rules, all named
-  `lunamill-...`; two CI workflow files, `lunamill.yml` and
-  `lunamill-review.yml`; one line in your agent's instructions file that
-  imports its rules; and, in your agent's settings, a few hooks that guard
-  every session and the folder a ticket's other repositories are cloned
-  into. Nothing is installed there: no `package.json` entry and
-  no `node_modules/`.
-- **On your machine:** the `lunamill` command, installed once, and the
-  versions of Lunamill it downloads, in `~/.cache/lunamill/`.
-  In `~/.local/share/lunamill/work/`, the clones of a ticket's other
-  repositories, until `lunamill workspace N --remove` removes them.
-  In `~/.config/lunamill/`, on your own account, the access
-  token and the coding agent's token that `lunamill init` also stored in
-  your repository's secrets, and, for any account, the presets you last
-  followed ([The file on your machine](../security/credentials.md#the-file-on-your-machine)).
-- **On your code host:** the secrets you create for the parts you turn on;
-  the labels and statuses that say who merges a pull request and whether
-  the automated review found it ready; comments on the tickets it works;
-  the tickets it opened; and, on a public repository, the policy named
-  "Lunamill", which lets Lunamill's workflow run where the code
-  host needs one ([GitHub](../integrations/github.md#a-public-repository)).
-- **On your code host, once for an organization,** when an owner set it
-  up with `lunamill init --org`: the organization's App, which its
-  cloud builds act as; the App's key and the coding agent's token, as
-  secrets, and a variable that names the App; a repository named
-  `lunamill-config`, for the settings its repositories share; a property
-  named `lunamill`, a value the organization keeps for each
-  repository; and a rule that requires the review's verdict wherever
-  that property is "on".
-  [Taking an organization's setup out](#taking-an-organizations-setup-out)
-  lists them.
-- **On your board,** if you have one: three fields, Session, Runs in, and
-  Cost, which `lunamill init` adds when the board lacks
-  them, and the board's own Status, which
-  [the board sync](../workflow/board.md) sets. `init` adds the
-  columns your settings name that the board lacked.
-- **Outside both,** only if you host the poller: the poller, wherever you
-  host it. `lunamill remove` names it in what is left by hand.
+- **In your repository:** its settings, its skills, agents, and rules,
+  two workflow files, a line in your agent's instructions, and a few hooks
+  ([Claude Code](../integrations/claude-code.md#what-setup-adds) lists
+  each file). Nothing is installed there.
+- **On your code host:** secrets, labels, statuses, comments, the rule
+  that requires the review's verdict, and on a public repository a policy
+  ([GitHub](../integrations/github.md#what-setup-adds)).
+- **On your board:** its columns and three fields
+  ([GitHub Projects](../integrations/github-projects.md#what-setup-adds)).
+- **For an organization,** once:
+  [GitHub organizations](../integrations/github-organizations.md#what-setup-adds).
+- **On your machine:** the `lunamill` command, the versions it downloads
+  in `~/.cache/lunamill/`, the clones of a ticket's other repositories in
+  `~/.local/share/lunamill/work/`, and your tokens and presets in
+  `~/.config/lunamill/`
+  ([The file on your machine](../security/credentials.md#the-file-on-your-machine)).
 
-## On your machine
+## Before you remove it
 
-| What                                                                                                 | Added when                                                                                                                   | To undo                                                                    |
-| ---------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------- |
-| The `lunamill` command, and each version it downloads, in `~/.cache/lunamill/`                       | You install it, and a repository names a version                                                                             | `npm uninstall -g @lunamill-ai/lunamill`, and delete the folder            |
-| The code host's access token and the coding agent's token, in `~/.config/lunamill/credentials.yaml`  | `init`, on your own account, when you paste them ([Tokens and secrets](../security/credentials.md#the-file-on-your-machine)) | Delete your account's entries from the file, which `lunamill remove` names |
-| The presets you last followed for each account or organization, in `~/.config/lunamill/presets.yaml` | `init`, when you follow a preset                                                                                             | Delete the file                                                            |
-
-## What it never touches
-
-Your code, your tickets, and your pull requests. Your own skills, agents,
-plugins, and CI workflows, which Lunamill never writes to.
-
-One file belongs to you, and removing Lunamill leaves it: the review
-notes you write for the automated review. The two workflow files are
-Lunamill's: every sync rewrites them, and removing Lunamill
-deletes them.
+- **Let running builds finish,** or stop them.
+- **Stop requiring the review's verdict** on your default branch, or every
+  pull request waits on it forever. In an organization, ask an owner to
+  set your repository's `lunamill` property to "off", under Custom
+  properties.
 
 ## Removing it
 
@@ -75,107 +37,43 @@ deletes them.
 lunamill remove
 ```
 
-It shows every file it will delete or change and asks
-before changing anything. It then deletes Lunamill's files, takes its
-hooks and its import line out of the files it shares with your coding
-agent, and prints what is left outside the repository for you to remove by
-hand, grouped by the tool it belongs to: secrets, the rule that requires
-the review's verdict, labels, the board's fields, and each token kept on
-your machine, which on your own account are the access token and the
-coding agent's token. Each tool you use adds its own lines to that list.
-In a repository of an organization that is set up, the list starts with
-the one thing only an owner can do:
+It shows what it will delete or change and asks first. Then it deletes
+Lunamill's files, takes its lines out of the files it shares with your
+coding agent, and prints what is left for you to remove by hand, such as
+secrets, labels, the board's fields, and the tokens on your machine.
 
-```text
-Ask an owner of acme to set the Lunamill property to "off" for acme/web: until then every pull request waits on its "Review verdict" check
-```
+**It worked when** it prints that list. It commits nothing: commit the
+changes on a branch and merge them. Then delete the public repository's
+policy by hand
+([A public repository](../integrations/github.md#a-public-repository-1)).
 
-It commits nothing. Review the changes, commit them on a branch, and
-merge.
-
-It does not name the "Lunamill" policy that `lunamill init` adds
-on a public repository. Delete that one by hand too, from where
-[GitHub's A public repository, under By hand](../integrations/github.md#a-public-repository-1)
-says it is added.
-
-If your settings file is gone or cannot be read, it says so, removes what
-it finds, and names what the tools it ships with leave behind.
-
-It leaves the setting that turns off your agent's lines naming itself in
-commits and pull requests, as
-[What setup adds](../integrations/claude-code.md#what-setup-adds) says. If setup
-installed a spec tool with npm, it also leaves that tool's
-`package.json` entry and the `node_modules/` line in your `.gitignore`:
-remove them with npm if nothing else uses them.
-
-The `lunamill` command stays on your machine, for your other
-repositories. If you no longer want it anywhere:
+Your review notes, the `attribution` setting, and any `package.json` setup
+added for a spec tool stay. To take the command off your machine too:
 
 ```bash
 npm uninstall -g @lunamill-ai/lunamill
+rm -rf ~/.cache/lunamill
 ```
-
-Then delete `~/.cache/lunamill/`, where it kept each version it
-downloaded.
-
-## Before you remove it
-
-- **If builds are running,** let them finish or stop them first. Open
-  tickets and pull requests stay exactly as they are.
-- **If you made the review's verdict a required check** on your default
-  branch, remove that requirement first, or every pull request waits on it
-  forever.
-- **If an owner set your organization up** with `lunamill init --org`,
-  the organization's rule requires that check, in every repository
-  whose `lunamill` property is "on". Ask an owner to set that
-  property to "off" for your repository first, under the organization's
-  Settings, Custom properties.
-- **Deleting a label removes it from every ticket.** Keep the labels if
-  you want their history.
-- **The comments it posted on tickets stay.** They hold each ticket's
-  history.
 
 ## Taking an organization's setup out
 
-For an owner of an organization that was set up with
-`lunamill init --org`. No command does this: each step is by hand, on
-the code host, in this order.
+An owner does this by hand, on the code host, in this order:
 
-1. **Delete the rule, then the property.** In the organization's
-   Settings, under Rules, delete the rule "Lunamill". Then,
-   under Custom properties, delete the property `lunamill`. With
-   the rule gone, no pull request waits on "Review verdict", so the next
-   step's pull requests can merge.
-2. **Take Lunamill out of each repository.** Run `lunamill remove`
-   there, as [Removing it](#removing-it) shows, and merge what it
-   changed. Do this before step 4: once the app is gone, a repository
-   that still has Lunamill's workflows fails its runs.
-3. **Delete the repository `lunamill-config`.** That stops the
-   organization's one [poller](../cloud/builds-from-the-board.md#the-poller), which starts
-   builds from the board.
-4. **Uninstall the app, then delete it.** Uninstall the app whose name
-   starts "Lunamill for", then delete it, as
-   [By hand on GitHub organizations](../integrations/github-organizations.md#by-hand)
-   shows.
-5. **Delete the secrets and the variable.** In the organization's
-   Settings, under Secrets and variables, Actions, delete the secrets
-   `LUNAMILL_APP_PRIVATE_KEY` and `CLAUDE_CODE_OAUTH_TOKEN`, or
-   `ANTHROPIC_API_KEY`, and the variable `LUNAMILL_APP_CLIENT_ID`. Leave the
-   coding agent's secret if another workflow of yours reads it.
-6. **Keep the board, or delete it,** in the organization's Projects. It
-   is an ordinary Project.
+1. **Delete the rule "Lunamill", then the property `lunamill`,** in the
+   organization's Settings, under Rules and Custom properties.
+2. **Run `lunamill remove` in each repository,** and merge it.
+3. **Delete the repository `lunamill-config`,** which stops the
+   organization's [poller](../cloud/builds-from-the-board.md#the-poller).
+4. **Uninstall the app, then delete it**
+   ([Taking the App out](../integrations/github-organizations.md#taking-the-app-out)).
+5. **Delete the secrets and the variable** under Secrets and variables,
+   Actions, leaving the coding agent's if another workflow reads it.
+6. **Keep the board, or delete it.**
 
 **It worked when** a pull request in a repository that was set up can
-merge with no "Review verdict" check listed as required.
+merge with no "Review verdict" required.
 
-## Undoing one part, not all of it
+## Undoing one part
 
-Each optional part can be turned off by itself. Remove its key from
-`.claude/lunamill.yaml`, then:
-
-```bash
-lunamill sync
-```
-
-That turns the part's job off in the two workflow files. Delete its
-secret afterward.
+Remove the part's key from `.claude/lunamill.yaml`, run `lunamill sync`,
+and merge. Then delete its secret.
