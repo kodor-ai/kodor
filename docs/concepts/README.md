@@ -1,21 +1,22 @@
 # How Lunamill fits your repository
 
-For someone about to change how Lunamill works in their repository. At
-the end you know which of its files are Lunamill's and which are yours,
-what the rules are, and which page of this section changes each part.
+Lunamill keeps everything you can change in one settings file, and copies
+its own skills, agents, and rules in beside your code. This page says which
+files are yours, what the rules are, and what you can add.
 
 ## The settings file
 
-Everything you can change is in one file, `.claude/lunamill.yaml`, which
-`lunamill init` writes when you set Lunamill up.
-[Settings](../reference/settings/README.md) lists every key.
+Everything you can change is in `.claude/lunamill.yaml`, which
+`lunamill init` writes. [Settings](../reference/settings/README.md) lists
+every key. After you change one, run:
 
-`lunamill sync`, the command that writes Lunamill's files into your
-repository, combines Lunamill's defaults, each [preset](#presets) in the
-order listed, and your own settings. It writes the result into
-`.claude/lunamill.lock`, which you commit and never edit. Every command
-reads its settings from the lock, so it has to be up to date: after you
-change a setting, a command stops until you sync, and tells you so:
+```bash
+lunamill sync
+```
+
+The sync combines Lunamill's defaults, each [preset](presets.md), and your
+file into `.claude/lunamill.lock`, which you commit and never edit. Every
+command reads the lock, so until you sync, a command stops and says so:
 
 ```text
 .claude/lunamill.yaml changed since the last sync. Run: lunamill sync
@@ -23,70 +24,58 @@ change a setting, a command stops until you sync, and tells you so:
 
 ## What the sync copies in
 
-`lunamill sync` writes Lunamill's own skills, agents, and rules into your
-repository, all named `lunamill-...`, and two short CI workflow files,
-which call Lunamill's own jobs at the version your lock names. You do not
-edit them.
+`lunamill sync` also writes Lunamill's own skills, agents, and rules into
+your repository, each named `lunamill-...`, and two short CI workflow files
+that call Lunamill's jobs at the version your lock names. You don't edit
+them.
 
 - **A skill** is a set of instructions a
-  [session](../reference/glossary.md#the-words), one conversation with
-  your coding agent, follows, such as
-  `/lunamill-build 12`. **An agent** is a separate reviewer a session
-  launches, which reads and reports and changes nothing.
+  [session](../reference/glossary.md#the-words) follows, such as
+  `/lunamill-build 12`. **An agent** is a reviewer a session launches,
+  which reads and reports and changes nothing.
   [Skills and agents](../reference/skills.md) lists each one.
-- **The rules** are the process every session follows, whatever the
-  ticket: how small a change can be and still skip the heavier steps,
-  such as a spec and the test reviewers' read, how
-  a branch is pushed and reviewed, how many rounds of review comments a
-  session answers before it hands the rest to you, and what it does with
-  something it noticed along the way. They are in
-  `.claude/lunamill/rules.md`, which one line in your agent's instructions
-  file, such as `CLAUDE.md`, imports.
+- **The rules** are the process every session follows: how small a change
+  can be and still skip the heavier steps, how a branch is pushed and
+  reviewed, how many rounds of review a session answers, and what it does
+  with what it noticed. They are in `.claude/lunamill/rules.md`, which one
+  line in `CLAUDE.md` imports.
 
-You can change the rules in two ways. The size of a small change and the
-number of review rounds are numbers you set under
-[`rules`](../reference/settings/rules.md#rules). Anything else you change
-in your own instructions for the coding agent, such as `CLAUDE.md`, which
-win over Lunamill's rules.
+### Changing the rules
+
+Two rules hang on a number, which you set under
+[`rules`](../reference/settings/rules.md#rules), then sync:
+
+```yaml
+rules:
+  small-change-lines: 40
+```
+
+Change any other rule in your own `CLAUDE.md`, which wins over Lunamill's
+rules. Write it under a heading named for the rule and ": this
+repository", such as "Small changes: this repository", which is where
+Lunamill's rules look for yours.
 
 ## What you add
 
-Three parts are yours, and each is optional.
+Each of these is optional.
 
 ### Plugins
 
-A plugin is one of your own skills or agents that Lunamill calls at a
-set moment, such as a reviewer for one part of the code, so what only
-your project knows is part of every build. You write it where your coding
-agent reads skills and agents, and name it under
-[`plugins`](../reference/settings/plugins.md#plugins). Lunamill never
-copies over your files, and an update never touches them.
+A [plugin](plugins.md) is one of your own skills or agents that Lunamill
+calls at a set moment, such as a reviewer for your database migrations.
+You name it under [`plugins`](../reference/settings/plugins.md#plugins),
+and an update never touches it.
 
 ### Presets
 
-Without a preset, every repository of a team repeats the same lines, such
-as the board's number in
-[`tickets.board`](../reference/settings/tickets.md#tickets), the size limit
-in [`rules.small-change-lines`](../reference/settings/rules.md#rules), the
-way your team names branches in
-[`code-host.branch-name`](../reference/settings/code-host.md#code-host), and
-the same [reviewer plugins](plugins.md#reviewer). Changing one of them
-means a pull request in every repository, and nothing shows which ones
-have fallen behind.
-
-A preset is a folder in a repository on your code host that holds the
-settings those repositories share, along with any agents and skills of
-your own that the settings name. A repository names it under
+A [preset](presets.md) holds the settings several repositories share, such
+as the board and your reviewers, in a folder on your code host. Each
+repository names it under
 [`presets`](../reference/settings/presets.md#presets) and keeps only what
-is its own. The lock pins each preset to one commit of its repository, so
-a preset changes in your repository only when a pull request moves that
-pin.
+is its own.
 
 ### Specs
 
-Each change your users will see is built from a Spec in its ticket:
-numbered "When this, then that" lines that
-[refinement](../workflow/refine.md) writes, and its pull
-request names the test that checks each one. A
-[spec tool](../reference/glossary.md#the-tools), if you turn one on, also
-keeps a copy of each Spec in your repository.
+Each change your users will see is built from a [Spec](specs.md) in its
+ticket: numbered "When this, then that" lines, each checked by a test the
+pull request names.

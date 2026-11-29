@@ -1,43 +1,50 @@
 # Merge
 
-For someone deciding whether a pull request merges. At the end you know
-who merges each pull request, and why it waits for you or merges itself.
-Letting some merge without you is
-[PRs that merge themselves](../reviews/auto-merge.md).
+A pull request merges once three checks allow it. Then Lunamill's merge
+policy decides whether it merges itself or waits for you.
+
+```mermaid
+flowchart TB
+    verdict["Review verdict passes"] --> who["Merge policy decides"]
+    policies["Approval policies pass"] --> who
+    threads["Every thread resolved"] --> who
+    who -->|"Auto-merge allows it"| itself["It merges itself"]
+    who -->|"Anything else"| you(["You merge it"])
+    classDef yours fill:#1d4ed8,color:#fff,stroke:#1d4ed8
+    class you yours
+```
+
+## What has to pass
+
+Each of these is checked on the newest commit:
+
+- **"Review verdict"** is a status that passes when the
+  [automated review](../reviews/automated-review.md) says the pull
+  request is ready, or an approver adds the `verdict-override` label.
+- **"Approval policies"** is a status that waits while an
+  [approval policy](../reviews/approval-policies.md) found something,
+  until a person who can write adds the `policy-override` label.
+- **Every review thread is resolved.**
+
+`lunamill init` requires both statuses on your default branch once the
+workflow that posts them is there: "Review verdict" when the automated
+review is on, and "Approval policies" when you have a policy.
 
 ## Who merges
 
-Every pull request gets one of two labels, which you can rename under
+The merge policy gives every pull request one of two labels, renamed
+under
 [`code-host.labels`](../reference/settings/code-host.md#code-hostlabels):
 
 - **`merge-automatic`**: every file is allowed by your
-  [`auto-merge`](../reference/settings/auto-merge.md#auto-merge) settings, and none of the
-  commands you listed there held it. It merges itself once every check
-  passes.
-- **`merge-manual`**: anything else. It waits for a person to merge it,
-  and a "Who merges" status on the pull request says what held it and
-  why.
+  [`auto-merge`](../reference/settings/auto-merge.md#auto-merge) settings,
+  and none of its commands held it. It merges itself once every check
+  passes: [PRs that merge themselves](../reviews/auto-merge.md).
+- **`merge-manual`**: anything else, including a pull request that an
+  approval policy with an agent applies to. It waits for you, and a "Who
+  merges" status says what held it.
 
-Three more things guard a merge:
-
-- **"Review verdict"** is a status, which you can make required on your
-  default branch, that passes only when the automated
-  review of the newest commit said it is ready, or an approver overrode it
-  with the `verdict-override` label. It goes by the review's own run, and
-  by no comment, whoever posted it. Sessions never add that label.
-- **"Approval policies"** is a status, which `lunamill init` requires
-  beside it once your settings have an
-  [approval policy](../reviews/approval-policies.md), that waits while a policy's
-  check found something until a person who can write adds the
-  `policy-override` label. Sessions never add that label either. Since an
-  agent can be talked out of a finding, a pull request a policy with an
-  agent applies to is `merge-manual`.
-- **Every review thread must be resolved.** A session answers each one,
-  fixed or rejected with evidence, before resolving it.
-
-The labeling, the verdict, and the approval policies run from your
-default branch's copy of the rules, so a pull request cannot change how
-it is judged.
-
-A session never merges, never turns auto-merge on, never overrides a
-verdict, and never approves what an approval policy found.
+The labels, the verdict, and the approval policies run from your default
+branch's copy of the rules, so a pull request can't change how it is
+judged. A session never merges, never turns auto-merge on, never overrides
+a verdict, and never approves what an approval policy found.
