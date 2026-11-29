@@ -40,9 +40,8 @@ request waits for your yes. Do it on your machine, since a build in the
 cloud can't commit a workflow change.
 
 **1. Write the check,** as `.claude/approval-policies/licenses/check.mts`
-([What a check reads and prints](#what-a-check-reads-and-prints)). It is
-TypeScript, which [Node 22.18 or later](https://nodejs.org/en/download)
-runs directly:
+([What a check reads and prints](#what-a-check-reads-and-prints)). This
+example is TypeScript, but a check can be in any language:
 
 ```ts
 import { readFileSync } from "node:fs";

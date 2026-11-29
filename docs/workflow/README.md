@@ -2,7 +2,7 @@
 
 Every ticket takes the same path, from an idea to a merged pull request.
 You write the ticket and answer the questions refinement asks, then make
-two decisions: approve it, and merge its pull request. A session of your
+two decisions: approve its spec, and merge its pull request. A session of your
 coding agent does the rest.
 
 ## From a ticket to a merge
