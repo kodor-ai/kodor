@@ -2,21 +2,21 @@
 
 ### Requirement: The docs folders
 
-Lunamill SHALL behave as this line says: When a reader lists `docs/`, it holds `developing.md` and the ten folders `get-started`, `workflow`, `concepts`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, each holding the pages "The sections, in order" in this ticket names, and no other page.
+Lunamill SHALL behave as this line says: When a reader lists `docs/`, it holds `developing.md` and the ten folders `get-started`, `workflow`, `concepts`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, each holding the pages "The sections, in order" in ticket 142 names, and no other page.
 
 #### Scenario: The docs folders
 
 - **WHEN** a reader lists `docs/`
-- **THEN** It holds `developing.md` and the ten folders `get-started`, `workflow`, `concepts`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, each holding the pages "The sections, in order" in this ticket names, and no other page.
+- **THEN** It holds `developing.md` and the ten folders `get-started`, `workflow`, `concepts`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, each holding the pages "The sections, in order" in ticket 142 names, and no other page.
 
 ### Requirement: The titles
 
-Lunamill SHALL behave as this line says: When a reader opens a page "The sections, in order" names, its first heading is the title it gives there.
+Lunamill SHALL behave as this line says: When a reader opens a page "The sections, in order" in ticket 142 names, its first heading is the title it gives there.
 
 #### Scenario: The titles
 
-- **WHEN** a reader opens a page "The sections
-- **THEN** In order" names, its first heading is the title it gives there.
+- **WHEN** a reader opens a page "The sections, in order" in ticket 142 names
+- **THEN** Its first heading is the title it gives there.
 
 ### Requirement: The README is short
 
@@ -33,8 +33,8 @@ Lunamill SHALL behave as this line says: When a reader opens a page under `docs/
 
 #### Scenario: A feature page ends on its tools
 
-- **WHEN** a reader opens a page under `docs/reviews/` or `docs/cloud/`
-- **THEN** Or `docs/workflow/board.md` or `docs/concepts/specs.md`, and the feature depends on a page under `docs/integrations/`, its last heading is "On your tools", with one link to each such page.
+- **WHEN** a reader opens a page under `docs/reviews/` or `docs/cloud/`, or `docs/workflow/board.md` or `docs/concepts/specs.md`, and the feature depends on a page under `docs/integrations/`
+- **THEN** Its last heading is "On your tools", with one link to each such page.
 
 ### Requirement: The rules in the glossary
 
@@ -80,8 +80,8 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/concepts/READ
 
 #### Scenario: The Concepts overview
 
-- **WHEN** a reader opens `docs/concepts/README.md`
-- **THEN** "How Lunamill fits your repository", it says what the settings file is, what `lunamill sync` copies in, what the rules are and how a repository changes them, through the numbers under `rules` and its own `CLAUDE.md` under a heading such as "Small changes: this repository", and introduces plugins, presets, and specs, with no list of the section's pages.
+- **WHEN** a reader opens `docs/concepts/README.md`, "How Lunamill fits your repository"
+- **THEN** It says what the settings file is, what `lunamill sync` copies in, what the rules are and how a repository changes them, through the numbers under `rules` and its own `CLAUDE.md` under a heading such as "Small changes: this repository", and introduces plugins, presets, and specs, with no list of the section's pages.
 
 ### Requirement: Your commands
 
@@ -89,8 +89,8 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/get-started/c
 
 #### Scenario: Your commands
 
-- **WHEN** a reader opens `docs/get-started/commands.md`
-- **THEN** "Your commands", it shows `gate` and `test-one` with a row for each of JavaScript, Python, Go, PHP, and Rust, and one line for each other key under `commands`, linking its settings entry.
+- **WHEN** a reader opens `docs/get-started/commands.md`, "Your commands"
+- **THEN** It shows `gate` and `test-one` with a row for each of JavaScript, Python, Go, PHP, and Rust, and one line for each other key under `commands`, linking its settings entry.
 
 ### Requirement: The limitations page
 
@@ -125,8 +125,8 @@ Lunamill SHALL behave as this line says: When a page under `docs/` other than `d
 
 #### Scenario: A page's opening
 
-- **WHEN** a page under `docs/` other than `docs/developing.md`
-- **THEN** Or `README.md`, opens with a paragraph of more than three sentences, or one that starts "For someone" or "For anyone", the docs tests fail and name the page.
+- **WHEN** a page under `docs/` other than `docs/developing.md`, or `README.md`, opens with a paragraph of more than three sentences, or one that starts "For someone" or "For anyone"
+- **THEN** The docs tests fail and name the page.
 
 ### Requirement: A paragraph's length
 
@@ -134,8 +134,8 @@ Lunamill SHALL behave as this line says: When a paragraph on such a page, outsid
 
 #### Scenario: A paragraph's length
 
-- **WHEN** a paragraph on such a page
-- **THEN** Outside a list, a table, or a code block, has more than three sentences, the docs tests fail and name the page and the paragraph's first words.
+- **WHEN** a paragraph on such a page, outside a list, a table, or a code block, has more than three sentences
+- **THEN** The docs tests fail and name the page and the paragraph's first words.
 
 ### Requirement: Diagrams follow the conventions
 
@@ -143,8 +143,8 @@ Lunamill SHALL behave as this line says: When a Mermaid block on such a page is 
 
 #### Scenario: Diagrams follow the conventions
 
-- **WHEN** a Mermaid block on such a page is anything but a `flowchart`; has a class other than `yours`
-- **THEN** Or `yours` on a box whose words don't start with "You"; has `style`, `linkStyle`, `subgraph`, or a diamond; or has a label that starts with anything but a capital letter or `/`, the docs tests fail and name the page and the line.
+- **WHEN** a Mermaid block on such a page is anything but a `flowchart`; has a class other than `yours`, or `yours` on a box whose words don't start with "You"; has `style`, `linkStyle`, `subgraph`, or a diamond; or has a label that starts with anything but a capital letter or `/`
+- **THEN** The docs tests fail and name the page and the line.
 
 ### Requirement: How long the docs are
 
@@ -152,8 +152,8 @@ Lunamill SHALL behave as this line says: When the words outside fenced code bloc
 
 #### Scenario: How long the docs are
 
-- **WHEN** the words outside fenced code blocks
-- **THEN** Across every page under `docs/` but `docs/developing.md`, pass 40,000, the docs tests fail with the count. Headings and tables count; today's count, the same way, is about 81,000.
+- **WHEN** the words outside fenced code blocks, across every page under `docs/` but `docs/developing.md`, pass 40,000
+- **THEN** The docs tests fail with the count. Headings and tables count; today's count, the same way, is about 81,000.
 
 ### Requirement: A heading with nothing under it
 
