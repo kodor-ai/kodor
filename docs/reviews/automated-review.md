@@ -1,29 +1,25 @@
 # Automated PR review
 
-For someone who wants every pull request read by an agent before it
-merges. At the end each pull request you mark ready gets a review, and a
-verdict that a merge waits for.
+Every pull request you mark ready is read by your coding agent in the
+cloud, which comments on what it finds and posts a verdict. A merge waits
+for that verdict.
 
 ## What you get
 
-Once a pull request is marked ready, your coding agent reads it in the
-cloud, comments on what it finds, and posts a verdict: the "Review
-verdict" status, which passes the pull request or asks for changes. It is
-separate from your own CI, which keeps running your tests as before. A
-session that built the pull request answers the comments, as
-[Review and answer](../workflow/review.md) says.
+Comments, and a "Review verdict" status that passes the pull request or
+asks for changes, which a session then answers
+([Review and answer](../workflow/review.md)).
 
 ## What it needs
 
-A cloud runner, and your coding agent's token stored where the runner
-reads it. In an organization an owner has set up, the organization's token
-is used.
+A cloud runner, and your coding agent's token stored where it reads it,
+or the organization's.
 
 ## Turn it on
 
-Run `lunamill init` and check "An automated review of every pull request".
-It asks for the coding agent's token on your own account, stores it, and
-opens a pull request with the change
+Run `lunamill init` and check "An automated review of every pull
+request". It asks for the coding agent's token, stores it, and opens a
+pull request with the change
 ([Set up a repository](../get-started/repository.md)).
 
 **It worked when** the next pull request you mark ready gets the review's
@@ -31,38 +27,31 @@ comments and a "Review verdict" status.
 
 ## How it works
 
-- **The verdict is required** from the first run after the setup's pull
-  request merges, so a pull request cannot merge until the review passes
-  it. `lunamill init` makes it required where its token can. Where it
-  can't, init's "Left to do" says how to make it required yourself
-  ([What is left for you](../get-started/repository.md#what-is-left-for-you)).
-  While the review is off, the status passes, reading "The automated
-  review is off".
-- **Tell the reviewer about your project** in `.github/review-notes.md`,
-  which you write and Lunamill leaves alone.
+- **The verdict is required** once the setup's pull request merges, where
+  `lunamill init`'s token can require it. Where it can't, init's
+  [Left to do](../get-started/repository.md#what-is-left-for-you) says how.
+- **Tell the reviewer about your project** in `.github/review-notes.md`.
 - **Override a verdict for one commit** with the `verdict-override`
   label, which only a person adds ([Merge](../workflow/merge.md)).
-- **Each push to a pull request marked ready is reviewed again,** so a
-  draft is where to keep pushing while work goes on. Each review is a
-  session in the cloud ([What a run costs](../cloud/cloud-builds.md#what-a-run-costs)).
+- **Each push to a ready pull request is reviewed again,** and each review
+  is a session in the cloud
+  ([What a run costs](../cloud/cloud-builds.md#what-a-run-costs)). Keep
+  pushing to a draft while work goes on.
 
 ## Its settings
 
 ```yaml
-pr-review: true
+pr-review: true # false turns the review off; its status then passes
 ```
 
-`lunamill init` writes this line when you check the review. You can also
-write [`pr-review`](../reference/settings/pr-review.md#pr-review)
-yourself, or set it to `false` to turn the review off, and run
-`lunamill sync`, which changes the workflow to match.
+`lunamill init` writes [`pr-review`](../reference/settings/pr-review.md#pr-review).
+After changing it yourself, run `lunamill sync`.
 
 ## When something goes wrong
 
 A review that never starts, or stops at once, is usually the coding
 agent's token:
-[A review or a build in the cloud stops at once](../maintain/troubleshooting.md#a-review-or-a-build-in-the-cloud-stops-at-once)
-says what to do.
+[A review or a build in the cloud stops at once](../maintain/troubleshooting.md#a-review-or-a-build-in-the-cloud-stops-at-once).
 
 ## On your tools
 
