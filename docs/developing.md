@@ -159,15 +159,14 @@ through `preset` in `parseSettings`.
 - **A plugin role** goes in `ROLES` and `ROLE_SHAPE` in `src/config.mts`,
   which say its phase, whether it takes a skill or an agent, one or a
   list, and `files` or `labels`. Its keys in `SETTINGS_KEYS` follow from
-  that table. `docs/customize/plugins.md` gains its table of what it is
-  handed and
-  what it returns.
+  that table. `docs/concepts/plugins.md` gains its table of what it is
+  handed and what it returns.
 - **A key that is renamed or moved** raises the settings' `version`.
   There is no command that converts a file: the older version is refused
   with the address of a section of `docs/maintain/upgrade-notes.md`,
-  through `DOCS_PAGES` in `src/lib/docs-page.mts`, as version 1 is with
-  "Moving to settings version 2", and that section shows each key
-  before and after.
+  through `DOCS_PAGES` in `src/lib/docs-page.mts`, and that section shows
+  each key before and after. The release that first does this starts the
+  page, with that one note, and adds it to the drawer.
 
 ## Running from source
 
