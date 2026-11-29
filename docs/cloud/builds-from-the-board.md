@@ -1,8 +1,9 @@
 # Builds that start from the board
 
 Move a ticket to Ready on your board, and a build of it starts in the
-cloud. A small program of Lunamill's, the poller, watches the board and
-starts it.
+cloud. A small program of Lunamill's, the
+[poller](../reference/glossary.md#poller), watches the board and starts
+it.
 
 ## What you get
 
@@ -21,11 +22,11 @@ flowchart TB
     class ready yours
 ```
 
-| Step                          | What it gives you                                                                                        |
-| ----------------------------- | -------------------------------------------------------------------------------------------------------- |
-| [The poller](#the-poller)     | A start note on the ticket, and a build started from your default branch                                 |
-| Prepare, Session, and Publish | Commits checked and pushed by jobs with no AI: [How a cloud run is contained](../security/cloud-runs.md) |
-| The pull request              | A change ready for [review](../workflow/review.md)                                                       |
+| Step                          | What it gives you                                                                                                                            |
+| ----------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
+| [The poller](#the-poller)     | A comment on the ticket saying a build is starting, and the build                                                                            |
+| Prepare, Session, and Publish | Commits made by the session, then checked and pushed by Publish, a job with no AI: [How a cloud run is contained](../security/cloud-runs.md) |
+| The pull request              | A change ready for [review](../workflow/review.md)                                                                                           |
 
 ## What it needs
 
@@ -57,6 +58,11 @@ On your own account, `lunamill sync` writes the schedule into
 lunamill poller --once
 ```
 
+To change how often it passes, set
+[`builds.poll-minutes`](../reference/settings/builds.md#builds) to 5, 10,
+15, 30, or 60, and run `lunamill sync`, which rewrites the schedule. Then
+commit it, and merge it.
+
 A repository that follows its organization's
 [preset](../concepts/presets.md) shares the organization's poller, in
 `lunamill-poller.yml` of its `lunamill-config` repository, which
@@ -67,7 +73,8 @@ A repository that follows its organization's
 ✓ lunamill-poller.yml is enabled in acme/lunamill-config
 ```
 
-Change its `cron` line and the preset's `builds.poll-minutes` together:
+To change how often it passes, an owner edits that file's `cron` line and
+the preset's `builds.poll-minutes` together:
 [`lunamill preset check`](../concepts/writing-a-preset.md#checking-and-releasing)
 fails when they differ.
 
@@ -89,6 +96,10 @@ fails when they differ.
 - **The code host can switch a schedule off** in a quiet public
   repository. `lunamill doctor` then says how to switch it on.
 
+**It worked when** `lunamill doctor` shows `✓ lunamill.yml is enabled`,
+and a ticket you move to Ready gets a comment saying its build is
+starting, within one interval and a few minutes.
+
 ### No trigger: `manual`
 
 Moving a ticket to Ready records your approval. To build it, type
@@ -99,8 +110,9 @@ Moving a ticket to Ready records your approval. To build it, type
 ### The poller
 
 At each pass, for each ticket in Ready with the lunamill label and no
-open blocker, top first, the poller records a start note and starts a
-build. A nightly pass releases a start nothing claimed in 24 hours.
+open blocker, top first, the poller comments that a build is starting,
+and starts it. A nightly pass releases a ticket whose build never claimed it within 24
+hours.
 
 **An organization has one poller for all its repositories,** which
 [`lunamill init --org`](../get-started/organization.md#set-an-organization-up-once)

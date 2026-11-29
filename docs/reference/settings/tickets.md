@@ -84,7 +84,7 @@ tickets:
     acceptance-criteria: Acceptance criteria
 ```
 
-**On the board,** the [board sync](../../workflow/board.md) fills in
+**On the board,** the [board sync](../glossary.md#board-sync) fills in
 three fields, called Session, Runs in, and Cost unless you name others:
 
 | Key       | What it shows                                      | Kind of field                                  |
@@ -93,8 +93,9 @@ three fields, called Session, Runs in, and Cost unless you name others:
 | `runs-in` | Whether that session is on a machine or the cloud  | A single select with options Local and Actions |
 | `cost`    | Roughly what refining and building has cost so far | A number                                       |
 
-`none` stops one. A field of the wrong kind stops the board sync, naming
-it, so it never writes over yours.
+Write `none` to leave a field unfilled. When a field you name holds the
+wrong kind of value, the board sync stops and names it, rather than write
+over your data.
 
 **On the ticket,** refining writes these under headings in the
 description, unless you name a text field of the ticket
@@ -133,10 +134,10 @@ tickets:
 | `lunamill` | `lunamill`   | A ticket Lunamill works on: [Which tickets are Lunamill's](../../workflow/tickets.md#which-tickets-are-lunamills)                 |
 
 - **Write only the keys you change.** Lunamill creates the label.
-- **Each label needs its own name,** capitals aside, apart from those
-  under `code-host.labels` too where tickets share labels with pull
-  requests
-  ([GitHub Issues](../../integrations/github-issues.md#what-lunamill-can-and-cannot-do-there)).
+- **No two labels may share a name,** even differing only in capitals.
+  When your tickets live on the code host
+  ([GitHub Issues](../../integrations/github-issues.md#what-lunamill-can-and-cannot-do-there)),
+  that includes the names under `code-host.labels`.
 - **Quote a name with `: ` in it,** such as `spec: "kind: spec"`.
 - **Rename the label in the ticket system too**
   ([GitHub Issues](../../integrations/github-issues.md#by-hand)), since

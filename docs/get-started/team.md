@@ -1,8 +1,8 @@
 # Work as a team
 
 Several people can use Lunamill on one repository, each as themselves and
-on the same version. Joining a repository someone has set up takes one
-command.
+on the same version. Joining a repository someone has set up needs
+nothing set up again.
 
 ## A team
 
@@ -21,8 +21,10 @@ command.
   ([Which tickets are Lunamill's](../workflow/tickets.md#which-tickets-are-lunamills)).
 - **One person merges [updates](../maintain/updating.md),** since an
   update changes the instructions everyone's sessions follow.
-- **Check that your coding agent's plan** covers builds that run with nobody
-  watching.
+- **Check your coding agent's terms.** Builds in the cloud run on a
+  subscription's token or an API key
+  ([Claude Code's tokens](../integrations/claude-code.md#tokens-and-secrets)):
+  check that your plan allows that use, with nobody watching.
 
 ## Joining a repository that is already set up
 
@@ -38,14 +40,17 @@ part that is off.
 
 ## In a session on another machine
 
-A session your coding agent's vendor hosts starts without Lunamill, and
-its hooks stop its commands until it's there. Put this in the setup of
-the session's environment:
+A session your coding agent's vendor hosts, such as
+[Claude Code on the web](../integrations/claude-code.md#hooks), starts
+without Lunamill, and its hooks stop its commands until it's there. Put
+this in the setup of the session's environment:
 
 ```bash
 npm install -g @lunamill-ai/lunamill
 ```
 
 Then sign in there, as [What you need](repository.md#what-you-need) says.
+Board and ticket commands don't work in such a session
+([Claude Code's limits](../integrations/claude-code.md#limits-that-come-from-claude-code)).
 
 **It worked when** `lunamill`, run there, prints the list of its commands.

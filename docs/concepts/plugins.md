@@ -24,7 +24,7 @@ leaving one out never turns a step off: Lunamill's own does the work.
 [`plugins`](../reference/settings/plugins.md#plugins) has the shape of each
 key.
 
-| Role            | Settings key                                                                       | What it does                                    | Without one                                |
+| Role            | Settings key                                                                       | What it does                                    | What does it without one                   |
 | --------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------ |
 | `refiner`       | [`plugins.refine.refiner`](../reference/settings/plugins.md#pluginsrefine)         | Refines a ticket, in place of `lunamill-refine` | `lunamill-refine`                          |
 | `mockups`       | [`plugins.refine.mockups`](../reference/settings/plugins.md#pluginsrefine)         | Makes pictures for a decision about the look    | `lunamill-design` on a website, else words |
@@ -34,8 +34,9 @@ key.
 | `test-reviewer` | [`plugins.test.reviewers`](../reference/settings/plugins.md#pluginstest)           | Reads new and changed tests                     | `lunamill-test-reviewer`                   |
 | `resolver`      | [`plugins.conflicts.resolvers`](../reference/settings/plugins.md#pluginsconflicts) | Rebuilds its files after a merge conflict       | A merge by hand                            |
 
-A reviewer is an agent, which reads and changes nothing. Every other role
-is a skill, which the session follows itself.
+The two reviewer roles, `reviewer` and `test-reviewer`, take agents,
+which read and change nothing. Every other role takes a skill, which the
+session follows itself.
 
 ## Refining
 
@@ -48,16 +49,23 @@ plugins:
       skill: acme-refine
 ```
 
-| Step        | What happens                                                                                                                                             |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **Called**  | By `lunamill-refine`, before it does anything, and by `lunamill-build` on a ticket with no criteria yet, or one you approved while its questions waited  |
-| **Handed**  | The ticket's key. For questions you approved while they waited, also "approved while waiting: fold the approvers' replies into the body, post no marker" |
-| **Returns** | A ticket a build can start from, with everything listed below                                                                                            |
-| **Then**    | The ticket waits for your approval                                                                                                                       |
+| Step        | What happens                                                                                                                                            |
+| ----------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **Called**  | By `lunamill-refine`, before it does anything, and by `lunamill-build` on a ticket with no criteria yet, or one you approved while its questions waited |
+| **Handed**  | The ticket's key, and for a ticket approved while it waited, the words below                                                                            |
+| **Returns** | A ticket a build can start from, with everything listed below                                                                                           |
+| **Then**    | The ticket waits for your approval                                                                                                                      |
+
+**Approved while waiting** is a ticket you approved while its questions
+were still open on it. `lunamill-build` then hands your refiner the words
+"approved while waiting: fold the approvers' replies into the body, post no
+marker": write the replies of anyone who can write to the repository into
+the ticket's body, and post none of the markers below.
 
 **What a refiner must deliver,** since the board and the build read it:
 
-- **The three markers:** `lunamill ticket refining N` when it starts,
+- **The three markers,** the status comments the board reads:
+  `lunamill ticket refining N` when it starts,
   `lunamill ticket waiting N` when it has asked you something, and
   `lunamill ticket refined N` when the ticket is ready for approval.
 - **The `spec` label, decided,** with `lunamill ticket label N --add spec`
@@ -67,6 +75,9 @@ plugins:
   `## Decisions` and `## Acceptance criteria`, or, with `spec`,
   `## Decisions`, `## Spec`, and `## For the builder` with `### Design` and
   `### Tasks`.
+- **A `## Threats` section** when the ticket names a credential the
+  repository doesn't have, or write access for a workflow
+  ([Refine a ticket](../workflow/refine.md#lunamill-refine)).
 
 `lunamill ticket refined N` refuses a body missing a section, and names
 it, such as `missing: ### Tasks under ## For the builder`. Have your

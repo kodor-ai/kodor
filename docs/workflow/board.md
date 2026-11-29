@@ -1,8 +1,8 @@
 # Board
 
 A board shows every ticket's state in one view, a column for each state,
-and Lunamill keeps it up to date. `lunamill status` prints the same
-picture in a terminal.
+and the [board sync](../reference/glossary.md#board-sync) keeps it up to
+date. `lunamill status` prints the same picture in a terminal.
 
 ## What you get
 
@@ -85,6 +85,9 @@ Lunamill never renames or deletes your columns. Your board's own
 automations, such as moving a closed ticket to Done, may fight the board
 sync: turn them off if tickets jump unexpectedly.
 
+With no refining column, moving a ticket back to Backlog does nothing,
+since it already shows there while it is refined.
+
 ### Your tickets already have fields
 
 When your tickets have text fields of their own, such as "Acceptance
@@ -144,6 +147,8 @@ the ticket field for each part. `lunamill init` writes all three.
 
 Run `lunamill board check`: it marks a problem with ✗, such as a column
 your settings name that the board lacks.
+[Commands](../reference/cli.md#setting-up) says what to do about each
+mark.
 
 ## On your tools
 

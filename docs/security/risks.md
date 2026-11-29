@@ -6,7 +6,7 @@ repository's settings have to close.
 
 ## In the cloud
 
-A session in the cloud holds no sign-in, reaches only the npm registry
+A [session](../reference/glossary.md#session) in the cloud holds no sign-in, reaches only the npm registry
 and the hosts under [`builds.hosts`](../reference/settings/builds.md#builds),
 and a job with no AI checks what it left
 ([How a cloud run is contained](cloud-runs.md)). It reads tickets,
@@ -15,15 +15,19 @@ take it over. A hijacked session could still:
 
 - **Write bad code,** which your CI and your read of it catch.
 - **Talk the automated review into "ready",** when the session is the
-  review's. Nothing merges itself by default, but a pull request that
-  touches only files you let [merge themselves](../reviews/auto-merge.md)
-  would.
+  review's. A pull request merges itself only where you allowed it, with
+  [`auto-merge`](../reference/settings/auto-merge.md#auto-merge) patterns, or as a dependency
+  bot's [minor or patch update](../cloud/dependency-updates.md), so one of
+  those could merge.
 - **Post on its own ticket and pull request,** open a new ticket from a
   Conflict or Dependency run, and resolve its own threads.
 - **Use up session minutes,** up to
   [`session-minutes`](../reference/settings/session-minutes.md#session-minutes).
 - **Close another ticket** through words hidden in a commit, when you
-  merge its pull request. You'd reopen it.
+  merge its pull request. Publish refuses the usual wordings and asks the
+  code host what the pull request would close, but the merge's own
+  message, written when you merge, can hold words neither reads. You'd
+  reopen that ticket.
 - **Give away what it read,** three ways: by publishing a package to npm
   with a token planted in what it reads, through a host under
   `builds.hosts`, or in its own comments and commits, which nothing
@@ -40,7 +44,7 @@ key to your code host.
 ## On your machine
 
 A session has your sign-in and your network, and acts as you. Lunamill's
-guards are tripwires, not locks: they stop the ordinary ways of doing
+[guards](../reference/glossary.md#guard) are tripwires, not locks: they stop the ordinary ways of doing
 these, not a script written to get around them.
 
 - Committing or pushing to your default branch, and force pushing.

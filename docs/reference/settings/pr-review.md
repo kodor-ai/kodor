@@ -15,7 +15,8 @@ pr-review: true
 - **`false`, or deleting the line,** turns it off after a sync. `false`
   also turns off a review a [preset](presets.md#presets) turns on.
 - **The reviewer may run the pull request's code** to confirm something,
-  in [the session's sandbox](../../security/cloud-runs.md#what-a-cloud-run-is),
+  in the sandbox of its [cloud run](../glossary.md#cloud-run)
+  ([What a cloud run is](../../security/cloud-runs.md#what-a-cloud-run-is)),
   with no sign-in to your code host.
 - **`pr-review: {}`,** from an older file, fails `lunamill config check`.
 

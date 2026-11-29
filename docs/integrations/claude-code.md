@@ -1,13 +1,13 @@
 # Claude Code
 
-The coding agent: every session runs in it, on your machine and in the
-cloud.
+The coding agent: every [session](../reference/glossary.md#session) runs
+in it, on your machine and in the cloud.
 
 ## What Lunamill uses it for
 
 ### Skills in Claude Code
 
-Each skill is a slash command, such as `/lunamill-refine 12`
+Each [skill](../reference/glossary.md#skill) is a slash command, such as `/lunamill-refine 12`
 ([Skills and agents](../reference/skills.md#at-a-glance)). `lunamill sync`
 writes them to `.claude/skills/lunamill-*/`, and its agents to
 `.claude/agents/lunamill-*.md`. Your own go beside them, and a
@@ -18,16 +18,17 @@ root and beside the code they govern.
 
 ## You need
 
-Claude Code, signed in: `claude --version` prints its version. If it
-doesn't, [install it](https://claude.com/claude-code), run `claude`, and
-sign in.
+Claude Code, installed and signed in. `claude --version` prints its
+version once it is [installed](https://claude.com/claude-code). Then run
+`claude`: if you aren't signed in, it asks you to, and `/login` signs in
+again later.
 
 ## What setup adds
 
 Every file setup writes in your repository, and what
 [`lunamill remove`](../maintain/removing.md) does with it:
 
-| What                                                                                          | What `lunamill remove` does               |
+| What it writes                                                                                | What `lunamill remove` does               |
 | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
 | `.claude/lunamill.yaml`, `.claude/lunamill.lock`, and `.claude/lunamill/`                     | Deletes them                              |
 | `.claude/skills/lunamill-*/` and `.claude/agents/lunamill-*.md`                               | Deletes them                              |
@@ -45,8 +46,11 @@ Lunamill's own is installed in the repository
 ## Tokens and secrets
 
 Sessions on your machine use your own sign-in. Sessions in the cloud read
-`CLAUDE_CODE_OAUTH_TOKEN`, which `claude setup-token` prints, or an API key
-as `ANTHROPIC_API_KEY`.
+the secret `CLAUDE_CODE_OAUTH_TOKEN`, which `claude setup-token` prints, or
+an API key as `ANTHROPIC_API_KEY`. On your own account, `lunamill init`
+stores it as a secret of the repository; in an organization,
+`lunamill init --org` stores it once, as a secret of the organization
+([Secrets](../security/credentials.md#secrets)).
 
 ### When the Claude token's year is up
 
@@ -61,8 +65,9 @@ session as it starts:
 
 **On your own account,** run `lunamill init` there and press Enter at
 `Make a new one now?`. It runs `claude setup-token`, which takes any code
-your browser gives you, then prints the line to paste, starting
-`sk-ant-oat01-`. **It worked when** it prints
+your browser gives you and prints a line starting `sk-ant-oat01-`, to
+paste at the prompt `lunamill init` is waiting on. **It worked when**
+it prints
 `Stored for sam/notes, and on this machine for your next repository.`
 
 Then run `lunamill init` in each of your other repositories, and press
@@ -79,7 +84,7 @@ Re-run a failed run from its page on the Actions tab.
 
 ### Hooks
 
-`sync` adds six hooks to `.claude/settings.json`. They run in sessions on
+`sync` adds six [hooks](../reference/glossary.md#hook) to `.claude/settings.json`. They run in sessions on
 a machine, never in the cloud:
 
 - **Before a shell command:** blocks a commit on your default branch, a

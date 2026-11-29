@@ -40,14 +40,18 @@ with a space, `..`, `//`, `~`, `^`, `:`, `?`, `*`, `[`, or `\`:
 **It worked when**, after `lunamill sync`, `lunamill ticket branch 12`
 prints the name, such as `feature/octocat/12`.
 
-A ticket built again starts fresh when its old branch's pull request
-merged with nothing pushed since. When that pull request is open, work
-it with `/lunamill-address-review N`. Otherwise the build stops, so no
-work is lost:
+A ticket built a second time finds its old branch, and what happens
+depends on that branch's pull request:
 
-```text
-Branch 12 is already on origin, with work no pull request merged. Open a pull request from it to keep that work, or delete it with: git push origin --delete 12
-```
+- **Merged, with nothing pushed since:** the build starts fresh.
+- **Open:** the build stops. Work that pull request with
+  `/lunamill-address-review N` instead.
+- **Anything else:** the build stops, so no work is lost, and says what
+  to do:
+
+  ```text
+  Branch 12 is already on origin, with work no pull request merged. Open a pull request from it to keep that work, or delete it with: git push origin --delete 12
+  ```
 
 ## `code-host.labels`
 
@@ -71,7 +75,7 @@ code-host:
 | `verdict-override` | A person passed the [`pr-review`](pr-review.md#pr-review) verdict on the newest commit                                                      |
 | `policy-override`  | A person accepted what an [approval policy](approval-policies.md#approval-policies) found on the newest commit                              |
 
-- **Only a person adds an override.** Sessions never do, under any name.
+- **Only a person adds an override.** [Sessions](../glossary.md#session) never do, under any name.
 - **A name takes effect once it's on your default branch,** since the
   workflows that read it run from there.
 - **The rules under [`tickets.labels`](tickets.md#ticketslabels) hold

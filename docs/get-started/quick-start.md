@@ -37,7 +37,7 @@ It asks how a build names its branch, and which spec tool you use: press
 Enter, then choose None. Of the optional parts, uncheck the three that
 start checked, since each needs a token or a secret.
 
-With "A board" checked, init reads your board and has your coding agent
+When you check "A board" later, init reads your board and has your coding agent
 match its columns and your ticket fields to Lunamill's. You confirm, and
 nothing is guessed after that.
 
@@ -66,8 +66,8 @@ When your command fails, init commits nothing: fix it, and run init
 again. On a public repository, init needs admin rights
 ([A public repository](../integrations/github.md#a-public-repository)).
 
-**It worked when** init prints `✓ Opened`, and the checks it prints last
-show ✓, or `-` for a part you left off.
+**It worked when** init prints `✓ Opened`, and the checks it prints last,
+under `Checks`, show ✓, or `-` for a part you left off.
 
 ## 3. Merge the setup
 

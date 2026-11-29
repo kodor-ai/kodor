@@ -1,7 +1,8 @@
 # Example settings files
 
-The skills, agents, and scripts these files name would have to exist in
-your repository for `lunamill config check` to pass.
+Three whole settings files to start from. The skills, agents, and
+scripts they name must exist in your repository for
+`lunamill config check` to pass.
 
 ## A web application with its own reviewers
 
@@ -84,8 +85,9 @@ pr-review: true
 
 ## A small website
 
-A marketing site with a board and the defaults, so builds start only
-when someone asks a session.
+A marketing site with a board and the defaults, so a build starts only
+when someone runs `/lunamill-build N` in a
+[session](../glossary.md#session).
 
 ```yaml
 # $schema: https://raw.githubusercontent.com/lunamill-ai/lunamill/main/settings.schema.json
@@ -117,9 +119,10 @@ commands:
 
 ## A project that isn't JavaScript
 
-A PHP library whose cloud sessions copy the dependencies
-`build-setup` installed, as its `CLAUDE.md` says. Docs merge unread, and
-a reviewer of its own reads changes to its public API.
+A PHP library. Its `CLAUDE.md` tells a session in the cloud to copy what
+`build-setup` installed with `cp -R vendor ../work/`
+([`commands.build-setup`](commands.md#commandsbuild-setup)). Docs merge
+unread, and a reviewer of its own reads changes to its public API.
 
 ```yaml
 # $schema: https://raw.githubusercontent.com/lunamill-ai/lunamill/main/settings.schema.json

@@ -18,11 +18,11 @@ flowchart TB
     pr -->|"CI or review finishes"| start
 ```
 
-| Job     | What it does                                                                                                                                        |
-| ------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prepare | Decides whether there is anything to do, claims the ticket of a build, and hands over the code, the ticket, and what the session may read, as files |
-| Session | Runs the skill on those files, in the coding agent's sandbox. Its commands reach the npm registry, the hosts you list, and nothing else             |
-| Publish | Checks the commits and requests the session left, then pushes, opens the pull request, replies, and comments. It runs nothing the session wrote     |
+| Job                                         | What it does                                                                                                                                        |
+| ------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Prepare](../reference/glossary.md#prepare) | Decides whether there is anything to do, claims the ticket of a build, and hands over the code, the ticket, and what the session may read, as files |
+| [Session](../reference/glossary.md#session) | Runs the skill on those files, in the coding agent's sandbox. Its commands reach the npm registry, the hosts you list, and nothing else             |
+| [Publish](../reference/glossary.md#publish) | Checks the commits and requests the session left, then pushes, opens the pull request, replies, and comments. It runs nothing the session wrote     |
 
 | Run        | What starts it                                                                                                                                     | What its session does                                                         |
 | ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
@@ -66,7 +66,12 @@ answers at most:
 This waits for a person: it has had 4 answers. What is still open is in its checks and threads.
 ```
 
-A pull request from a fork starts no run.
+A pull request from a fork starts no run, and neither does one into a
+branch other than your default branch, whose verdict waits for a person
+once it is marked ready.
+
+A round of review in the cloud is slow: each answer is a new run on new
+machines, which installs everything again.
 
 ## What each job holds
 

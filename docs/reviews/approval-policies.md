@@ -2,7 +2,7 @@
 
 An approval policy makes a pull request wait for a person's yes when a
 check of yours finds something, such as a dependency under a license you
-haven't allowed. A session can fix what a check finds, but never say
+haven't allowed. A [session](../reference/glossary.md#session) can fix what a check finds, but never say
 "yes, anyway". Every repository already has one policy,
 [`credentials`](credentials-policy.md#lunamills-own-policy).
 
@@ -78,19 +78,20 @@ approval-policies:
     files: [package-lock.json] # the changed files that set it off
 ```
 
-**3. Try it** on a branch that adds a dependency whose license
-`allowed.json` leaves out. It checks your branch's changes and posts
-nothing:
+**3. Try it** on a branch that adds a dependency under a license
+`allowed.json` leaves out, such as GPL-3.0. It checks your branch's
+changes and posts nothing:
 
 ```console
 $ lunamill approval-policies check
 approval-policies: 1 applies, for the 2 files changed since origin/main
 ? licenses: 1 waiting for approval
-  package-lock.json  A dependency is MIT, which is not allowed
+  package-lock.json  A dependency is GPL-3.0, which is not allowed
 ```
 
-**4. Merge it.** If you turned `credentials` off, run `lunamill sync`
-first, which adds the job that runs policies, then commit it all.
+**4. Merge it:** commit and push it all, open a pull request, and merge
+it. If you turned `credentials` off, run `lunamill sync` first, which
+adds the job that runs policies.
 
 **It worked when** the next pull request that changes
 `package-lock.json` shows `licenses` in its **Approval policies** status,
@@ -116,7 +117,7 @@ signs in as you:
 $ lunamill approval-policies check --pull 212
 approval-policies: 1 applies, for the 2 files #212 changed
 ? licenses: 1 waiting for approval
-  package-lock.json  A dependency is GPL-3.0, which is not allowed
+  package-lock.json  A dependency is AGPL-3.0, which is not allowed
 ```
 
 A broken check exits 1, while a policy that waits exits 0:
@@ -145,6 +146,12 @@ flowchart TB
     classDef yours fill:#1d4ed8,color:#fff,stroke:#1d4ed8
     class fix,label yours
 ```
+
+| Step              | What it gives you                                                                       |
+| ----------------- | --------------------------------------------------------------------------------------- |
+| Your check        | Findings, or nothing ([What a check reads and prints](#what-a-check-reads-and-prints))  |
+| Your agent        | A judgment on those findings ([Checking with an agent](#checking-with-an-agent))        |
+| Approval policies | A status that holds the merge ([When a pull request waits](#when-a-pull-request-waits)) |
 
 Text in a change can talk an agent out of a finding. So a pull request an
 agent cleared still waits for a person to merge it, whatever
@@ -223,17 +230,18 @@ approval-policies:
     files: ["./db/migrations/**"] # ./ is each of those folders
 ```
 
-| Key     | What it says                                    | Required or default       |
-| ------- | ----------------------------------------------- | ------------------------- |
-| `name`  | What the status calls the policy                | Required                  |
-| `run`   | A command that checks a change                  | One of `run` and `agent`  |
-| `agent` | An agent that checks it                         | One of `run` and `agent`  |
-| `in`    | The folders it applies to                       | The whole repository      |
-| `files` | The changed files that set it off               | Every file in its folders |
-| `off`   | `true` turns off a preset's policy of that name | Not set                   |
+| Key     | What it says                                    | Required or default                                            |
+| ------- | ----------------------------------------------- | -------------------------------------------------------------- |
+| `name`  | What the status calls the policy                | Required                                                       |
+| `run`   | A command that checks a change                  | One of `run` and `agent`                                       |
+| `agent` | An agent that checks it                         | One of `run` and `agent`                                       |
+| `in`    | The folders it applies to, each on its own      | One of `in` and `files`. Without it, the whole repository      |
+| `files` | The changed files that set it off               | One of `in` and `files`. Without it, every file in its folders |
+| `off`   | `true` turns off a preset's policy of that name | Not set                                                        |
 
-A policy needs `in`, `files`, or both, and takes effect once it merges.
-`lunamill config explain` shows the policies in effect.
+`lunamill config check` refuses a policy with neither `in` nor `files`:
+write `files: ["**"]` to check every change. A policy takes effect once
+it merges, and `lunamill config explain` shows those in effect.
 
 ### Ship a policy in a preset
 
@@ -255,7 +263,7 @@ approval-policies:
 While anything waits, the **Approval policies** status is pending and the
 pull request can't merge.
 
-| What the status shows                                                                         | Why                                                                                             |
+| What the Approval policies status shows                                                       | What it means                                                                                   |
 | --------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- |
 | `Nothing to approve`                                                                          | Nothing was found                                                                               |
 | `migrations: cleared by rollback-checker, not a person`                                       | An agent cleared it                                                                             |

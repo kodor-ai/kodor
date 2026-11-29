@@ -2,7 +2,8 @@
 
 A build in the cloud takes an approved ticket to a pull request on your
 code host's cloud runner, with nobody at the keyboard. Building on your
-machine, with `/lunamill-build 12`, needs none of this.
+machine, with `/lunamill-build 12` in a [session](../reference/glossary.md#session),
+needs none of this.
 
 ```console
 $ lunamill build 12
@@ -37,7 +38,7 @@ run it started.
 ### What a build in the cloud does
 
 Anyone who can write to the repository can start one. The build takes
-the ticket with a [claim](../reference/glossary.md#the-words), and the
+the ticket with a [claim](../reference/glossary.md#claim), and the
 run's log shows what the session says and runs.
 
 The review, and the answers to it, are runs of their own
@@ -128,8 +129,14 @@ Not pushed: commit 3c9f730 changes .github/workflows/ci.yml, which a build in th
 Build this ticket on your computer: tell a session to work it. The commits are in the run: https://your-code-host/your-name/your-repo/runs/123456789
 ```
 
-Build it with `/lunamill-build 12` on your machine. The run keeps the
-commits for seven days, in the artifact named `out-`.
+Build it with `/lunamill-build 12` on your machine, which builds the
+ticket again and doesn't use the cloud's commits. To look at those, the
+run keeps them for seven days, in its artifact `out-build`:
+
+```bash
+gh run download 123456789 -n out-build   # the run's number, from its address
+git fetch build.bundle HEAD:cloud-12      # its commits, on a branch of their own
+```
 
 Publish also refuses commits that add a symbolic link or a submodule,
 merge anything but your default branch, are in another person's name,

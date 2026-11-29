@@ -1,6 +1,7 @@
 # `rules`
 
-Two numbers Lunamill's rules use, for a repository that wants others.
+Two numbers that [Lunamill's rules](../glossary.md#rules) use, which a
+repository can change.
 
 ```yaml
 rules:
@@ -18,5 +19,5 @@ rules:
   the rules and skills that use it.
 - **It worked when** `lunamill config explain` shows your number beside the
   setting.
-- **Any other rule** you change in your own instructions for the coding
-  agent, such as `CLAUDE.md`, which win over Lunamill's.
+- **To change any other rule,** say so in your own instructions for the
+  coding agent, such as `CLAUDE.md`. They win over Lunamill's rules.

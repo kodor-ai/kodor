@@ -1,6 +1,6 @@
 # Dependency updates
 
-Each pull request your dependency bot opens is moved toward merged, by a
+Each pull request your [dependency bot](../reference/glossary.md#dependency-bot) opens is moved toward merged, by a
 run in the cloud three times a day. To do it yourself, type
 `/lunamill-deps` in a session.
 
@@ -18,20 +18,29 @@ a check to make it pass: pin or downgrade the dependency, skip or loosen
 a test, lower a coverage threshold, or relax a lint rule or type
 setting. When that is the only fix, it opens a ticket instead.
 
-A minor or patch update merges by itself once its checks pass, since
-Lunamill turns auto-merge on for it
-([GitHub Actions](../integrations/github-actions.md#the-jobs) lists the
-job). A major version waits for you.
+**Minor and patch updates merge themselves.** In a repository with a
+dependency bot's settings file, Lunamill turns on auto-merge for each of
+the bot's minor or patch updates, and it merges once its required checks
+pass ([GitHub Actions](../integrations/github-actions.md#the-jobs) lists
+the job). A major version, and an update that names Lunamill, waits for
+you.
 
 ## What it needs
 
-A dependency bot that opens pull requests in your repository.
+- A dependency bot that opens pull requests in your repository.
+- For the runs in the cloud, what
+  [builds in the cloud](cloud-builds.md#what-it-needs) need: your coding
+  agent's token, and the token builds act with, or the organization's
+  app.
+- For updates that merge themselves, a token that can turn auto-merge on:
+  the organization's app, or `LUNAMILL_AUTOMERGE_TOKEN`
+  ([Secrets](../security/credentials.md#secrets)).
 
 ## Turn it on
 
 Add your dependency bot's settings file
-([GitHub](../integrations/github.md#dependabot) names it), run
-`lunamill sync`, and commit what it changed with the file.
+([GitHub](../integrations/github.md#dependabot) names it), and run
+`lunamill sync`. Commit and push both, open a pull request, and merge it.
 
 **It worked when** `lunamill sync` writes `.claude/skills/lunamill-deps/`.
 Once that is merged, the bot's open pull requests are looked after three

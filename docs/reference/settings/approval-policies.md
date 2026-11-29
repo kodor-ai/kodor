@@ -20,6 +20,8 @@ approval-policies:
 - **Its keys** are `name`, `run`, `agent`, `in`, `files`, and `off`
   ([The settings](../../reviews/approval-policies.md#the-settings)).
 - **Lunamill adds one policy of its own, `credentials` ([Lunamill's own policy](../../reviews/credentials-policy.md#lunamills-own-policy)), which `off: true` turns off.**
+- **It worked when** the next pull request that touches a policy's
+  `files` shows it in the Approval policies status.
 - **Turning every policy off, or the first back on,** changes
   `.github/workflows/lunamill.yml`, so run `lunamill sync` and commit it
   from your computer.

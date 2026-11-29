@@ -1,8 +1,16 @@
 # `presets`
 
 Settings shared by several repositories, each a folder in a repository on
-your code host. A later preset wins over an earlier one, and your own
-settings win over every preset's.
+your code host. Add one with:
+
+```bash
+lunamill preset add acme/lunamill-config
+```
+
+It writes the name here, pins the preset to one commit in
+`.claude/lunamill.lock`, and syncs. `lunamill preset remove NAME` undoes
+it. With two or more, a later preset wins over an earlier one, and your
+own settings win over every preset's:
 
 ```yaml
 presets:
@@ -13,10 +21,11 @@ presets:
 - **Default:** none.
 - **A name is `OWNER/NAME`,** the repository that holds the preset, with
   `//FOLDER` for one kept in a folder.
-- **Add or remove one** with `lunamill preset add NAME` or
-  `lunamill preset remove NAME`, which pin it to one commit in
-  `.claude/lunamill.lock` and sync. A name written here by hand isn't
-  pinned, so the next sync stops and names the command that pins it.
+- **The pin moves** when you merge the update job's pull request, or run
+  `lunamill update`
+  ([When a preset changes](../../concepts/presets.md#when-a-preset-changes)).
+  A name written here by hand isn't pinned, so the next sync stops and
+  names the command that pins it.
 - **While setting a repository up,** use `lunamill init --preset NAME`, or
   choose from the list init offers
   ([Adding a preset](../../concepts/presets.md#adding-a-preset)).

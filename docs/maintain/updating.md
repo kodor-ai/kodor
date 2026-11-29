@@ -6,8 +6,9 @@ afterward.
 
 ## What happens
 
-Your repository names one exact version of Lunamill, in
-`.claude/lunamill.lock` and the two workflow files. Every `lunamill`
+Your repository names one exact version of Lunamill, in its
+[lock](../reference/glossary.md#lock), `.claude/lunamill.lock`, and the two
+workflow files. Every `lunamill`
 command run there, on any machine and in the cloud, runs that version.
 
 1. Lunamill's update job runs at 01:00, 13:00, and 19:00 UTC. When a newer
@@ -27,7 +28,7 @@ command run there, on any machine and in the cloud, runs that version.
    ```
 
 The job needs [builds in the cloud](../cloud/cloud-builds.md), whose token
-opens the pull request. A change to a [preset](../concepts/presets.md)
+opens the pull request. A change to a [preset](../reference/glossary.md#preset)
 arrives the same way
 ([When a preset changes](../concepts/presets.md#when-a-preset-changes)).
 

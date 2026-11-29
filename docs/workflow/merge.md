@@ -38,7 +38,7 @@ under
 
 - **`merge-automatic`**: every file is allowed by your
   [`auto-merge`](../reference/settings/auto-merge.md#auto-merge) settings,
-  and none of its commands held it. It merges itself once every check
+  and none of the commands listed there held it. It merges itself once every check
   passes: [PRs that merge themselves](../reviews/auto-merge.md).
 - **`merge-manual`**: anything else, including a pull request that an
   approval policy with an agent applies to. It waits for you, and a "Who

@@ -11,6 +11,9 @@ and resolves its thread.
 Here 15 is the pull request's number. The session that built it runs
 this after every push without being asked.
 
+**It worked when** every thread has a reply and is resolved, and the
+checks pass.
+
 ## `lunamill-address-review`
 
 It works everything between a pull request and its merge: threads from
@@ -42,6 +45,12 @@ by that skill. When the two sides contradict each other, it pushes
 nothing, comments why, and opens a ticket, since which side wins is yours
 to decide.
 
-`lunamill-address-review` calls it, or ask for it: "resolve the conflicts
-on 280". In the cloud, a run looks for conflicts after each push to your
+`lunamill-address-review` calls it, or you run it for one pull request:
+
+```text
+/lunamill-resolve-conflicts 280
+```
+
+**It worked when** the pull request no longer conflicts and its checks
+pass. In the cloud, a run looks for conflicts after each push to your
 default branch, and nightly.

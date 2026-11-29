@@ -5,10 +5,10 @@ owns the repository, with a column for each of a ticket's states.
 
 ## What Lunamill uses it for
 
-The board sync moves each ticket to its column, in the Project's Status
+The [board sync](../reference/glossary.md#board-sync) moves each ticket to its column, in the Project's Status
 field, and writes three fields of Lunamill's own:
 
-- **Session:** which session is on the ticket, or "Waiting on you".
+- **Session:** which [session](../reference/glossary.md#session) is on the ticket, or "Waiting on you".
 - **Runs in:** "local" or "Actions".
 - **Cost:** an estimate of what refining and building the ticket used.
 
@@ -44,9 +44,8 @@ The sync never creates, renames, or removes a column or field:
 
 - **A Project's field holds at most 1,024 characters,** too few for a
   Spec. Use an [issue field](github-issues.md#set-it-up) instead.
-- **Untested:** a board an organization owns, and GitHub's built-in board
-  automations, such as moving a closed issue to Done, which may fight the
-  sync.
+- **GitHub's built-in board automations,** such as moving a closed issue
+  to Done, may fight the sync.
 
 ## When something goes wrong
 

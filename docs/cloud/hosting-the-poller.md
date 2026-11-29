@@ -23,7 +23,13 @@ builds:
 
 Run the image at the `version:` of your `.claude/lunamill.lock`, with the
 two variables [What it reads](builds-from-the-board.md#what-it-reads)
-names. `lunamill init` prints the exact line, and on your machine it is:
+names. `LUNAMILL_BOARD_TOKEN` is a classic token with `repo`, `project`,
+and `workflow` ([Secrets](../security/credentials.md#secrets)). On your
+own account it is the access token `lunamill init` stored, which a
+secret can't give back, so copy it from
+[the file on your machine](../security/credentials.md#the-file-on-your-machine).
+
+`lunamill init` prints the exact line, and on your machine it is:
 
 ```bash
 docker run \

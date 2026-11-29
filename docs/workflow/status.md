@@ -26,6 +26,10 @@ In progress  1
 **It worked when** it lists your open tickets, or each state with nothing
 under it. `lunamill status --watch` reads it again every 15 seconds.
 
+**⚠ stale** means a session has held the ticket in its state for over a
+day. If it closed or crashed, start the command again in a new session
+([Troubleshooting](../maintain/troubleshooting.md#the-session-was-closed-or-crashed-partway)).
+
 **Waiting on you** in the Session column means nothing moves until you
 act: a refinement waits for your answers or your approval, or a build
 stopped. The ticket's last comment says which.

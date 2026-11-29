@@ -7,7 +7,7 @@ for that verdict.
 ## What you get
 
 Comments, and a "Review verdict" status that passes the pull request or
-asks for changes, which a session then answers
+asks for changes, which a [session](../reference/glossary.md#session) then answers
 ([Review and answer](../workflow/review.md)).
 
 ## What it needs
@@ -30,7 +30,8 @@ comments and a "Review verdict" status.
 - **The verdict is required** once the setup's pull request merges, where
   `lunamill init`'s token can require it. Where it can't, init's
   [Left to do](../get-started/repository.md#what-is-left-for-you) says how.
-- **Tell the reviewer about your project** in `.github/review-notes.md`.
+- **Tell the reviewer what to check beyond your `CLAUDE.md`** in
+  `.github/review-notes.md`, such as how to run one test file.
 - **Override a verdict for one commit** with the `verdict-override`
   label, which only a person adds ([Merge](../workflow/merge.md)).
 - **Each push to a ready pull request is reviewed again,** and each review

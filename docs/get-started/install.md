@@ -11,8 +11,8 @@ npm install -g @lunamill-ai/lunamill
 commands.
 
 Lunamill adds nothing of Node's to your repository, whatever its
-language, apart from a spec tool's `package.json` if you choose a spec
-tool that npm installs. Before you set up a new repository, update the
+language, apart from a `package.json` if you choose a
+[spec tool](../concepts/specs.md) that npm installs. Before you set up a new repository, update the
 command, since `lunamill init` sets it up with the version installed:
 
 ```bash
@@ -23,18 +23,18 @@ npm install -g @lunamill-ai/lunamill@latest
 
 Each repository names its version of Lunamill in the `version:` line of
 `.claude/lunamill.lock`, and the command you installed runs that one
-there:
-
-| Where you run `lunamill`                       | What runs                                                     |
-| ---------------------------------------------- | ------------------------------------------------------------- |
-| A repository whose lock names a version        | That version, downloaded the first time                       |
-| A repository not set up yet, or outside one    | The version installed on your machine                         |
-| `lunamill update`, anywhere                    | The version installed, which hands the sync to the newest one |
-| With `LUNAMILL_VERSION=0.3.0` before a command | That release, for that one command                            |
+there. The first time, it downloads it, and says so:
 
 ```text
 Downloading Lunamill 0.3.0, which this repository names. This happens once.
 ```
+
+| When you run `lunamill`                        | What runs                                                                    |
+| ---------------------------------------------- | ---------------------------------------------------------------------------- |
+| In a repository whose lock names a version     | That version                                                                 |
+| In a repository not set up yet, or outside one | The version installed on your machine                                        |
+| As `lunamill update`, anywhere                 | The version installed, which has the newest release rewrite Lunamill's files |
+| With `LUNAMILL_VERSION=0.3.0` before it        | That release, for that one command                                           |
 
 Downloaded versions are kept in `~/.cache/lunamill/`, or under
 `$XDG_CACHE_HOME` when that is set, and the folder is safe to delete. A

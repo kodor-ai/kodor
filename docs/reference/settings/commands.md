@@ -1,6 +1,6 @@
 # `commands`
 
-Your project's own commands: how a session checks a change, runs one
+Your project's own commands: how a [session](../glossary.md#session) checks a change, runs one
 test, and so on. Lunamill's skills run `lunamill gate`,
 `lunamill test-one`, and the like, which run what you write here.
 [Your commands](../../get-started/commands.md) sets them up for five
@@ -39,8 +39,9 @@ package changes: see [Commands for some folders](#commands-for-some-folders).
 
 ## Commands for some folders
 
-Any command under `commands` can be an item that says where it runs and
-which changed files set it off:
+Any command under `commands` can be an item, with `run` for the command,
+that says where it runs and which changed files set it off. A plain
+command is one written as text, like the first below:
 
 ```yaml
 commands:
@@ -55,7 +56,7 @@ commands:
 
 | You write             | Where it runs | What sets it off                    |
 | --------------------- | ------------- | ----------------------------------- |
-| Plain text            | The root      | Every change                        |
+| A plain command       | The root      | Every change                        |
 | `in` only             | That folder   | A change to a file inside it        |
 | `files` only          | The root      | A change to a file matching `files` |
 | Both `in` and `files` | That folder   | A change to a file matching `files` |
@@ -70,7 +71,7 @@ commands:
   Nx that finds what changed itself. In a shallow clone it is empty, every
   command runs, and `lunamill gate` prints how to fetch it.
 - **A changed file nothing covers runs every command,** and so does a
-  change to `.claude/lunamill.yaml`, its lock, or
+  change to `.claude/lunamill.yaml`, `.claude/lunamill.lock`, or
   `.claude/lunamill.choices.yaml`. A file is covered by an item's `files`,
   its folder, or [`commands.ignore`](#commandsignore). This holds for
   `gate`, `before-commit`, `relock`, and [`site`](site.md#site).
@@ -83,7 +84,7 @@ commands:
 ## `commands.ignore`
 
 The files no check needs, such as docs, as patterns from the root. A
-change to one runs only your plain text commands.
+change to one runs only your plain commands.
 
 ```yaml
 commands:
@@ -97,9 +98,9 @@ commands:
 
 ## `commands.build-setup`
 
-Installs what a session in the cloud will need, in your default branch's
-copy, before the session starts. When the root has a `package-lock.json`,
-`npm ci` has already run.
+Installs what a session in the cloud will need, before it starts. It runs
+in `home/`, your default branch's copy, where the session starts; the
+session's branch is checked out beside it, in `work/`.
 
 ```yaml
 commands:
@@ -107,14 +108,15 @@ commands:
     - npx playwright install --with-deps chromium
 ```
 
-- **Default:** none.
-- **The session installs its own branch's dependencies,** as your
-  `CLAUDE.md` says, so list their registry under
-  [`builds.hosts`](builds.md#builds).
+- **Default:** none. With a `package-lock.json` at the root, `npm ci` has
+  already run, and `node_modules` is copied into `work/`.
+- **The session installs its branch's other dependencies itself,** so
+  list their registry under [`builds.hosts`](builds.md#builds).
 - **A package the code host serves,** as it serves most of Composer's
   ([GitHub](../../integrations/github.md#limits-that-come-from-github)),
-  can't reach a session. Run `composer install` here, and have your
-  `CLAUDE.md` say to copy it in with `cp -R vendor ../work/`.
+  can't reach a session. Run `composer install` here, and add a line to
+  your `CLAUDE.md` such as: "In a session in the cloud, first copy the
+  installed packages into your branch with `cp -R vendor ../work/`."
 - **If one fails,** the run stops, and its log shows the output.
 - **It runs as your default branch has it,** so a change takes effect
   once merged. An item with `in` runs in each folder, and takes no
@@ -139,7 +141,7 @@ commands:
 
 ## `commands.gate`
 
-The checks a change must pass before a session calls it done: what your
+The [gate](../glossary.md#gate): the checks a change must pass before a session calls it done: what your
 CI runs, minus anything too slow to wait for. `lunamill gate` runs them in
 order and stops at the first failure.
 
@@ -172,7 +174,7 @@ commands:
 
 - **Default:** none, and a session finds its own way.
 - **In a monorepo,** write a list of items. The first whose folder holds
-  FILE runs, so put plain text last.
+  FILE runs, so put a plain command last.
 
 ## `commands.end-to-end`
 

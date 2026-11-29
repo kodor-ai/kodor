@@ -133,7 +133,7 @@ your repository, so it works even when the preset's repository is gone.
 | Kind of setting                                                                                          | What applies when more than one sets it                                                    |
 | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | A single value, such as [`rules.small-change-lines`](../reference/settings/rules.md#rules)               | The later preset's, unless you [chose](#your-choices) another. Your own file wins over all |
-| A list of commands, such as [`commands.gate`](../reference/settings/commands.md#commandsgate)            | One whole list, as for a single value                                                      |
+| A list of commands, such as [`commands.gate`](../reference/settings/commands.md#commandsgate)            | One whole list: the later preset's, unless you chose another                               |
 | A list of plugins or [`approval-policies`](../reference/settings/approval-policies.md#approval-policies) | Every one from every list                                                                  |
 | A list of values, such as [`auto-merge.deny`](../reference/settings/auto-merge.md#auto-merge)            | Every value, each once                                                                     |
 | A setting that names its tool with `type`, such as [`tickets`](../reference/settings/tickets.md#tickets) | The whole setting from one place                                                           |
@@ -162,11 +162,11 @@ for a newer commit, and when a pull request moves its pin. Everything else
 reads the lock and the copies in your repository, so a preset's
 repository that is deleted or made private stops only its updates.
 
-| Whose preset it is                           | How your machine reads it | How a run in the cloud reads it                                                                    |
-| -------------------------------------------- | ------------------------- | -------------------------------------------------------------------------------------------------- |
-| Your repository's owner's, public or private | With your sign-in         | With the [build token](../security/credentials.md), or the organization's App where it can read it |
-| Another owner's, and public                  | With no sign-in           | With no sign-in                                                                                    |
-| Another owner's, and private                 | It is refused             | It is refused                                                                                      |
+| Whose preset it is                           | How your machine reads it | How a run in the cloud reads it                                                                                                               |
+| -------------------------------------------- | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------- |
+| Your repository's owner's, public or private | With your sign-in         | With the [build token](../security/credentials.md), or the [organization's App](../integrations/github-organizations.md) where it can read it |
+| Another owner's, and public                  | With no sign-in           | With no sign-in                                                                                                                               |
+| Another owner's, and private                 | It is refused             | It is refused                                                                                                                                 |
 
 ## A preset from someone else
 

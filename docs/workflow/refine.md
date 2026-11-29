@@ -15,14 +15,19 @@ can answer. It reads the ticket, related open tickets, the code, your
 `CLAUDE.md` files, and the spec when
 [`specs`](../reference/settings/specs.md#specs) is on.
 
-**How it asks.** In the session, each decision is a choice with the
-recommended answer first; otherwise it posts one comment on the ticket,
-and anything you leave alone goes ahead as written. It asks five questions
-at most: more means the ticket is several, and it proposes the split.
+**How it asks.** In your session, each decision is a choice with the
+recommended answer first. It asks five questions at most: more means the
+ticket is several, and it proposes the split.
+
+**When you aren't in the session,** such as a refinement a workflow
+started, it posts the questions as one comment on the ticket. Reply there
+with the numbers you disagree with, and anything you leave alone goes
+ahead as written. Approving it picks your replies up, or run
+`/lunamill-refine 12` to settle them first.
 
 **What it writes,** after your own text:
 
-- Decisions, then Acceptance criteria, or a Spec for a change
+- Decisions, then [Acceptance criteria](../reference/glossary.md#acceptance-criteria), or a Spec for a change
   [your users will see](../concepts/specs.md#a-change-your-users-will-see).
   Each goes in a ticket field of yours instead when
   [`tickets.fields`](../reference/settings/tickets.md#ticketsfields) names
@@ -38,9 +43,10 @@ at most: more means the ticket is several, and it proposes the split.
   The [`credentials` policy](../reviews/credentials-policy.md#lunamills-own-policy)
   reads the pull request built from it.
 
-**It worked when** the ticket waits for your approval, once the
-`lunamill-ticket-readiness` agent has read it cold. It never moves a
-ticket to Ready unasked.
+**It worked when** the ticket has a comment saying refinement is done,
+and it stays In refinement, waiting on you. Read it, then approve it:
+[build it](build.md) with `/lunamill-build 12`, or move it to Ready. A
+session never does either unasked.
 
 **To add questions,** write them under "Refining: this repository" in
 your `CLAUDE.md`. To refine your own way, name a skill as the

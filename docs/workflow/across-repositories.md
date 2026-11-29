@@ -20,12 +20,20 @@ flowchart TB
 Here ticket 12 lives in `acme/api`, and also changes the checkout page in
 `acme/web`.
 
+| Step                                                                                            | What you get                             |
+| ----------------------------------------------------------------------------------------------- | ---------------------------------------- |
+| [Refine it](#refine-it)                                                                         | The repositories, and which merges first |
+| [Build it on your machine](#build-it-on-your-machine) or [in the cloud](#build-it-in-the-cloud) | A pull request in each repository        |
+| [Merge them](#merge-them)                                                                       | Each held until the one before merges    |
+| [When it's done](#when-its-done)                                                                | The ticket closed                        |
+
 ## What you need
 
 - **Each repository set up** with `lunamill init`, all under one owner.
-- **A board or builds in the cloud in each,** whose token lets one
-  repository's checks see another's pull requests. Without one, nothing
-  holds a merge, and you close the ticket yourself.
+- **A token in each that reaches the others:** the build token or the
+  board token, which builds in the cloud or a board store, or the
+  organization's App ([Tokens and secrets](../security/credentials.md)).
+  Without one, you close the ticket yourself.
 - **Write access to each,** to make the list and to build on your machine.
 
 ## Refine it
@@ -77,8 +85,9 @@ Each repository gets its own
 [build in the cloud](../cloud/cloud-builds.md#what-a-build-in-the-cloud-does),
 started once the one before opens its pull request.
 
-- **When an earlier pull request has to change,** the session says what
-  on the ticket and leaves its own a draft. Review the earlier one saying
+- **When an earlier pull request has to change,** the session comments
+  on the ticket with what to change, and leaves its own pull request a
+  draft. Review the earlier one saying
   what to change, and mark the draft ready once that is pushed.
 - **When some repositories are private and others public,** build it on
   your machine: no build in the cloud reads both.
@@ -92,10 +101,14 @@ Merge order      Waits for acme/api#88 to merge        pending
 Review verdict   Waits for acme/api#88 to merge        pending
 ```
 
-Both update within minutes of `acme/api#88` merging. With
-[`pr-review`](../reference/settings/pr-review.md#pr-review) off, nothing
-holds the merge, and "Merge order" only tells you when it's time. These
-pull requests never merge themselves, whatever
+Both update within minutes of `acme/api#88` merging. "Review verdict"
+holds the merge only where the automated review,
+[`pr-review`](../reference/settings/pr-review.md#pr-review), is on and the
+repository has a token that reaches the others
+([What you need](#what-you-need)). Elsewhere, "Merge order" only tells you
+when it's time.
+
+These pull requests never merge themselves, whatever
 [`auto-merge`](../reference/settings/auto-merge.md#auto-merge) allows.
 
 ## When it's done
@@ -103,8 +116,9 @@ pull requests never merge themselves, whatever
 The ticket is [In review](board.md#the-six-states) once every repository
 has a pull request, and `lunamill status` lists each under it.
 
-| Your situation                                          | What to do                                                |
-| ------------------------------------------------------- | --------------------------------------------------------- |
-| You closed a pull request, or added a repository        | Build the ticket again: only that repository is built     |
-| A repository turns out not to be needed                 | Drop it with `--set`, and close its pull request          |
-| `acme/web`'s CI can't pass until `acme/api` is deployed | Deploy `acme/api`, then re-run `acme/web`'s failed checks |
+| Your situation                                          | What to do                                                                                                                |
+| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
+| You closed a pull request, or added a repository        | Build the ticket again: only that repository is built                                                                     |
+| A repository turns out not to be needed                 | Drop it with `--set`, and close its pull request                                                                          |
+| You reopened the ticket after it closed                 | Refine it again if its text changed, then build it: every repository is built again, since earlier merges no longer count |
+| `acme/web`'s CI can't pass until `acme/api` is deployed | Deploy `acme/api`, then re-run `acme/web`'s failed checks                                                                 |

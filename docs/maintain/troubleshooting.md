@@ -17,7 +17,8 @@ nothing, and exits 1 when a check fails
 
 ## The session stops and says it needs you
 
-Answer what it asks, in the session or on the ticket, then run
+Answer what it asks, in the [session](../reference/glossary.md#session)
+or on the ticket, then run
 `/lunamill-build 12` again ([Build a ticket](../workflow/build.md)).
 
 ## The build stops on `commands.gate is not set`
@@ -66,7 +67,8 @@ or [the coding agent's](../integrations/claude-code.md#when-the-claude-tokens-ye
 ## Moving a ticket to Ready starts nothing
 
 With [`builds.trigger`](../reference/settings/builds.md#builds) at
-`manual`, nothing does: run `lunamill build 12`. Otherwise the poller isn't
+`manual`, nothing does: run `lunamill build 12`. Otherwise the
+[poller](../reference/glossary.md#poller) isn't
 running ([When the schedule fails](../cloud/builds-from-the-board.md#when-the-schedule-fails),
 or [When something fails](../cloud/hosting-the-poller.md#when-something-fails)
 for one you host).

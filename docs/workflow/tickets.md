@@ -1,7 +1,18 @@
 # Write a ticket
 
-A ticket says what you want, and why. Lunamill works on it once it has
-Lunamill's label, and builds it after any ticket it waits on.
+A ticket says what you want, and why. Open it in your ticket system with
+the `lunamill` label, and Lunamill builds it after any ticket it waits on.
+
+```markdown
+Title: Let shoppers save a cart for later
+
+Shoppers who leave and come back lose their cart. A "Save for later"
+button on the cart page should keep it for 30 days, for a signed-in
+shopper.
+```
+
+It needs no format: [refining it](refine.md) turns it into what a build
+needs.
 
 ## Which tickets are Lunamill's
 
@@ -19,7 +30,7 @@ You can rename the label under
 
 **Removing the label hands a ticket back.** Nothing builds it, and it
 stays in its column. While it has the label, the
-[board sync](../reference/glossary.md#the-words) keeps it in its state's
+[board sync](../reference/glossary.md#board-sync) keeps it in its state's
 column: it keeps your moves to Ready and back to Backlog, and moves it
 back from anywhere else.
 

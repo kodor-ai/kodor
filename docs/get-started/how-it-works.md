@@ -23,6 +23,13 @@ the `lunamill` command: no board, no secrets, and nothing to host. Builds
 in the cloud, the [automated review](../reviews/automated-review.md), and
 [the board](../workflow/board.md) are optional, and can come later.
 
+| Step                            | What you get                                                                               |
+| ------------------------------- | ------------------------------------------------------------------------------------------ |
+| [Refine](../workflow/refine.md) | The ticket's spec, as numbered "when this, then that" lines, once you answer its questions |
+| [Build](../workflow/build.md)   | A tested change in a pull request                                                          |
+| [Review](../workflow/review.md) | Comments on it, each fixed or answered by a session                                        |
+| [Merge](../workflow/merge.md)   | The change on your default branch, and the ticket closed                                   |
+
 [The workflow](../workflow/README.md) follows a ticket through each step.
 
 ## The tools it works through

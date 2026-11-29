@@ -16,7 +16,8 @@ lunamill init --org https://github.com/acme
 When the command-line tool lacks a permission it needs
 ([GitHub organizations](../integrations/github-organizations.md#you-need)
 names them), it first offers to open your browser to grant it. Then it
-asks:
+asks for the organization's [preset](../concepts/presets.md), the
+settings every repository shares, and its secrets:
 
 - **Which board:** a new one with Lunamill's columns, or one the
   organization has. For yours, it reads the board and has your coding
@@ -31,9 +32,11 @@ asks:
   key ([Claude Code](../integrations/claude-code.md#tokens-and-secrets)).
 - **How often [the poller](../cloud/builds-from-the-board.md#the-poller)
   reads the board,** when `lunamill-config`, the repository it creates
-  for the settings every repository shares, is private. The cloud runner
-  then bills each run. It's private unless the organization's plan
-  shares secrets only with public repositories
+  for the preset, is private: each run then bills at least one minute of
+  the cloud runner. Press Enter for every 30 minutes, 1,440 runs a month,
+  or choose 5, 10, 15, or 60: sooner builds cost more runs.
+  `lunamill-config` is private unless the organization's plan shares
+  secrets only with public repositories
   ([On GitHub's Free plan](../integrations/github-organizations.md#on-githubs-free-plan)).
 
 It lists what it will do and asks "Go ahead?", where Enter alone answers

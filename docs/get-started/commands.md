@@ -46,5 +46,12 @@ gets `$FILE` and `$NAME` set for it. A start for each of five languages:
   [monorepo](monorepo.md), the files no check needs.
 
 A session in the cloud reaches the npm registry and no other host. When
-your commands download from another, such as `pypi.org`, list it under
-[`builds.hosts`](../reference/settings/builds.md#builds).
+your commands download from another, list it under
+[`builds.hosts`](../reference/settings/builds.md#builds):
+
+```yaml
+builds:
+  hosts:
+    - pypi.org
+    - files.pythonhosted.org
+```

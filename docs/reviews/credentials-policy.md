@@ -71,10 +71,11 @@ approval-policies:
     off: true
 ```
 
-Run `lunamill sync`, commit what it changed from your machine, and merge
-it. With no policy left, also take **Approval policies** out of the
-ruleset "Lunamill", under your repository's Settings, Rules, Rulesets,
-or every pull request waits on it forever.
+Run `lunamill sync`, then from your machine commit and push what it
+changed, open a pull request, and merge it. With no policy left, also take **Approval policies** out of the
+ruleset "Lunamill"
+([GitHub](../integrations/github.md#what-setup-adds) says where), or
+every pull request waits on it forever.
 
 **It worked when** `lunamill config explain` no longer lists
 `credentials`.

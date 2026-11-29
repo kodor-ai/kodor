@@ -27,9 +27,10 @@ and pull requests beyond its comments and labels.
 
 - **Let running builds finish,** or stop them.
 - **Stop requiring the review's verdict** on your default branch, or every
-  pull request waits on it forever. In an organization, ask an owner to
-  set your repository's `lunamill` property to "off", under Custom
-  properties.
+  pull request waits on it forever. On your own account, delete the
+  ruleset "Lunamill" ([GitHub](../integrations/github.md#what-setup-adds)).
+  In an organization, ask an owner to set your repository's `lunamill`
+  property to "off", under Custom properties.
 
 ## Removing it
 
@@ -48,12 +49,23 @@ policy by hand
 ([A public repository](../integrations/github.md#a-public-repository-1)).
 
 Your review notes, the `attribution` setting, and any `package.json` setup
-added for a spec tool stay. To take the command off your machine too:
+added for a spec tool stay.
+
+The clones of a ticket's other repositories stay in
+`~/.local/share/lunamill/work/` until you run `lunamill workspace 12 --remove`
+for each ticket, here 12. It keeps a clone with uncommitted, stashed, or
+unpushed work, and names it.
+
+To take Lunamill off your machine, once no repository there uses it:
 
 ```bash
 npm uninstall -g @lunamill-ai/lunamill
-rm -rf ~/.cache/lunamill
+rm -rf ~/.cache/lunamill ~/.config/lunamill ~/.local/share/lunamill
 ```
+
+`~/.config/lunamill/` holds your tokens, which are also stored as your
+repositories' secrets
+([Removing Lunamill](../security/credentials.md#removing-lunamill)).
 
 ## Taking an organization's setup out
 
@@ -76,4 +88,12 @@ merge with no "Review verdict" required.
 ## Undoing one part
 
 Remove the part's key from `.claude/lunamill.yaml`, run `lunamill sync`,
-and merge. Then delete its secret.
+and merge. Then delete its secret. To turn off the automated review, for
+example, delete the
+[`pr-review`](../reference/settings/pr-review.md#pr-review) line, sync and
+merge, then delete
+`CLAUDE_CODE_OAUTH_TOKEN` if builds in the cloud don't use it:
+
+```bash
+gh secret delete CLAUDE_CODE_OAUTH_TOKEN
+```

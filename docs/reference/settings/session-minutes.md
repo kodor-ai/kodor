@@ -1,6 +1,6 @@
 # `session-minutes`
 
-How long each kind of unattended session may run before the cloud runner
+How long each kind of unattended [session](../glossary.md#session) may run before the cloud runner
 stops it. Raise one when sessions are cut off mid-task.
 
 ```yaml
@@ -8,7 +8,7 @@ session-minutes:
   build: 300
 ```
 
-| Setting        | Limits the session that is                                  | Default |
+| Setting        | The session it limits                                       | Default |
 | -------------- | ----------------------------------------------------------- | ------- |
 | `build`        | Building a ticket                                           | `230`   |
 | `conflicts`    | Fixing a pull request's conflicts with the default branch   | `110`   |
@@ -19,5 +19,7 @@ session-minutes:
 - **Run `lunamill sync` after changing one,** which writes it into
   `.github/workflows/lunamill.yml`. `lunamill config check` fails until you
   do.
+- **It worked when** `lunamill config explain` shows your number without
+  `# default`.
 - **The cloud runner may stop a job sooner**
   ([its limits](../../integrations/github-actions.md#limits-that-come-from-github)).

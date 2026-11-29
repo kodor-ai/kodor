@@ -1,7 +1,9 @@
 # GitHub Issues
 
 The ticket system: a ticket is an issue, and its key is the issue's
-number, such as `12`. Refinement writes the spec into its body, a session
+number, such as `12`. Refinement writes the
+[spec](../reference/glossary.md#spec) into its body, a
+[session](../reference/glossary.md#session)
 comments on it as it works, and the pull request that resolves it closes
 it.
 

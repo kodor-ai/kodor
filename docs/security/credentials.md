@@ -5,7 +5,7 @@ This page says who handles each token, where it is kept, and how
 
 ## Who handles a token
 
-Your sessions use your own sign-ins to the code host's command-line tool
+Your [sessions](../reference/glossary.md#session) use your own sign-ins to the code host's command-line tool
 and to the coding agent ([GitHub](../integrations/github.md#you-need) and
 [Claude Code](../integrations/claude-code.md#you-need) say how). A
 [session in the cloud](cloud-runs.md#what-a-cloud-run-is) is given no
@@ -49,7 +49,7 @@ On your own account, `lunamill init` stores these on each repository, and
 so does an organization's repository its secrets don't reach
 ([When the organization's secrets do not reach you](../integrations/github-organizations.md#when-the-organizations-secrets-do-not-reach-you)):
 
-| Secret                     | Needed for                                                                             | Make it                                                                                                                                                    |
+| Secret                     | What reads it                                                                          | How to make it                                                                                                                                             |
 | -------------------------- | -------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `CLAUDE_CODE_OAUTH_TOKEN`  | The automated review, and builds in the cloud                                          | `claude setup-token`, on your machine. It bills your Claude subscription, and lasts a year                                                                 |
 | `LUNAMILL_BOARD_TOKEN`     | A board. Also builds in the cloud, when `LUNAMILL_BUILD_TOKEN` is not set              | [A classic token](https://github.com/settings/tokens/new?scopes=repo,project,workflow&description=Lunamill%20board) with `repo`, `project`, and `workflow` |
@@ -70,7 +70,8 @@ Builds and auto-merge also take a fine-grained token, with read and write
 access to Contents and Pull requests, and for builds Issues, Workflows,
 and Actions too. The board token must be classic.
 
-To set them by hand, run the lines for your parts:
+`lunamill init` stores them for you. To set them by hand instead, run the
+lines for your parts:
 
 ```bash
 claude setup-token
@@ -90,8 +91,9 @@ npm registry, each variable your `.npmrc` reads is stored twice
   `ANTHROPIC_API_KEY`. A workflow uses it when `CLAUDE_CODE_OAUTH_TOKEN`
   is not set, and Claude Code's own docs advise it for a secret several
   repositories share.
-- **To choose the model a cloud session uses,**
-  `gh variable set LUNAMILL_BUILD_MODEL`.
+- **To choose the model a cloud session uses,** set the variable
+  `LUNAMILL_BUILD_MODEL` to a model Claude Code accepts, such as `opus`,
+  `sonnet`, or a full model name: `gh variable set LUNAMILL_BUILD_MODEL --body opus`.
 
 ## Who can use the App's key
 

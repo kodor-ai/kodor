@@ -14,18 +14,18 @@ request.
    creates it with a first preset.
 2. **Write `lunamill-preset.yaml` at its root.** It takes the same
    settings as `.claude/lunamill.yaml`
-   ([Settings](../reference/settings/README.md#every-setting)) but
-   [three](#what-a-preset-cant-set), so a line moves between the two
-   unchanged. This one shares the board, and how builds name branches with
+   ([Settings](../reference/settings/README.md#every-setting)), except the
+   [three it can't set](#what-a-preset-cant-set), so a line moves between
+   the two unchanged. This one shares the board, and how builds name branches with
    [`code-host.branch-name`](../reference/settings/code-host.md#code-host):
 
    ```yaml
    # The preset for every acme repository.
-   version: 1
-   tickets:
+   version: 1 # the settings version, as in .claude/lunamill.yaml
+   tickets: # the ticket system and board every repository shares
      type: github
      board: 7
-     columns:
+     columns: # the column that shows each state
        backlog: Backlog
        refining: In refinement
        ready: Ready
@@ -34,13 +34,13 @@ request.
        done: Done
    code-host:
      type: github
-     branch-name: "feature/{user}/{ticket}"
+     branch-name: "feature/{user}/{ticket}" # how a build names its branch
    rules:
-     small-change-lines: 40
+     small-change-lines: 40 # the size of a small change
    plugins:
      build:
        reviewers:
-         - agent: acme-security-reviewer
+         - agent: acme-security-reviewer # shipped in agents/ below
            files:
              - src/**
    ```
@@ -50,14 +50,26 @@ request.
    [poller](../cloud/builds-from-the-board.md#the-poller) starts all their
    builds. Init also shows the first-line comment beside the preset's name.
 
-3. **Add the agents and skills its settings name** in `agents/` and
-   `skills/` beside it, and each approval policy's files in
-   `approval-policies/NAME/`
+3. **Add the agents and skills its settings name** beside it, and each
+   approval policy's files
    ([Approval policies](../reviews/approval-policies.md#ship-a-policy-in-a-preset)).
    `lunamill sync` copies them into each repository that follows it.
 4. **For a second preset,** such as one for Node repositories, add a folder
    with its own `lunamill-preset.yaml`. Its name is
    `acme/lunamill-config//node`.
+
+   ```text
+   acme/lunamill-config
+   ├── lunamill-preset.yaml           # the preset acme/lunamill-config
+   ├── agents/
+   │   └── acme-security-reviewer.md  # agents/NAME.md
+   ├── skills/
+   │   └── acme-refine/SKILL.md       # skills/NAME/SKILL.md
+   ├── approval-policies/
+   │   └── licenses/                  # approval-policies/NAME/
+   └── node/
+       └── lunamill-preset.yaml       # the preset acme/lunamill-config//node
+   ```
 
 A preset names no version of Lunamill. One that uses a setting a
 repository's version doesn't know stops `lunamill preset add` and

@@ -50,5 +50,14 @@ means OpenSpec is not installed. Run `lunamill init` again.
 
 ## By hand
 
-Run `npm install --save-dev @fission-ai/openspec` and write
-`specs: openspec` in your settings.
+Install it, write `specs: openspec` in `.claude/lunamill.yaml`, and run
+`lunamill sync`:
+
+```bash
+npm install --save-dev @fission-ai/openspec
+lunamill sync
+```
+
+Commit `package.json`, `package-lock.json`, your settings, and what `sync`
+wrote, and merge them. **It worked when**
+`npx --no-install openspec --version` prints OpenSpec's version.

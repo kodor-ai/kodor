@@ -30,7 +30,7 @@ that call Lunamill's jobs at the version your lock names. You don't edit
 them.
 
 - **A skill** is a set of instructions a
-  [session](../reference/glossary.md#the-words) follows, such as
+  [session](../reference/glossary.md#session) follows, such as
   `/lunamill-build 12`. **An agent** is a reviewer a session launches,
   which reads and reports and changes nothing.
   [Skills and agents](../reference/skills.md) lists each one.
@@ -42,12 +42,14 @@ them.
 
 ### Changing the rules
 
-Two rules hang on a number, which you set under
+Two rules hang on a number: the size of a small change, and the rounds of
+review a session answers. Set either under
 [`rules`](../reference/settings/rules.md#rules), then sync:
 
 ```yaml
 rules:
   small-change-lines: 40
+  review-rounds: 3
 ```
 
 Change any other rule in your own `CLAUDE.md`, which wins over Lunamill's
@@ -57,7 +59,8 @@ Lunamill's rules look for yours.
 
 ## What you add
 
-Each of these is optional.
+Plugins and presets are optional. Specs need nothing turned on, and a
+spec tool that keeps a copy of each is optional.
 
 ### Plugins
 

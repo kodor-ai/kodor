@@ -2,7 +2,7 @@
 
 Lunamill adds its own files beside what your repository has, and leaves
 yours alone but for your coding agent's instructions and settings. Find
-your case below, or try it first without committing to it.
+your case below.
 
 | What your repository already has             | Where to go                                            |
 | -------------------------------------------- | ------------------------------------------------------ |
@@ -13,18 +13,18 @@ your case below, or try it first without committing to it.
 
 ## Try it first
 
-Do the [quick start](quick-start.md), but don't merge the pull request
-init opens. Your checkout is left on its branch, `set-up-lunamill`: start
-a session there, and refine and build one ticket. To back out, close the
-pull request and delete the branch.
+A build starts its branch from your default branch, so Lunamill works
+once its setup pull request is merged there. Do the
+[quick start](quick-start.md) to try it. If you decide against it,
+[Removing it](../maintain/removing.md) undoes each thing setup added.
 
-## What it leaves alone
+## What it changes of yours
 
 - **Your agent's instructions file** gets one line at the end, importing
   Lunamill's rules. Your own rules win where the two disagree.
-- **Your agent's settings** get a few hooks, and attribution lines turned
-  off, unless your settings already say how to attribute. Your hooks and
-  permissions stay.
+- **Your agent's settings** get a few hooks, and the lines that name the
+  agent in commits and pull requests turned off, unless your settings
+  already say how to attribute. Your hooks and permissions stay.
 - **Your skills, agents, and CI workflows** are untouched. Lunamill's
   skills are named `lunamill-...`, and its workflows are
   `lunamill.yml` and `lunamill-review.yml`.

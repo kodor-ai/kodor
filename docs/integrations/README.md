@@ -21,7 +21,8 @@ Two more pages cover what is not a kind of tool:
 
 ## How each coding agent runs a skill
 
-A skill is a set of instructions a session follows, such as
+A [skill](../reference/glossary.md#skill) is a set of instructions a
+[session](../reference/glossary.md#session) follows, such as
 `lunamill-refine`. These docs write one the way Claude Code runs it:
 
 | Coding agent | How you run a skill   |

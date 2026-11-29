@@ -11,25 +11,28 @@ comes from one tool is on that tool's page under
 - **Repositories under your personal account get no app.** Builds there act
   with an access token of yours
   ([Who handles a token](../security/credentials.md#who-handles-a-token)).
-- **A build needs the command that checks a change,**
-  [`commands.gate`](../reference/settings/commands.md#commandsgate).
+- **A [build](../reference/glossary.md#build) needs the command that checks
+  a change,** [`commands.gate`](../reference/settings/commands.md#commandsgate).
   Lunamill can't guess how your project is checked.
-- **The order of the workflow is fixed.** The six states of a ticket, and
-  their order, cannot change. A [plugin](../concepts/plugins.md) can
+- **The order of the workflow is fixed.** The
+  [six states](../workflow/board.md#the-six-states) of a ticket, and their
+  order, cannot change. A [plugin](../concepts/plugins.md) can
   replace how a ticket is refined, built, or proved, or how a conflict is
   resolved: how a step works, not the steps
   ([why](design.md#the-order-of-the-workflow-is-fixed)).
 - **Nothing caps what a ticket costs.** Each ticket's cost is recorded.
 - **A build that stops isn't started again for you.** Move it to Ready
   again to retry it.
-- **Review by teams is your code host's to enforce.** A session obeys
-  anyone who can write to the repository. Required reviewers for a folder,
-  and a number of approvals, are set on your code host as usual.
+- **Review by teams is your code host's to enforce.** A
+  [session](../reference/glossary.md#session) obeys anyone who can write
+  to the repository, an [approver](../reference/glossary.md#approver).
+  Required reviewers for a folder, and a number of approvals, are set on
+  your code host as usual.
 
 ## In the cloud
 
-- **With the organization's poller, a build starts at its next pass:**
-  every 5 to 30 minutes, as
+- **With the organization's [poller](../reference/glossary.md#poller), a
+  build starts at its next pass:** every 5 to 30 minutes, as
   [`builds.poll-minutes`](../reference/settings/builds.md#builds) sets, and
   later when the code host is busy. A
   [poller you host](../cloud/hosting-the-poller.md) starts one within a
@@ -38,7 +41,8 @@ comes from one tool is on that tool's page under
   Where it would ask you something, it stops and reports.
 - **A build's pull request gets two rounds of automated review**
   ([`rules.review-rounds`](../reference/settings/rules.md#rules)) and at
-  most four answers, to the review or to failing CI. Then it waits for you.
+  most four [answers](../security/cloud-runs.md#what-a-cloud-run-is), to
+  the review or to failing CI. Then it waits for you.
 - **A ticket that changes a workflow file is built on your machine**
   ([A change to a workflow file](../cloud/cloud-builds.md#a-change-to-a-workflow-file)).
 - **A session reaches only the npm registry and the hosts you list,**

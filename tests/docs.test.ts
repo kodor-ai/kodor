@@ -1520,6 +1520,6 @@ describe("the docs' sections", () => {
   });
 
   it("give the rules a glossary entry", () => {
-    expect(read("docs/reference/glossary.md")).toContain("\n**Rules.** ");
+    expect(read("docs/reference/glossary.md")).toMatch(/^### Rules$/m);
   });
 });

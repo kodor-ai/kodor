@@ -37,16 +37,18 @@ start checked:
 - [Signed commits on Lunamill's updates](../integrations/github.md#signed-commits-on-lunamills-updates),
   on your own account only
 
-It asks these, and skips any that a preset or your settings already
-answer:
+It asks these, in this order, and skips any that a preset or your
+settings already answer:
 
-| Question                              | When it's asked             | What you do                                                                                                 |
-| ------------------------------------- | --------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| How to name the branch a build pushes | Always                      | Press Enter for `{ticket}`, or type a pattern ([`code-host`](../reference/settings/code-host.md#code-host)) |
-| Which spec tool you use               | Always                      | Choose None, unless you want one ([`specs`](../reference/settings/specs.md#specs))                          |
-| Which command checks a change         | Always                      | Type it, such as `npm test` ([Your commands](commands.md))                                                  |
-| The token your `.npmrc` reads         | When it reads one           | Paste a read-only token ([Private npm packages](../integrations/private-npm.md#private-npm-packages))       |
-| Which board, files, or poller         | With the part that needs it | Answer as the part's page above says                                                                        |
+| Question                                                              | When it's asked                                        | What you do                                                                                                 |
+| --------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| How to name the branch a build pushes                                 | Always                                                 | Press Enter for `{ticket}`, or type a pattern ([`code-host`](../reference/settings/code-host.md#code-host)) |
+| Which spec tool you use                                               | Always                                                 | Choose None, unless you want one ([`specs`](../reference/settings/specs.md#specs))                          |
+| Which board                                                           | With "A board"                                         | Choose a new one with Lunamill's columns, or one you have                                                   |
+| Which files may merge without you                                     | With "Pull requests that merge themselves"             | Type patterns, such as `docs/**`                                                                            |
+| Where [the poller](../cloud/builds-from-the-board.md#the-poller) runs | With "Builds that start when you move a card to Ready" | Choose the cloud runner on a schedule, or a server you host                                                 |
+| Which command checks a change                                         | Always                                                 | Type it, such as `npm test` ([Your commands](commands.md))                                                  |
+| The token your `.npmrc` reads                                         | When it reads one                                      | Paste a read-only token ([Private npm packages](../integrations/private-npm.md#private-npm-packages))       |
 
 For a board you already have, init reads it and has your coding agent
 match its columns and your ticket fields to Lunamill's. You confirm, and
@@ -87,7 +89,8 @@ Init asks for up to two tokens, each only when a part you chose needs it:
 
 Each is stored in the repository's secrets and
 [on your machine](../security/credentials.md#who-handles-a-token), so
-your next repository asks for neither:
+your next repository asks for neither. Init prints the first line below,
+and in your next repository the second:
 
 ```text
 It belongs to sam. Stored for sam/api, and on this machine for your next repository.
@@ -117,7 +120,7 @@ first reads one of five ways:
 - **Could not be listed:** if the reason is that you lack access, ask for
   write access, which setup needs anyway.
 
-Until an owner fixes either of those, the review and builds in the cloud
+Until an owner sets the organization up, or shares its secrets with you, the review and builds in the cloud
 stay off, and init stops if a preset turns on a board, the review, or
 builds from the board.
 
@@ -139,13 +142,16 @@ Merge it to finish. Left to do:
   1. Add the commands that check a change, under commands.gate in .claude/lunamill.yaml
 ```
 
-Do each step. [Your commands](commands.md) covers
-[`commands.gate`](../reference/settings/commands.md#commandsgate),
-[Hosting the poller](../cloud/hosting-the-poller.md#hosting-the-poller-own-server)
-a poller on your own server, and
-[A public repository](../integrations/github.md#a-public-repository-1)
-its policy. When the code host refused the push, push the branch
-`set-up-lunamill` and open the pull request yourself.
+Do each step. Where one needs more:
+
+- **Adding a gate command:** [Your commands](commands.md) shows
+  [`commands.gate`](../reference/settings/commands.md#commandsgate).
+- **Running the poller on your own server:**
+  [Hosting the poller](../cloud/hosting-the-poller.md#hosting-the-poller-own-server).
+- **Letting the workflow run in a public repository:**
+  [A public repository](../integrations/github.md#a-public-repository-1).
+- **When the code host refused the push,** push the branch
+  `set-up-lunamill` and open the pull request yourself.
 
 ## Changing it later
 

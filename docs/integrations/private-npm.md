@@ -26,9 +26,12 @@ A `package-lock.json` at your repository's root, since no job runs
    shell's profile and check that `npm ci` succeeds.
 
 2. **Make a read-only token** for the packages this repository installs.
-   Every session in the cloud can read it.
+   Every [session](../reference/glossary.md#session) in the cloud can read
+   it.
 3. **Run `lunamill init`,** which lists `.npmrc` under "Found", asks for
-   the token, and stores it for Actions and for Dependabot.
+   the token, and stores it for Actions and for Dependabot. If your
+   organization already shares the secret, it asks only for the Dependabot
+   copy: leave that empty if the organization sets it too.
 4. **Tell Dependabot the registry,** if you have a
    `.github/dependabot.yml`:
 
@@ -93,11 +96,11 @@ gh secret set NPM_TOKEN --app dependabot
 An organization admin adds `--org acme --visibility all` to each. After
 renaming the variable in `.npmrc`, run `lunamill sync`.
 
-## Limits that come from npm
+## Limits that come from GitHub Packages
 
-- **With GitHub Packages, a session in the cloud can't install the branch's
-  packages,** only the default branch's, since it can't reach GitHub. When
-  your gate needs them, build on your machine.
+- **A session in the cloud can't install the branch's packages,** only the
+  default branch's, since it can't reach GitHub. When your
+  [gate](../reference/glossary.md#gate) needs them, build on your machine.
 
 ## When something goes wrong
 

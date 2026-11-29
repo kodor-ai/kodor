@@ -41,14 +41,20 @@ default branch, takes the pictures, and prints where it saved them.
 
 ### `lunamill-design`
 
-Designs a visible change: one recommended design, built from your site,
-reviewed by the UI reviewer, and shown beside the page as it is. A
-repository with `site` gets it as its `mockups` plugin.
+Mockups are pictures of a proposed look, built from your site in real
+content, for you to approve before anything is built. `lunamill-design`
+makes them: one recommended design, reviewed by the UI reviewer, and
+shown beside the page as it is.
+
+In a repository with `site`, `/lunamill-refine 12` calls it as its
+[`mockups` plugin](../concepts/plugins.md#mockups) when a decision
+changes how a page looks. For a redesign outside a ticket, type
+`/lunamill-design` in a session and say what to change.
 
 ### `lunamill site`
 
 `lunamill site compare` starts your working tree and your default branch,
-shoots each page at each width in light and dark, and saves the pictures
+the base it compares against, shoots each page at each width in light and dark, and saves the pictures
 under `node_modules/.cache/lunamill/site/`. On each view that changed, it
 prints only what got worse:
 
@@ -58,10 +64,14 @@ measured: /about/ 390 light: sideways scroll: the page is 412 px wide in a 390 p
 measured: /about/ 390 light: new value: font-size 15px on h2 "Background"; the site uses 12, 14, 16, 18, 24, 30, and 36 px
 ```
 
-Accessibility is checked by axe-core, at `wcag22aa` by default. A new
-style value, one the base uses nowhere, is a fact to weigh, not a
-failure. Overlap, clipping, and movement while a page loads are left to
-the pictures and the agent.
+Accessibility is checked by axe-core, at `wcag22aa` by default, so target
+size is WCAG 2.5.8's 24 px, not a larger floor of your own. A new style
+value, one the base uses nowhere, is a fact to weigh, not a failure.
+
+It doesn't measure overlap, clipping, movement while a page loads, or
+the contrast of a control's edge, which are left to the pictures and the
+agent. It leaves out frames inside a page, and views whose pictures
+didn't change.
 
 | Option                     | What it does                                                                                       |
 | -------------------------- | -------------------------------------------------------------------------------------------------- |

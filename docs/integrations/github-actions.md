@@ -1,8 +1,10 @@
 # GitHub Actions
 
-The cloud runner: the workflows that run the automated review, the board
-sync, builds in the cloud, and Lunamill's other jobs. They run on GitHub's
-own runners, so there is nothing to install.
+The cloud runner: the workflows that run the
+[automated review](../reference/glossary.md#automated-review), the
+[board sync](../reference/glossary.md#board-sync), builds in the cloud, and
+Lunamill's other jobs. They run on GitHub's own runners, so there is
+nothing to install.
 
 ## Set it up
 
@@ -28,54 +30,61 @@ Each calls a workflow in `lunamill-ai/lunamill` at the version
 
 #### The jobs
 
+In a pull request's checks, a job shows under its file and group, as in
+`lunamill / Default branch / Build / Session`. Each group holds these jobs:
+
+| Group            | Jobs in it                                                                                                                                                                                               |
+| ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| None             | Review; Answer; Approve what an approval policy found                                                                                                                                                    |
+| `Pull request`   | Record the verdict; Read the change for the approval policies; Run the approval policies' commands; Run an approval policy's agent; Post the approval policies' status; Classify risk; Enable auto-merge |
+| `Tickets`        | Tell the other repositories; Sync the board; Open the ticked tickets                                                                                                                                     |
+| `Default branch` | Lunamill files in step; Require the verdict; Build; Find the conflicts; Conflict; Find the dependency pull requests; Dependency; Open the updates' pull requests; Start the Ready tickets; Unknown job   |
+
 A job whose part is off is skipped. Times are UTC.
 
-| Job                                | When it runs                                                                                                                              |
-| ---------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------- |
-| Lunamill files in step             | Every pull request, and each push to the default branch                                                                                   |
-| Review                             | A pull request is marked ready, and each push after, with [`pr-review`](../reference/settings/pr-review.md#pr-review) on                  |
-| The review's verdict               | Each pull request event, and the `verdict-override` label                                                                                 |
-| Requiring the verdict              | A push to the default branch, with `pr-review` on                                                                                         |
-| Who merges                         | Pull request events, with [`auto-merge.allow`](../reference/settings/auto-merge.md#auto-merge) set                                        |
-| Dependabot's auto-merge            | Dependabot's pull requests                                                                                                                |
-| Telling the other repositories     | A pull request of a [ticket across repositories](../workflow/across-repositories.md) opens or closes                                      |
-| The board sync                     | Lunamill's commands, pull request events, and 07:00, with [`tickets.board`](../reference/settings/tickets.md#tickets) set                 |
-| Open the ticked tickets            | A pull request merges with [follow-ups](../workflow/follow-ups.md) ticked                                                                 |
-| The poller                         | Every [`builds.poll-minutes`](../reference/settings/builds.md#builds) minutes, with `builds.trigger: github-action`                       |
-| Build                              | The poller, `lunamill build N`, or by hand                                                                                                |
-| Answer                             | A review by someone who can write, or failed CI or asked-for changes on a pull request a build in the cloud opened                        |
-| Finding the conflicts              | A push to the default branch, and 09:00. It starts a Conflict run for each pull request that conflicts                                    |
-| Finding Dependabot's pull requests | 01:00, 13:00, and 19:00. It starts a Dependency run for each one open                                                                     |
-| Updates                            | 01:00, 13:00, and 19:00. It opens a pull request for a new release or a changed preset ([Updating](../maintain/updating.md#what-happens)) |
+| Job                                       | What it does, and when                                                                                                                                                                                      |
+| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Review                                    | Reviews a pull request once marked ready, and each push after, with [`pr-review`](../reference/settings/pr-review.md#pr-review) on                                                                          |
+| Answer                                    | Answers a review by someone who can write, and failed CI or the automated review on a pull request a cloud build opened                                                                                     |
+| Approve what an approval policy found     | Records your approval when someone who can write adds `policy-override`                                                                                                                                     |
+| Record the verdict                        | Posts the [review verdict](../reference/glossary.md#review-verdict) at each pull request event, and when someone adds `verdict-override`                                                                    |
+| Read the change for the approval policies | Reads what a push changed, for the [approval policies](../reviews/approval-policies.md)                                                                                                                     |
+| Run the approval policies' commands       | Runs each policy's command on that change                                                                                                                                                                   |
+| Run an approval policy's agent            | Runs each policy's agent on it, with tools that only read                                                                                                                                                   |
+| Post the approval policies' status        | Posts "Approval policies"                                                                                                                                                                                   |
+| Classify risk                             | Labels a pull request `merge-automatic` or `merge-manual`, posts "Who merges", and turns auto-merge on for the first, with [`auto-merge.allow`](../reference/settings/auto-merge.md#auto-merge) set         |
+| Enable auto-merge                         | Lets Dependabot's pull requests merge themselves, but never a major version or one that names Lunamill                                                                                                      |
+| Tell the other repositories               | Tells a [ticket's other repositories](../workflow/across-repositories.md) that its pull request opened, merged, or closed                                                                                   |
+| Sync the board                            | Updates the board at Lunamill's commands, pull request events, and 07:00, with [`tickets.board`](../reference/settings/tickets.md#tickets) set                                                              |
+| Open the ticked tickets                   | Opens a ticket for each [follow-up](../reference/glossary.md#follow-up) ticked in a pull request that merged                                                                                                |
+| Lunamill files in step                    | Fails when Lunamill's files differ from what your settings would write, on each pull request and push to the default branch                                                                                 |
+| Require the verdict                       | Makes "Review verdict" required, at the first push after the setup merges, with `pr-review` on                                                                                                              |
+| Build                                     | Builds a ticket, started by the poller, `lunamill build N`, or by hand                                                                                                                                      |
+| Find the conflicts                        | Starts a Conflict run for each pull request that conflicts, at a push to the default branch and 09:00                                                                                                       |
+| Conflict                                  | Resolves one pull request's conflict with the default branch                                                                                                                                                |
+| Find the dependency pull requests         | Starts a Dependency run for each of Dependabot's open pull requests, at 01:00, 13:00, and 19:00                                                                                                             |
+| Dependency                                | Moves one of Dependabot's pull requests along                                                                                                                                                               |
+| Open the updates' pull requests           | Opens a pull request for a new release or a changed preset, at 01:00, 13:00, and 19:00 ([Updating](../maintain/updating.md#what-happens))                                                                   |
+| Start the Ready tickets                   | The [poller](../reference/glossary.md#poller): starts a build for each ticket in Ready, every [`builds.poll-minutes`](../reference/settings/builds.md#builds) minutes, with `builds.trigger: github-action` |
+| Unknown job                               | Fails a run started by hand with a job it doesn't know ([Starting a job by hand](#starting-a-job-by-hand))                                                                                                  |
 
-Build, Review, Answer, Conflict, and Dependency use Claude Code, each as
-[three jobs](../security/cloud-runs.md#what-a-cloud-run-is). The
-Dependabot jobs run once `.github/dependabot.yml` exists.
+Review, Answer, Build, Conflict, and Dependency use Claude Code, each as
+[three jobs](../security/cloud-runs.md#what-a-cloud-run-is): Prepare,
+Session, and Publish. The Dependabot
+jobs run once `.github/dependabot.yml` exists. "Review verdict", "Automated
+review", "Approval policies", and "Who merges" are statuses, not jobs, and
+a branch rule can require one.
 
-"Lunamill files in step" fails when Lunamill's files differ from what your
-settings would write, or while `lunamill.yml` is switched off:
+"Lunamill files in step" also fails while GitHub has switched `lunamill.yml`
+off:
 
 ```text
 GitHub switched lunamill.yml off after 60 days with no activity, so nothing posts "Review verdict" here. Enable it on the Actions tab, or run: gh workflow enable lunamill.yml. Then push a commit to this pull request.
 ```
 
-"Requiring the verdict" makes "Review verdict" required from the first
-push after the setup merges: in an organization through the `lunamill`
-property, and on your own account as a ruleset, with your build token.
+"Require the verdict" works through the `lunamill` property in an
+organization, and as a ruleset with your build token on your own account.
 Where it can't, a line starting `?` says who does it.
-
-In a pull request's checks, a job shows under its group, as in
-`lunamill / Default branch / Build / Session`:
-
-| Group            | Its jobs                                                                                                                                                                                                                                                                                                                     |
-| ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| None             | Review and Answer, each three jobs, and Approve what an approval policy found                                                                                                                                                                                                                                                |
-| `Pull request`   | Record the verdict, the [approval policies](../reviews/approval-policies.md)' Read the change for the approval policies, Run the approval policies' commands, Run an approval policy's agent, and Post the approval policies' status, Classify risk (Who merges), and Enable auto-merge (Dependabot's auto-merge)            |
-| `Tickets`        | Tell the other repositories, Sync the board, and Open the ticked tickets                                                                                                                                                                                                                                                     |
-| `Default branch` | Lunamill files in step, Require the verdict, Build, Find the conflicts, Conflict, Find the dependency pull requests, Dependency, Open the updates' pull requests, Start the Ready tickets, and Unknown job, which fails a run started by hand with a job it doesn't know ([Starting a job by hand](#starting-a-job-by-hand)) |
-
-"Review verdict", "Automated review", "Approval policies", and "Who
-merges" are statuses, not jobs, and a branch rule can require one.
 
 #### With a part off
 
@@ -92,17 +101,24 @@ merges" are statuses, not jobs, and a branch rule can require one.
 
 #### What a job installs
 
-Each job installs the version of Lunamill your repository names. The
-Session job also runs `npm ci` when your root has a `package-lock.json`,
-then [`commands.build-setup`](../reference/settings/commands.md#commandsbuild-setup),
-then Claude Code. Node is `engines.node` from `package.json`, or 22.
+Each job installs the version of Lunamill your repository names. Before the
+[session](../reference/glossary.md#session) starts, outside its
+sandbox and with the runner's network, the Session job runs `npm ci` when
+your root has a `package-lock.json`, then
+[`commands.build-setup`](../reference/settings/commands.md#commandsbuild-setup),
+and then installs Claude Code, on Node from `engines.node` in
+`package.json`, or 22.
 
 ### An organization's poller
 
 `lunamill init --org` writes `.github/workflows/lunamill-poller.yml` into
-the organization's `lunamill-config`. It reads the organization's board
-and starts the build of each ticket in Ready, in every repository
+the organization's `lunamill-config`. Its poller reads the organization's
+board and starts the build of each ticket in Ready, in every repository
 ([The poller](../cloud/builds-from-the-board.md#the-poller)).
+
+Its second job runs at 01:00 and by hand. When a newer release is out, it
+opens a pull request in `lunamill-config`: merge it as you would any
+update.
 
 ## Tokens and secrets
 
@@ -116,7 +132,8 @@ App's key or the build token
 **With an organization's App,** each job makes a token from the App's key.
 A build's pull request and comments are the App's, and its commits name
 Claude as author and the App's bot, such as `lunamill-acme[bot]`, as
-committer. Where the App isn't installed, Prepare fails:
+committer. Where the App isn't installed,
+[Prepare](../reference/glossary.md#prepare) fails:
 
 ```text
 Lunamill's app for acme is not installed on acme/web. An owner of acme adds it: https://github.com/organizations/acme/settings/installations
@@ -127,9 +144,18 @@ Lunamill's app for acme is not installed on acme/web. An owner of acme adds it: 
 account as committer. For builds as an account of their own, store that
 account's token.
 
-**Either way,** the commits are unsigned, and the review posts its verdict
-with the workflow's own token, so a build can't pass its own review. The
-variable `LUNAMILL_BUILD_MODEL` chooses the model.
+**Either way,** the build's commits are unsigned, but a squash merge's
+commit on your default branch is signed by GitHub. The review posts its
+verdict with the workflow's own token, so a build can't pass its own
+review.
+
+The repository variable `LUNAMILL_BUILD_MODEL` chooses the model, as a name
+Claude Code's `--model` takes, such as `sonnet`. Unset, it is Claude
+Code's default:
+
+```bash
+gh variable set LUNAMILL_BUILD_MODEL --body sonnet
+```
 
 ## What Lunamill can and cannot do there
 
@@ -142,6 +168,8 @@ can't change it
 - **A job stops at 6 hours,** so a
   [`session-minutes`](../reference/settings/session-minutes.md#session-minutes)
   above 350 does nothing.
+- **GitHub limits how many jobs an account runs at once,** so builds beyond
+  that wait in line.
 - **Scheduled runs come every five minutes at most,** and can start late.
 - **A fork's pull request gets no secrets,** so no session runs on it, and
   its verdict waits for a person.
@@ -173,13 +201,18 @@ can't change it
 
 ### Starting a job by hand
 
-On the Actions tab, open the "Lunamill" workflow and choose "Run workflow":
+On the Actions tab, open the "Lunamill" workflow and choose "Run
+workflow". Its form has four fields: "What to run", "The ticket's key, for
+a build", "The pull request's number, to answer its checks or a review",
+and "The review's number, to answer a review".
 
-- **A build:** type the ticket's key, such as `12`, in the ticket field.
-- **`answer`, `conflict`, or `dependency`:** type it as the job, with the
-  pull request's number, and for `answer` a review's number if you like.
+- **A build:** leave "What to run" empty, and type the ticket's key, such
+  as `12`.
+- **`answer`, `conflict`, or `dependency`:** type it in "What to run", and
+  the pull request's number. For `answer`, a review's number answers that
+  review.
 - **`conflicts`, `dependencies`, `updates`, `board`, or `poller`:** type it
-  as the job.
+  in "What to run", and leave the rest empty.
 
 ### The automated review
 

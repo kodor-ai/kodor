@@ -21,11 +21,13 @@ commands:
 `lunamill init` writes all of it. With `"{ticket}"`, ticket 12 is built
 on a branch named `12`. Without
 [`commands.gate`](commands.md#commandsgate), Lunamill still
-[refines](../../workflow/refine.md) tickets, but can't build one.
+[refines](../../workflow/refine.md) tickets, but a
+[session](../glossary.md#session) can't build one.
 
-**With a board,** add its number and which of its columns shows each of
-the six [states](../../workflow/board.md#the-six-states).
-`lunamill init` writes both from the board you choose:
+**With a board,** `lunamill init` also writes its number and which of its
+columns shows each of the six
+[states](../../workflow/board.md#the-six-states), from the board you
+choose. You write them yourself only when you set the file up by hand:
 
 ```yaml
 tickets:
@@ -47,7 +49,7 @@ state your board has no column for.
 
 ## The settings most repositories change
 
-| To set                                   | Write                                                         |
+| What you want to set                     | The setting                                                   |
 | ---------------------------------------- | ------------------------------------------------------------- |
 | Your tests, linter, and type check       | [`commands.gate`](commands.md#commandsgate)                   |
 | Quick checks before every commit         | [`commands.before-commit`](commands.md#commandsbefore-commit) |
@@ -71,9 +73,11 @@ lunamill sync
   default.
 - **Every command reads the lock, not this file.** `lunamill sync`
   combines Lunamill's defaults, your [`presets`](presets.md#presets), and
-  this file into `.claude/lunamill.lock`, which you commit and never edit.
-  After any change, `plugins` included, commands stop until you sync, but
-  the ones that check or sync.
+  this file into `.claude/lunamill.lock`, the
+  [lock](../glossary.md#lock), which you commit and never edit. After any
+  change, `plugins` included, run `lunamill sync`: until you do, every
+  command stops and says so, except `lunamill sync`,
+  `lunamill config check`, `lunamill doctor`, and `lunamill preset`.
 - **File patterns are globs:** `*` within one folder, `**` across
   folders, dot files included.
 - **A command is one line of shell,** run with bash from the root.

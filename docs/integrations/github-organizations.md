@@ -17,14 +17,14 @@ An owner runs `lunamill init --org` once
 
 ## What setup adds
 
-| What `lunamill init --org` adds                                                                                 | Where it is, in the organization's Settings unless it says otherwise |
-| --------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
-| The GitHub App "Lunamill for acme", on the repositories the owner chose                                         | Developer settings, GitHub Apps                                      |
-| The secrets `LUNAMILL_APP_PRIVATE_KEY` and `CLAUDE_CODE_OAUTH_TOKEN`, and the variable `LUNAMILL_APP_CLIENT_ID` | Secrets and variables, Actions                                       |
-| The repository `acme/lunamill-config`, with the preset and the poller's workflow                                | Among the organization's repositories                                |
-| The property `lunamill`, `on` for each repository whose setup merged                                            | Custom properties                                                    |
-| The rule "Lunamill", which requires "Review verdict" wherever the property is `on`                              | Rules. Not on GitHub's Free plan                                     |
-| A board, or the columns and fields yours lacked                                                                 | The organization's Projects                                          |
+| What `lunamill init --org` adds                                                                                                                        | Where it is, in the organization's Settings unless it says otherwise |
+| ------------------------------------------------------------------------------------------------------------------------------------------------------ | -------------------------------------------------------------------- |
+| The GitHub App "Lunamill for acme", on the repositories the owner chose                                                                                | Developer settings, GitHub Apps                                      |
+| The secrets `LUNAMILL_APP_PRIVATE_KEY` and `CLAUDE_CODE_OAUTH_TOKEN`, and the variable `LUNAMILL_APP_CLIENT_ID`                                        | Secrets and variables, Actions                                       |
+| The repository `acme/lunamill-config`, with the [preset](../reference/glossary.md#preset) and the [poller](../reference/glossary.md#poller)'s workflow | Among the organization's repositories                                |
+| The property `lunamill`, `on` for each repository whose setup merged                                                                                   | Custom properties                                                    |
+| The rule "Lunamill", which requires "Review verdict" wherever the property is `on`                                                                     | Rules. Not on GitHub's Free plan                                     |
+| A board, or the columns and fields yours lacked                                                                                                        | The organization's Projects                                          |
 
 No command takes these out:
 [Taking an organization's setup out](../maintain/removing.md#taking-an-organizations-setup-out)
@@ -48,12 +48,13 @@ gh secret set LUNAMILL_APP_PRIVATE_KEY --org acme --visibility all < FILE.pem
 
 Write `--repos NAME,NAME` for `--visibility all` if the secret was
 narrowed. Then delete the old key on the App's page, and the file.
-**It worked when** a build gets past the step "Sign in" of its Prepare job.
+**It worked when** a build gets past the step "Sign in" of its
+[Prepare](../security/cloud-runs.md#what-a-cloud-run-is) job.
 
 ## What Lunamill can and cannot do there
 
 The App's tokens reach only the repositories it is installed on, and a
-session's token can't change a workflow file or a repository's
+[session](../reference/glossary.md#session)'s token can't change a workflow file or a repository's
 properties. A build's commits are unsigned, so GitHub shows no "Verified"
 on them.
 
@@ -61,10 +62,14 @@ on them.
 
 - **github.com only,** not GitHub Enterprise Server.
 - **Dependabot's pull requests don't merge themselves under the App,**
-  since that job reads Dependabot's secrets. To change that, store a new
-  key again with `--app dependabot` added.
-- **The organization-wide rule is untested,** since it needs GitHub's Team
-  plan.
+  since that job reads Dependabot's secrets, and `lunamill init --org`
+  stores the App's key for Actions alone. GitHub never shows a key again,
+  so to change that, generate a second key on the App's page and store it
+  for Dependabot, keeping the first:
+
+  ```bash
+  gh secret set LUNAMILL_APP_PRIVATE_KEY --org acme --visibility all --app dependabot < FILE.pem
+  ```
 
 ### On GitHub's Free plan
 
@@ -91,8 +96,10 @@ the shared settings.
 
 ## When something goes wrong
 
-When a new release needs a new permission for the App, an owner accepts
-GitHub's request beside the App, under the organization's GitHub Apps.
+A run that fails after an update with `403 Resource not accessible by
+integration` usually means the new release needs a permission the App
+lacks. An owner accepts GitHub's request beside the App, under the
+organization's GitHub Apps, then re-runs it.
 
 ### When the organization's secrets do not reach you
 

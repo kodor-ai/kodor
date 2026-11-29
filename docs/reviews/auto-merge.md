@@ -11,9 +11,10 @@ passes, the review's verdict included.
 
 ## What it needs
 
-A token for your code host that can turn auto-merge on
-([GitHub](../integrations/github.md#tokens-and-secrets) says which). In an
-organization that is set up, the organization's app is used.
+A token for your code host that can turn auto-merge on, which
+`lunamill init` stores for you
+([Secrets](../security/credentials.md#secrets) names it). In an
+organization, the organization's app is used.
 
 ## Turn it on
 

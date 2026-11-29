@@ -6,18 +6,22 @@ whether it is deliberate.
 
 ## Your agent writes the code; a person approves it
 
-A cloud build's commits name your coding agent as their author, and the
+A [cloud build](../reference/glossary.md#build)'s commits name your
+[coding agent](../reference/glossary.md#coding-agent) as their author, and the
 account whose token pushes them as their committer, which opens the pull
 request too. Working alone, that is usually your own account. A team can
-give builds an agent account instead, so the pull request's author isn't
+give builds an
+[agent account](../cloud/cloud-builds.md#what-a-build-in-the-cloud-does)
+instead, so the pull request's author isn't
 one of the people who must approve it.
 
 An organization that an owner set up has that agent account already: its
-builds act as the organization's own app on the code host. The automated
-review posts as a different account, so a build can't pass its own
+builds act as the organization's own app on the code host. The
+[automated review](../reference/glossary.md#automated-review) posts as a different account, so a build can't pass its own
 review.
 
-A session on your machine commits as you, since you're steering it, and
+A [session](../reference/glossary.md#session) on your machine commits as
+you, since you're steering it, and
 `lunamill sync` turns the coding agent's attribution lines off unless your
 agent's settings say otherwise. Either way, the person who merges a change
 is accountable for it. Lunamill makes their read easy and holds anything
@@ -27,7 +31,7 @@ risky for it, and that read is the control.
 
 A session in the cloud reads text others wrote, such as tickets and review
 comments, with nobody watching, and that text could talk it into giving
-away anything it can read. So a cloud run is three jobs, and the one with
+away anything it can read. So a [cloud run](../reference/glossary.md#cloud-run) is three jobs, and the one with
 the agent has no sign-in to the code host
 ([What a cloud run is](../security/cloud-runs.md#what-a-cloud-run-is)).
 
@@ -38,12 +42,14 @@ is installed on, is never where text could reach it.
 
 ## Everything waits for you by default
 
-No pull request merges itself until you list the files that may. A tool
+No pull request merges itself until you list the files that may, under
+[`auto-merge`](../reference/settings/auto-merge.md#auto-merge). A tool
 that merges on its own earns that one file pattern at a time.
 
 ## Lunamill's files are copied into your repository
 
-The skills, agents, and rules are written into your repository and checked
+The [skills](../reference/glossary.md#skill), agents, and
+[rules](../reference/glossary.md#rules) are written into your repository and checked
 for drift. A cloud build starts from your default branch, so the
 instructions it follows are ones a person merged.
 
@@ -72,7 +78,7 @@ reaches your repository only as a pull request you merge
 ## Lunamill is installed once on a machine
 
 The `lunamill` command reads the version a repository names in
-`.claude/lunamill.lock` and runs that one, downloading it the first time.
+`.claude/lunamill.lock`, the [lock](../reference/glossary.md#lock), and runs that one, downloading it the first time.
 So a repository in any language carries nothing of Node's, everyone runs
 the same version without installing anything after an update, and two
 repositories on one machine can be on different versions.
@@ -97,8 +103,9 @@ such as written specs or the automated review. A
 [plugin](../concepts/plugins.md) of yours can replace how a ticket is
 refined, how a ticket with one of your labels is built, how a test is
 proved able to fail, which agents read the tests, and how a file is
-rebuilt after a conflict. You cannot reorder the six states, add one, or
-leave one out.
+rebuilt after a conflict. You cannot reorder the
+[six states](../workflow/board.md#the-six-states), add one, or leave one
+out.
 
 A step can be replaced because what it hands to the next can be written
 down and checked by a script: a refined ticket is refused until its body

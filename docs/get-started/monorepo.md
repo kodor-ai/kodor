@@ -9,7 +9,8 @@ Set Lunamill up once, at the root, with the [quick start](quick-start.md).
 Then change its [`commands`](../reference/settings/commands.md#commands)
 ([Your commands](commands.md)) as below.
 
-**If your monorepo has Nx, Turborepo, or Pants,** make your gate one
+**If your monorepo has Nx, Turborepo, or Pants,** make your
+[gate](../reference/settings/commands.md#commandsgate) one
 command that asks it what changed, given
 [`$BASE`](../reference/settings/commands.md#commands-for-some-folders),
 the commit your branch started from, and skip the steps below:

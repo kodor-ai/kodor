@@ -35,7 +35,7 @@ If `init` can't add it, it lists it under "Left to do", and
 
 ## What setup adds
 
-| What                                                                                                   | To undo                                                                         |
+| What it adds                                                                                           | To undo                                                                         |
 | ------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------- |
 | Secrets for the parts you turn on, such as `LUNAMILL_BOARD_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN`        | Delete them, unless another workflow uses them                                  |
 | [Labels](../reference/labels-and-statuses.md), such as `lunamill` and `merge-manual`                   | Delete them. Deleting a label removes it from every ticket                      |
@@ -56,10 +56,11 @@ token, so you make an access token that expires on a day you choose.
 
 ### When the GitHub access token expires
 
-When it expires, the board sync, builds in the cloud, and merges stop, and
-their runs fail with `Bad credentials`. In its last 30 days,
-`lunamill doctor` and `lunamill status` warn you, and so does each session
-as it starts:
+When it expires, the [board sync](../reference/glossary.md#board-sync),
+builds in the cloud, and merges stop, and their runs fail with
+`Bad credentials`. In its last 30 days, `lunamill doctor` and
+`lunamill status` warn you, and so does each
+[session](../reference/glossary.md#session) as it starts:
 
 ```text
 ? The GitHub access token expires on 2026-12-10, in 13 days. Run lunamill init to replace it
@@ -98,7 +99,8 @@ does.
 ### Dependabot
 
 The dependency bot is Dependabot, set in `.github/dependabot.yml`. The
-[`lunamill-deps`](../cloud/dependency-updates.md#lunamill-deps) skill and
+[`lunamill-deps`](../cloud/dependency-updates.md#lunamill-deps)
+[skill](../reference/glossary.md#skill) and
 its jobs run only where that file exists.
 
 ## Limits that come from GitHub
@@ -116,7 +118,9 @@ its jobs run only where that file exists.
   ([When a pull request waits](../reviews/approval-policies.md#when-a-pull-request-waits)).
 - **A session in the cloud can't reach GitHub,** nor the Composer packages
   it serves. Install those in
-  [`commands.build-setup`](../reference/settings/commands.md#commandsbuild-setup).
+  [`commands.build-setup`](../reference/settings/commands.md#commandsbuild-setup),
+  which runs before the session, outside its sandbox, with the runner's
+  network ([What a job installs](github-actions.md#what-a-job-installs)).
 
 The workflows' limits are on
 [GitHub Actions](github-actions.md#limits-that-come-from-github).
@@ -136,20 +140,22 @@ Each part stands alone once the basics are in:
 
 ### The basics
 
-1. Write `.claude/lunamill.yaml`, with
-   [`commands.gate`](../reference/settings/commands.md#commandsgate), the
-   commands that check a change:
+1. Write `.claude/lunamill.yaml`:
 
    ```yaml
-   version: 1
-   repository: your-name/your-repo
+   version: 1 # the settings file's format; always 1
+   repository: your-name/your-repo # the repository on GitHub
    code-host:
-     type: github
-     branch-name: "{ticket}"
+     type: github # the code host
+     branch-name: "{ticket}" # a build's branch, such as 12 for ticket 12
    commands:
-     gate:
+     gate: # the commands that check a change; a build can't finish without them
        - npm test
    ```
+
+   [`commands.gate`](../reference/settings/commands.md#commandsgate) and
+   [`code-host.branch-name`](../reference/settings/code-host.md#code-host)
+   have the rest.
 
 2. Write Lunamill's files and open a pull request:
 

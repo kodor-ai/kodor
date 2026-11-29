@@ -18,9 +18,12 @@ builds:
 
 - **`manual`:** nothing watches the board. You build with
   `/lunamill-build 12` in a session.
-- **`own-server`:** a poller you host checks the board once a minute and
+- **`own-server`:** a [poller](../glossary.md#poller) you host checks the board once a minute and
   starts a cloud build for each ticket in Ready
   ([Hosting the poller](../../cloud/hosting-the-poller.md#hosting-the-poller-own-server)).
+- **`own-server` and `github-action` need
+  [builds in the cloud](../../cloud/builds-from-the-board.md#what-it-needs)
+  set up first.**
 - **`github-action`:** a schedule on the cloud runner does the same every
   `poll-minutes`. On a private repository each run may bill a minute
   ([GitHub Actions](../../integrations/github-actions.md#limits-that-come-from-github)).
