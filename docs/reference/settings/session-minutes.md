@@ -1,8 +1,7 @@
 # `session-minutes`
 
-How long each kind of unattended session may run, in minutes, before the
-cloud runner stops it. Raise one if your tests or your build are slow
-enough that sessions are cut off mid-task.
+How long each kind of unattended session may run before the cloud runner
+stops it. Raise one when sessions are cut off mid-task.
 
 ```yaml
 session-minutes:
@@ -16,9 +15,9 @@ session-minutes:
 | `review`       | Reviewing a pull request, or answering its review or its CI | `50`    |
 | `dependencies` | Working through dependency updates                          | `50`    |
 
-- **Each is a whole number above zero.**
-- **Run `lunamill sync` after changing one,** since it writes them into
-  `.github/workflows/lunamill.yml`. `lunamill config check` fails until
-  you do.
-- **The cloud runner may stop a job sooner:** see
-  [its limits](../../integrations/github-actions.md#limits-that-come-from-github).
+- **Each is a whole number of minutes above zero.**
+- **Run `lunamill sync` after changing one,** which writes it into
+  `.github/workflows/lunamill.yml`. `lunamill config check` fails until you
+  do.
+- **The cloud runner may stop a job sooner**
+  ([its limits](../../integrations/github-actions.md#limits-that-come-from-github)).

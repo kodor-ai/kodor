@@ -1,10 +1,8 @@
 # `plugins`
 
-Your own skills and agents, doing a job Lunamill would otherwise do
-itself, or adding to it. Each job is a **role**. For example, an agent you
-list in the `reviewers` role reads every change that touches its files,
-alongside Lunamill's own reviewers. Roles are grouped by the part of
-the work they belong to: `refine`, `build`, `test`, and `conflicts`.
+Your own skills and agents, each doing a job, a **role**, in place of
+Lunamill's or beside it. Roles are grouped by the part of the work:
+`refine`, `build`, `test`, and `conflicts`.
 
 ```yaml
 plugins:
@@ -15,31 +13,29 @@ plugins:
           - db/migrations/**
 ```
 
-Every role is optional. Leaving one out never turns a step off: Lunamill does that step its own way. A reviewer is an agent, since it only
-reads and reports. Every other role takes a skill, which the session
-follows itself. [Plugins](../../concepts/plugins.md) says what each role is handed and
-what it has to give back.
+Every role is optional, and one left out never turns a step off. A
+reviewer is an agent; every other role takes a skill.
+[Plugins](../../concepts/plugins.md) says what each role is handed and
+gives back.
 
-| Role                  | What you list | How many | When it is used                                                                               | If you list none                                                                                                            |
-| --------------------- | ------------- | -------- | --------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `refine.refiner`      | A skill       | One      | Whenever a ticket is refined                                                                  | `lunamill-refine` refines tickets                                                                                           |
-| `refine.mockups`      | A skill       | One      | Whenever a decision changes how something looks                                               | `lunamill-design` draws mockups if you set [`site`](site.md#site), and otherwise the session describes the choices in words |
-| `build.builders`      | Skills        | A list   | For a ticket with one of the builder's `labels`. Each builder needs at least one              | Lunamill's own build builds every ticket                                                                                    |
-| `build.reviewers`     | Agents        | A list   | When a change touches one of the reviewer's `files`. Each reviewer needs at least one pattern | Only Lunamill's own reviewers read a change                                                                                 |
-| `test.prover`         | A skill       | One      | Whenever a new test needs proof that it can fail                                              | `lunamill-mutate` proves each new test can fail                                                                             |
-| `test.reviewers`      | Agents        | A list   | When a change touches tests. A reviewer given `files` reads only changes to those             | `lunamill-test-reviewer` reads new tests                                                                                    |
-| `conflicts.resolvers` | Skills        | A list   | When a conflict is in one of the resolver's `files`. Each resolver needs at least one pattern | The session merges conflicts by hand, and [`commands.relock`](commands.md#commandsrelock) rebuilds the lock file            |
+| Role                  | What you list | How many | When it is used                                              | If you list none                                                                                       |
+| --------------------- | ------------- | -------- | ------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------ |
+| `refine.refiner`      | A skill       | One      | Whenever a ticket is refined                                 | `lunamill-refine`                                                                                      |
+| `refine.mockups`      | A skill       | One      | When a decision changes how something looks                  | `lunamill-design` with [`site`](site.md#site) set, and otherwise words                                 |
+| `build.builders`      | Skills        | A list   | For a ticket with one of its `labels`, at least one required | Lunamill's own build                                                                                   |
+| `build.reviewers`     | Agents        | A list   | When a change touches its `files`, at least one required     | Only Lunamill's reviewers                                                                              |
+| `test.prover`         | A skill       | One      | When a new test needs proof it can fail                      | `lunamill-mutate`                                                                                      |
+| `test.reviewers`      | Agents        | A list   | When a change touches tests, or only its `files` when given  | `lunamill-test-reviewer`                                                                               |
+| `conflicts.resolvers` | Skills        | A list   | When a conflict is in its `files`, at least one required     | The session merges by hand, and [`commands.relock`](commands.md#commandsrelock) rebuilds the lock file |
 
-In [Claude Code](../../integrations/claude-code.md#skills-in-claude-code),
-a skill lives at `.claude/skills/NAME/SKILL.md` and an agent at
-`.claude/agents/NAME.md`.
+A skill lives at `.claude/skills/NAME/SKILL.md` and an agent at
+`.claude/agents/NAME.md`
+([Claude Code](../../integrations/claude-code.md#skills-in-claude-code)).
 
-- **`lunamill plugins`** prints every plugin Lunamill will use, its own
-  included, one per line: skill or agent, its name, its role, and its
-  files or labels. `lunamill plugins reviewer` prints one role's.
-- **A plugin can come from a [preset](presets.md#presets),** which ships its agent
-  or skill too. To leave out one that a preset adds to a list, name it
-  here with `off: true`:
+- **`lunamill plugins`** prints every plugin in use, Lunamill's
+  included.
+- **To leave out one a [preset](presets.md#presets) adds** to a list,
+  name it with `off: true`:
 
   ```yaml
   plugins:
@@ -49,22 +45,16 @@ a skill lives at `.claude/skills/NAME/SKILL.md` and an agent at
           off: true
   ```
 
-- **`lunamill config check`** stops on an agent in a role that takes a
-  skill, or the other way round; on `files` or `labels` in a role that
-  doesn't take them; on a builder with no `labels`; on a build reviewer or
-  resolver with no `files`; on a skill or agent whose file doesn't
-  exist and no preset ships; and on `off: true` for a plugin no preset
-  names, where the fix is to delete that entry. It warns on a `files`
-  pattern that matches no file.
+- **`lunamill config check`** stops on an agent where a skill belongs or
+  the other way round, a missing `files` or `labels`, one where the role
+  takes none, a file that doesn't exist and no preset ships, and
+  `off: true` for a plugin no preset names.
 
 ## `plugins.refine`
 
-- **`refiner`:** your own skill for refining a ticket, used instead of
-  `lunamill-refine`.
-- **`mockups`:** your own skill for drawing the choices when a decision
-  changes how something looks.
-
-A role that takes one plugin is a block, not a list:
+`refiner` replaces `lunamill-refine`, and `mockups` draws the choices
+when a decision changes how something looks. A role that takes one
+plugin is a block, not a list:
 
 ```yaml
 plugins:
@@ -77,14 +67,11 @@ plugins:
 
 ## `plugins.build`
 
-- **`builders`:** your own skill for building certain tickets, used
-  instead of Lunamill's build for any ticket with one of its `labels`.
-  If two builders share a label, the first one listed builds the ticket.
-- **`reviewers`:** your own agents, each asked to read a change that
-  touches a file matching its `files`. The pattern only decides who is
-  asked: the agent's own description says when it really applies. One
-  that was asked but didn't apply gets a line in the pull request saying
-  why.
+- **`builders`** build any ticket with one of their `labels`. When two
+  share a label, the first listed builds it.
+- **`reviewers`** read a change that touches their `files`. The pattern
+  decides who is asked, and the agent's own description when it applies.
+  One that didn't gets a line in the pull request saying why.
 
 ```yaml
 plugins:
@@ -101,13 +88,10 @@ plugins:
 
 ## `plugins.test`
 
-- **`prover`:** your own skill for proving a new test can fail, used
-  instead of `lunamill-mutate`.
-- **`reviewers`:** the agents that read new and changed tests. **This list
-  replaces the default,** so `lunamill-test-reviewer` runs only if you list
-  it, and `reviewers: []` means no test reviewer runs. Without `files`, a
-  reviewer reads every change to tests; with `files`, only changes to
-  matching files. `lunamill-e2e-reviewer` needs
+- **`prover`** replaces `lunamill-mutate`.
+- **`reviewers`** read new and changed tests. **This list replaces the
+  default,** so list `lunamill-test-reviewer` to keep it, and
+  `reviewers: []` runs none. `lunamill-e2e-reviewer` needs
   [`commands.end-to-end`](commands.md#commandsend-to-end).
 
 ```yaml
@@ -124,12 +108,10 @@ plugins:
 
 ## `plugins.conflicts`
 
-- **`resolvers`:** your own skills for files that should be rebuilt rather
-  than merged by hand after a conflict, such as a generated API client.
-  Each handles the files matching its `files`. If two match one file, the
-  first one listed rebuilds it.
-- **A new resolver is used once it has merged,** since conflicts are fixed
-  using the default branch's copy of this file, never a pull request's.
+`resolvers` rebuild a file after a conflict rather than merge it, such as
+a generated API client. When two match one file, the first listed
+rebuilds it. A new resolver is used once merged, since conflicts are
+fixed with your default branch's copy of the settings.
 
 ```yaml
 plugins:

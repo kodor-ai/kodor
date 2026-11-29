@@ -1,6 +1,7 @@
 # `builds`
 
-What starts a build when you approve a ticket, and where the build runs.
+What starts a build when you approve a ticket, and what a build in the
+cloud may reach.
 
 ```yaml
 builds:
@@ -15,46 +16,30 @@ builds:
 | `max-per-hour` | How many builds the poller starts in any one hour             | A whole number, 1 or more               | 20               |
 | `hosts`        | The hosts a cloud session may reach, besides the npm registry | A list of host names                    | None             |
 
-The three triggers:
-
-- **`manual`:** nothing watches the board. You build a ticket by running
+- **`manual`:** nothing watches the board. You build with
   `/lunamill-build 12` in a session.
-- **`own-server`:** a small program you host, the poller, checks the board
-  once a minute and starts a cloud build for each ticket in Ready.
-  [Hosting the poller](../../cloud/hosting-the-poller.md#hosting-the-poller-own-server) shows how
-  to run it.
+- **`own-server`:** a poller you host checks the board once a minute and
+  starts a cloud build for each ticket in Ready
+  ([Hosting the poller](../../cloud/hosting-the-poller.md#hosting-the-poller-own-server)).
 - **`github-action`:** a schedule on the cloud runner does the same every
-  `poll-minutes` minutes, with nothing for you to host. On a private
-  repository, each run may bill at least a minute of the cloud runner's
-  time ([GitHub Actions](../../integrations/github-actions.md#limits-that-come-from-github)
-  says how).
-  `lunamill sync` writes its schedule into
-  `.github/workflows/lunamill.yml`, with one exception: a repository that
-  follows a [preset](../../concepts/presets.md) whose repository runs the poller, as an
-  organization's `lunamill-config` does, gets no schedule of its own. The
-  one schedule is then that repository's
-  `.github/workflows/lunamill-poller.yml`, and `poll-minutes` in the
-  preset must match that file's `cron` line, which `lunamill preset check`
-  compares ([Checking and releasing](../../concepts/writing-a-preset.md#checking-and-releasing)).
+  `poll-minutes`. On a private repository each run may bill a minute
+  ([GitHub Actions](../../integrations/github-actions.md#limits-that-come-from-github)).
+  A repository whose [preset](../../concepts/presets.md)'s repository runs
+  the poller gets no schedule of its own, and `poll-minutes` must match
+  that poller's `cron` line
+  ([Checking and releasing](../../concepts/writing-a-preset.md#checking-and-releasing)).
 
-Watch the spelling: the trigger is `github-action`, singular, and the
-runner is `github-actions`, plural.
+The trigger is `github-action`, singular; the runner is
+`github-actions`, plural.
 
-Whatever starts it, a cloud build runs on the cloud runner.
-[Builds](../../cloud/cloud-builds.md) explains each trigger. **It worked when** a ticket you
-move to Ready shows as In progress on the board within a few minutes. If
-nothing is watching the board, a ticket you move to Ready just sits there, and `lunamill status`
-marks it "not started": after 5 minutes with `own-server`, and after
-`poll-minutes` plus 15 minutes with `github-action`.
+**It worked when** a ticket you move to Ready shows as In progress within
+a few minutes. If not, `lunamill status` marks it "not started": after 5
+minutes with `own-server`, and after `poll-minutes` plus 15 with
+`github-action`.
 
-`lunamill config check` stops on `poll-minutes` with any trigger but
-`github-action`, and on any value but the five above. It stops on a
-`max-per-hour` that isn't a whole number of 1 or more.
-
-A [session in the cloud](../../cloud/cloud-builds.md#what-a-session-can-use) reaches the npm
-registry and no other host, unless you list it. List a host under `hosts`
-when a command the session runs downloads from it, such as your package
-manager's registry:
+A [session in the cloud](../../cloud/cloud-builds.md#what-a-session-can-use)
+reaches the npm registry and no other host, so list one a command
+downloads from:
 
 ```yaml
 builds:
@@ -63,19 +48,21 @@ builds:
     - "*.example.com" # every host under example.com
 ```
 
-It worked when that command succeeds in your next build. Each host is also
-one a [hijacked session](../../security/risks.md#what-a-hijacked-session-could-still-do)
-could send what it was handed to, so list few. What
-[`commands.build-setup`](commands.md#commandsbuild-setup) downloads needs no entry,
-since it runs before the session, outside its sandbox.
+- **List few.** A
+  [hijacked session](../../security/risks.md#in-the-cloud)
+  could send what it was handed to any of them.
+- **[`commands.build-setup`](commands.md#commandsbuild-setup) needs no
+  entry,** since it runs outside the session's sandbox.
+- **Write the name alone,** and quote one that starts with `*.`.
+  `lunamill config check` stops on a path, a port, an IP address,
+  `*.com`, and the code host's own hosts:
 
-Write a name that starts with `*.` in quotes, since YAML reads a bare `*`
-as something else. Write the name alone: `lunamill config check` stops on
-one with `https://`, a path, or a port, and on an IP address. It also stops
-on `github.com`, `githubusercontent.com`, any host under either, and `*.com`:
+  ```text
+  .claude/lunamill.yaml: builds.hosts can't name GitHub: a build has no GitHub access
+  ```
 
-```text
-.claude/lunamill.yaml: builds.hosts can't name GitHub: a build has no GitHub access
-```
+- **A [preset](../../concepts/presets.md#how-presets-combine)'s hosts and
+  yours add up.**
 
-A [preset](../../concepts/presets.md#how-presets-combine)'s hosts and your own add up.
+`lunamill config check` also stops on `poll-minutes` without
+`github-action`, and on any value outside the table's choices.

@@ -1,9 +1,8 @@
 # `presets`
 
-Settings shared by several repositories, each a folder in a repository
-on your code host, listed in the order they apply: a later preset wins
-over an earlier one, and your own settings in this file win over every
-preset's.
+Settings shared by several repositories, each a folder in a repository on
+your code host. A later preset wins over an earlier one, and your own
+settings win over every preset's.
 
 ```yaml
 presets:
@@ -12,41 +11,28 @@ presets:
 ```
 
 - **Default:** none.
-- **A name is the repository that holds the preset,** written
-  `OWNER/NAME`. A preset kept in a folder of that repository adds `//`
-  and the folder: `OWNER/NAME//FOLDER`.
+- **A name is `OWNER/NAME`,** the repository that holds the preset, with
+  `//FOLDER` for one kept in a folder.
 - **Add or remove one** with `lunamill preset add NAME` or
-  `lunamill preset remove NAME`, which edit this list, pin the preset to
-  one commit of its repository in `.claude/lunamill.lock`, or drop that
-  pin, and sync. A name written here by hand is not pinned, so the next
-  sync stops and names the command that pins it.
-- **A repository not set up yet** names its presets as `lunamill init`
-  sets it up: with `lunamill init --preset NAME`, once for each, or from
-  the list init offers ([Adding a preset](../../concepts/presets.md#adding-a-preset)).
-- **A preset for some folders** applies only there. Add one with:
+  `lunamill preset remove NAME`, which pin it to one commit in
+  `.claude/lunamill.lock` and sync. A name written here by hand isn't
+  pinned, so the next sync stops and names the command that pins it.
+- **While setting a repository up,** use `lunamill init --preset NAME`, or
+  choose from the list init offers
+  ([Adding a preset](../../concepts/presets.md#adding-a-preset)).
+- **A preset for some folders** applies only there:
 
   ```bash
   lunamill preset add acme/lunamill-config//python --in 'services/*'
   ```
 
-  which writes:
-
-  ```yaml
-  presets:
-    - name: acme/lunamill-config//python
-      in: services/*
-  ```
-
-  Each command it gives runs in each of those folders, and each path in
-  it starts at each folder. A command list it gives is added after the
-  one in your own `lunamill.yaml`, where a preset without `in` would
-  replace it. It can set only `commands`, `plugins`, `site`, and
-  `approval-policies`.
-  [Presets](../../concepts/presets.md#how-presets-combine) says how it combines.
+  It writes `name:` and `in: services/*` here. Its commands run in each of
+  those folders, after your own rather than in their place. It can set only
+  `commands`, `plugins`, `site`, and `approval-policies`.
 
 - **A preset can't set** `repository`, `auto-merge.allow`, or
   `auto-merge.commands`, and can't list other presets
   ([why](../../concepts/writing-a-preset.md#what-a-preset-cant-set)).
 
-[Presets](../../concepts/presets.md) says how they combine, how to choose between two
-that disagree, and how to write one.
+[Presets](../../concepts/presets.md#how-presets-combine) says how they
+combine, and how to write one.
