@@ -8,12 +8,12 @@ How the docs are laid out: the README as a router, ten sections under `docs/`, a
 
 ### Requirement: The docs folders
 
-Lunamill SHALL behave as this line says: When a reader lists `docs/`, it holds `developing.md` and the ten folders `get-started`, `workflow`, `concepts`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, each holding the pages "The sections, in order" in ticket 142 names, and no other page.
+Lunamill SHALL behave as this line says: When a reader lists `docs/`, it holds `developing.md` and the ten folders `get-started`, `workflow`, `concepts`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, each holding the pages "The sections, in order" in ticket 142 names, but for Write a preset, which is the section "Writing a preset" of Presets after the owner's review, and no other page.
 
 #### Scenario: The docs folders
 
 - **WHEN** a reader lists `docs/`
-- **THEN** It holds `developing.md` and the ten folders `get-started`, `workflow`, `concepts`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, each holding the pages "The sections, in order" in ticket 142 names, and no other page.
+- **THEN** It holds `developing.md` and the ten folders `get-started`, `workflow`, `concepts`, `reviews`, `cloud`, `security`, `integrations`, `maintain`, `reference`, and `about`, each holding the pages "The sections, in order" in ticket 142 names, but for Write a preset, which is the section "Writing a preset" of Presets after the owner's review, and no other page.
 
 ### Requirement: How it works
 
@@ -89,11 +89,11 @@ Lunamill SHALL behave as this line says: When a reader opens `README.md`, it hol
 
 ### Requirement: The titles
 
-Lunamill SHALL behave as this line says: When a reader opens a page "The sections, in order" in ticket 142 names, its first heading is the title it gives there.
+Lunamill SHALL behave as this line says: When a reader opens a page "The sections, in order" in ticket 142 names, but for Write a preset, now a section of Presets, its first heading is the title it gives there.
 
 #### Scenario: The titles
 
-- **WHEN** a reader opens a page "The sections, in order" in ticket 142 names
+- **WHEN** a reader opens a page "The sections, in order" in ticket 142 names, but for Write a preset, now a section of Presets
 - **THEN** Its first heading is the title it gives there.
 
 ### Requirement: The rules in the glossary
