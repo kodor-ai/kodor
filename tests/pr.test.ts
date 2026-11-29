@@ -18,6 +18,13 @@ import {
 } from "./memory-code-host";
 import { memoryRunner, type MemoryRunnerOptions } from "./memory-runner";
 import { memoryTickets } from "./memory-tickets";
+import { recordUsage } from "../src/telemetry/record.mts";
+
+// Passes through, so a test can see what `pr cost` records.
+vi.mock("../src/telemetry/record.mts", async (original) => {
+  const real = await original<typeof import("../src/telemetry/record.mts")>();
+  return { ...real, recordUsage: vi.fn(real.recordUsage) };
+});
 
 afterEach(() => vi.restoreAllMocks());
 
@@ -819,6 +826,28 @@ describe("the pull-request commands", () => {
         issue: "7",
         start: "2026-11-14T12:00:00.000Z",
       });
+    });
+
+    it("records the session's usage under the stage it is given", async () => {
+      const { d } = withCost([{ number: 12 }]);
+      const recorded = vi.mocked(recordUsage);
+      recorded.mockClear();
+
+      expect(await main(["cost", "12", "--stage", "answer"], d)).toBe(0);
+      expect(await main(["cost", "12"], d)).toBe(0);
+      expect(recorded.mock.calls.map(([o]) => o.stage)).toEqual([
+        "answer",
+        "build",
+      ]);
+    });
+
+    it("refuses a stage it does not know, and posts nothing", async () => {
+      quiet();
+      const { d, out, host } = withCost([{ number: 12 }]);
+
+      expect(await main(["cost", "12", "--stage", "review"], d)).toBe(1);
+      expect(out).toEqual([]);
+      expect(await host.codeHost.comments(12)).toEqual([]);
     });
 
     it("posts nothing, and leaves the clock, for a number that is no pull request", async () => {
