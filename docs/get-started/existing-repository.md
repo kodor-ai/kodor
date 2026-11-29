@@ -1,68 +1,34 @@
 # Add it to an existing repository
 
-For someone adding Lunamill to a repository that already has a
-toolchain, a board, instructions for a coding agent, a team, or several
-packages. At the end you know what Lunamill leaves alone, and which
-page covers your case.
+Lunamill adds its own files beside what your repository has, and leaves
+yours alone but for your coding agent's instructions and settings. Find
+your case below, or try it first without committing to it.
 
-## Try it without committing to it
+| What your repository already has             | Where to go                                            |
+| -------------------------------------------- | ------------------------------------------------------ |
+| Commands of its own to check a change        | [Your commands](commands.md)                           |
+| A board, or tickets with fields of their own | [Board](../workflow/board.md#you-already-have-a-board) |
+| Several packages                             | [A monorepo](monorepo.md)                              |
+| Several people working on it                 | [Work as a team](team.md)                              |
 
-Do the [quick start](quick-start.md), and do not merge the pull request
-`lunamill init` opens. Your checkout is left on that pull request's
-branch, `set-up-lunamill`: start an agent session there and refine and
-build one ticket. If you decide against it, close the pull request and
-delete the branch. [Removing it](../maintain/removing.md) covers the case where you
-have already merged.
+## Try it first
 
-## Your case
+Do the [quick start](quick-start.md), but don't merge the pull request
+init opens. Your checkout is left on its branch, `set-up-lunamill`: start
+a session there, and refine and build one ticket. To back out, close the
+pull request and delete the branch.
 
-| What your repository already has                    | Where to go                                                                        |
-| --------------------------------------------------- | ---------------------------------------------------------------------------------- |
-| A board, or tickets with fields of their own        | [Board](../workflow/board.md#you-already-have-a-board)                             |
-| Several packages in one repository                  | [A monorepo](monorepo.md)                                                          |
-| Several people working on it                        | [Work as a team](team.md)                                                          |
-| Commands of its own to check a change               | [Your commands](commands.md)                                                       |
-| Agent instructions, agent settings, or CI workflows | [The section below](#you-already-have-agent-instructions-settings-or-ci-workflows) |
+## What it leaves alone
 
-## You already have agent instructions, settings, or CI workflows
-
-- **Your agent's instructions file:** one line is added at the end,
-  importing Lunamill's rules. Nothing else in it changes. Your own rules
-  win where the two disagree.
-- **Your agent's settings:** a few hooks are added, and the agent's
-  attribution lines are turned off, so a session's commits and pull
-  requests carry no line naming an AI: they are yours. A cloud build's
-  commits name the agent as their author instead
-  ([Builds in the cloud](../cloud/cloud-builds.md)). If your settings already
-  say how to attribute, that stays. Your existing hooks, permissions, and
-  settings stay as they are.
-- **Your skills and agents:** untouched. Everything Lunamill adds is
-  named `lunamill-...`, so nothing collides.
-- **Your CI workflows:** untouched. Lunamill's are two files,
+- **Your agent's instructions file** gets one line at the end, importing
+  Lunamill's rules. Your own rules win where the two disagree.
+- **Your agent's settings** get a few hooks, and attribution lines turned
+  off, unless your settings already say how to attribute. Your hooks and
+  permissions stay.
+- **Your skills, agents, and CI workflows** are untouched. Lunamill's
+  skills are named `lunamill-...`, and its workflows are
   `lunamill.yml` and `lunamill-review.yml`.
-- **`lunamill init` says what it will write** before it writes, as three
-  rows of its plan, `settings`, `files`, and `workflows`, and changes
-  nothing if you say no. The pull request it opens shows every file.
 
-The coding agent's page lists each file setup adds
-([What setup adds](../integrations/claude-code.md#what-setup-adds)).
-
-## What it does to your repository, in short
-
-[What it changes](../maintain/removing.md) says what kinds of things Lunamill adds,
-and how to undo each. The short version:
-
-- Files it owns, all named `lunamill-...`, and its rules.
-- One line in your agent's instructions file, and a few hooks in your
-  agent's settings.
-- Hooks that stop a session committing on your default branch or force
-  pushing, and that run your
-  [`commands.before-commit`](../reference/settings/commands.md#commandsbefore-commit)
-  commands. They apply to agent sessions on a machine, not to your own
-  terminal, and not in the cloud.
-- Two CI workflow files, `lunamill.yml` and `lunamill-review.yml`. Their
-  jobs check that Lunamill's files are in step, run sessions in the
-  cloud, open Lunamill's updates as pull requests, and run each
-  optional part you turn on. A job whose part is off is skipped.
-- Comments on tickets it works, and a ticket for each
-  [follow-up](../workflow/follow-ups.md) you tick in a pull request.
+`lunamill init` lists what it will write before it writes, and the pull
+request shows every file. [What it changes](../maintain/removing.md) lists
+each, and how to undo it.

@@ -1,59 +1,43 @@
 # Set up an organization
 
-For an owner of an organization, before any of its repositories turns
-on a feature that runs in the cloud. At the end the organization holds
-the settings and secrets its repositories share, and each developer sets
-a repository up with one command.
-[Where to start](where-to-start.md) says whether to start here.
+An owner runs one command, once, before any of the organization's
+repositories turns on a feature that runs in the cloud. After it, each
+developer sets a repository up with `lunamill init`, and pastes no token.
 
 ## Set an organization up, once
 
-For an owner of the organization, with the code host's command-line tool
-signed in, a coding agent, and the `lunamill` command
-([What you need](repository.md#what-you-need)). You need no repository.
-The command needs three permissions for the command-line tool that a
-plain sign-in lacks
-([GitHub organizations](../integrations/github-organizations.md#you-need)
-names them). When one is missing, its first question is whether to open
-your browser so you can grant it: answer yes, and grant them there.
-Give the organization's address, from any folder:
+You need [what a repository needs](repository.md#what-you-need), but no
+repository. From any folder:
 
 ```bash
 lunamill init --org https://github.com/acme
 ```
 
-It asks which board to use: a new one, made with Lunamill's columns,
-or one the organization already has. For a board you already have, it
-reads the board's own columns and has the coding agent suggest which column
-shows each of a ticket's six states, as
-[You already have a board](../workflow/board.md#you-already-have-a-board)
-shows for a repository. You confirm or change the answer, and the
-command adds only the columns and fields still missing, which its plan
-names on the `board` row.
+When the command-line tool lacks a permission it needs
+([GitHub organizations](../integrations/github-organizations.md#you-need)
+names them), it first offers to open your browser to grant it. Then it
+asks:
 
-It asks how a build names its branch, with `{ticket}` offered, so ticket
-12 is built on a branch named `12`. Press Enter for that, or type the
-pattern your teams use. The answer goes in the preset, as
-[`code-host.branch-name`](../reference/settings/code-host.md#code-host), so a developer
-setting up a repository is not asked.
+- **Which board:** a new one with Lunamill's columns, or one the
+  organization has. For yours, it reads the board and has your coding
+  agent match its columns to Lunamill's states. You confirm, and nothing
+  is guessed after that.
+- **How a build names its branch:** press Enter for `{ticket}`, or type
+  your teams' pattern. The answer goes in the preset, as
+  [`code-host.branch-name`](../reference/settings/code-host.md#code-host),
+  so a developer setting up a repository is not asked.
+- **What pays for [builds in the cloud](../cloud/cloud-builds.md):** a
+  subscription to the coding agent, whose token it has you make, or an API
+  key ([Claude Code](../integrations/claude-code.md#tokens-and-secrets)).
+- **How often [the poller](../cloud/builds-from-the-board.md#the-poller)
+  reads the board,** when `lunamill-config`, the repository it creates
+  for the settings every repository shares, is private. The cloud runner
+  then bills each run. It's private unless the organization's plan
+  shares secrets only with public repositories
+  ([On GitHub's Free plan](../integrations/github-organizations.md#on-githubs-free-plan)).
 
-It then asks what pays for
-[builds in the cloud](../cloud/cloud-builds.md): a subscription to
-the coding agent, for which it runs the agent's command that makes a
-token and you paste the token it prints, or an API key, which you paste
-([Claude Code](../integrations/claude-code.md#tokens-and-secrets) names
-both). The command creates a repository named
-`lunamill-config` in the organization, to hold the settings its
-repositories share. It is private, except on a plan that shares an organization's secrets
-only with public repositories
-([On GitHub's Free plan](../integrations/github-organizations.md#on-githubs-free-plan)).
-When it is private, the command also asks how often
-[the poller](../cloud/builds-from-the-board.md#the-poller) reads the board, because the [cloud runner](../reference/glossary.md#the-tools)
-then bills each run of the poller
-([GitHub Actions](../integrations/github-actions.md#limits-that-come-from-github)
-says how much). Then it lists what
-it will do and asks "Go ahead?", where Enter alone answers no. After
-`y`, it prints:
+It lists what it will do and asks "Go ahead?", where Enter alone answers
+no. After `y`:
 
 ```text
 ✓ Created board 12, "Lunamill".
@@ -94,75 +78,38 @@ The steps in full:
      https://github.com/lunamill-ai/lunamill/blob/v0.4.0/docs/get-started/organization.md#what-each-developer-does-next
 ```
 
-The terminal says what to press at each of the two steps in your
-browser. What it does not say:
+- **If the code host says the App's name is taken,** change it on the
+  form before you press the button.
+- **If step 1's page doesn't load** when it sends your browser back, as
+  over SSH, paste that page's address into the terminal.
+- **The repositories you choose in step 2** are where a build can act as
+  the App ([Who can use the App's key](../security/credentials.md#who-can-use-the-apps-key)).
 
-- **The first address is on your own machine,** where the command hands
-  the code host the form it has filled in. If the code host says the
-  App's name is taken, change it on the form before you press the button.
-- **Step 1's page may not load when it sends your browser back,** as
-  when you reach the machine over SSH and the browser is on another.
-  Copy that page's address from the browser into the terminal.
-- **Which repositories you choose in step 2 decides where a build can
-  act as the App.**
-  [Who can use the App's key](../security/credentials.md#who-can-use-the-apps-key)
-  says what follows from it.
-- **Under WSL,** the command opens each page in your Windows browser
-  when `wslview` or `explorer.exe` is there. It prints the address
-  either way.
-
-**It worked when** it prints `✓ acme is set up.` It leaves you with:
-
-- The App "Lunamill for acme", which builds in the cloud act as.
-- Two secrets and a variable, which
-  [Tokens and secrets](../security/credentials.md#who-handles-a-token) names.
-- The repository `acme/lunamill-config`, with the organization's preset
-  and its one poller.
-- The rule "Lunamill", which requires "Review verdict" in each
-  repository set up with Lunamill.
-- A board with Lunamill's columns and fields, or the board you chose,
-  with its own columns and whatever it lacked.
-
-[What setup adds on GitHub organizations](../integrations/github-organizations.md#what-setup-adds)
-says where to find each.
+**It worked when** it prints `✓ acme is set up.`
+[What setup adds](../integrations/github-organizations.md#what-setup-adds)
+says where to find each thing it made.
 
 The preset, `lunamill-preset.yaml`, is yours to edit. Under
-[`code-host`](../reference/settings/code-host.md#code-host) it holds the pattern builds
-name their branches by. Under
-[`tickets.columns`](../reference/settings/tickets.md#ticketscolumns) it names the
-board's column for each state: Lunamill's own names on a new board,
-and the columns you confirmed on a board you already had. Edit them
-there if the board's columns change.
+[`code-host`](../reference/settings/code-host.md#code-host) it holds the pattern builds name their branches by.
+Under [`tickets.columns`](../reference/settings/tickets.md#ticketscolumns)
+it names the board's column for each state; edit them there if your
+columns change.
 
-**To run it again,** as after a run that stopped, give the same command.
-It does only what is missing, and asks whether to replace the coding
-agent's token, with the day it stops working. In its last 30 days, Enter
-replaces it; otherwise Enter keeps it, and you answer yes only if it has
-been revoked
+**To run it again,** as after a run that stopped, give the same command:
+it does only what is missing, and ends `✓ acme is set up. Nothing to do.`
+when nothing is. Asked whether to replace the coding agent's token, Enter
+replaces it in its last 30 days and keeps it otherwise
 ([When the Claude token's year is up](../integrations/claude-code.md#when-the-claude-tokens-year-is-up)).
-Where the App is registered and not installed yet, it prints only the
-step that installs it, with the address to open. With
-nothing missing, it ends `✓ acme is set up. Nothing to do.`
 
-```text
-? CLAUDE_CODE_OAUTH_TOKEN is already stored for acme, and works until 2027-11-25. Replace it? Only if it has been revoked. Press Enter for no:
-```
-
-Three things stay by hand, on the code host:
-
-| What has happened                                              | What you do                                                                                                                                                                                                                                                             |
-| -------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| The App's key has to be replaced                               | Follow [Replacing the App's key](../integrations/github-organizations.md#replacing-the-apps-key)                                                                                                                                                                        |
-| A run fails because the App is not installed on its repository | The failed run prints the address of the organization's installations page. Add the repository there. A ticket moved to Ready in such a repository starts no build and gets no comment: the poller's run in `lunamill-config` shows a warning that names the repository |
-| A later release of Lunamill needs a new permission             | The code host asks an owner to review the App's new permission. Accept it, as [GitHub organizations](../integrations/github-organizations.md#when-something-goes-wrong) shows                                                                                           |
+A build in a repository the App isn't installed on fails, and prints the
+page where you add it. To replace the App's key, see
+[GitHub organizations](../integrations/github-organizations.md#replacing-the-apps-key).
 
 ## What each developer does next
 
-Send each developer who will use Lunamill these two steps, which the
-command printed after `✓ acme is set up.`:
+Send each developer these two steps, which the command printed:
 
-1. Install Lunamill once on their machine
-   ([Install](install.md)).
+1. [Install](install.md) Lunamill once on their machine.
 2. In each repository's checkout, run `lunamill init`. It asks them for no
    token, and opens the pull request that sets the repository up.
 

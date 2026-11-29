@@ -1,26 +1,22 @@
 # Your commands
 
-For someone telling Lunamill how to check a change in their
-repository. At the end a build runs your tests, your linter, and one test
-at a time, as you do. Every key is on
-[`commands`](../reference/settings/commands.md#commands).
-
-## Set your commands
-
-A build needs one command from you: the one that checks a change, under
-`gate`. `lunamill init` asks for it. To write it yourself, or to add the
-command that runs one test, put them in `.claude/lunamill.yaml`:
+Tell Lunamill how your repository checks a change, and a build runs your
+own tests and linter. Write them in `.claude/lunamill.yaml`, under
+[`commands`](../reference/settings/commands.md#commands):
 
 ```yaml
 commands:
+  # What a build runs to check its change, in order. A build needs it.
   gate:
     - npm run lint
     - npm test
+  # How a session runs one test alone.
   test-one: npx vitest run $FILE -t "$NAME"
 ```
 
-Use your project's own commands. A start for each of five languages, to
-change to what your project runs:
+`lunamill init` asks for your first [`gate`](../reference/settings/commands.md#commandsgate)
+command. [`test-one`](../reference/settings/commands.md#commandstest-one)
+gets `$FILE` and `$NAME` set for it. A start for each of five languages:
 
 | Language   | `gate`                          | `test-one`                                  |
 | ---------- | ------------------------------- | ------------------------------------------- |
@@ -30,37 +26,25 @@ change to what your project runs:
 | PHP        | `composer test`                 | `vendor/bin/phpunit $FILE --filter "$NAME"` |
 | Rust       | `cargo test`                    | `cargo test "$NAME"`                        |
 
-**It worked when** `lunamill gate` runs your commands and passes.
+**It worked when** `lunamill gate` runs your commands and ends with
+`✓ Every gate command passed.`
 
-## Optional: tune it
+## The other commands, each optional
 
-Each is a few lines in `.claude/lunamill.yaml`, merged like any change.
+- [`before-commit`](../reference/settings/commands.md#commandsbefore-commit):
+  runs before every commit a session on your machine makes, such as your
+  linter.
+- [`build-setup`](../reference/settings/commands.md#commandsbuild-setup):
+  installs what a session in the cloud needs before it starts.
+- [`end-to-end`](../reference/settings/commands.md#commandsend-to-end):
+  runs one end-to-end test file alone.
+- [`coverage`](../reference/settings/commands.md#commandscoverage): checks
+  that a pull request's new lines are tested.
+- [`relock`](../reference/settings/commands.md#commandsrelock): rebuilds
+  your lock file after a conflict, `npm install` unless you say otherwise.
+- [`ignore`](../reference/settings/commands.md#commandsignore): in a
+  [monorepo](monorepo.md), the files no check needs.
 
-- **Let a session in the cloud reach your registry.** Its commands reach
-  the npm registry and no other host. List any other that your tests or
-  your gate download from under
-  [`builds.hosts`](../reference/settings/builds.md#builds)
-  ([What a session can use](../cloud/cloud-builds.md#what-a-session-can-use)):
-
-  ```yaml
-  builds:
-    hosts:
-      - pypi.org
-      - files.pythonhosted.org
-  ```
-
-- **Run a command before every commit a session on your machine makes,**
-  such as your linter, under
-  [`commands.before-commit`](../reference/settings/commands.md#commandsbefore-commit):
-
-  ```yaml
-  commands:
-    before-commit:
-      - npm run lint
-  ```
-
-- **Tell the reviewer what your `CLAUDE.md` does not say** about your
-  project, in a file you write, `.github/review-notes.md`. The reviewer
-  reads it when it exists.
-
-[Settings](../reference/settings/README.md) has every setting.
+A session in the cloud reaches the npm registry and no other host. When
+your commands download from another, such as `pypi.org`, list it under
+[`builds.hosts`](../reference/settings/builds.md#builds).
