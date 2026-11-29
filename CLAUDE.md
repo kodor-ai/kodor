@@ -225,6 +225,5 @@ that installs Lunamill.
   it did not read, and by the third it refused honest text. No library was
   tried, since one reads words too, and does not ask GitHub. It went back to
   the forms GitHub documents, in one expression, and Publish asks GitHub
-  itself what the pull request would close. What is left is in "What a
-  hijacked session could still do" in `docs/security/risks.md`: do not extend
-  the matcher for it.
+  itself what the pull request would close. What is left is under "In the
+  cloud" in `docs/security/risks.md`: do not extend the matcher for it.
