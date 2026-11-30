@@ -10,7 +10,8 @@
 const LIMIT = 10 * 60_000;
 
 /** Commands that wait on CI, a review, or the clock, not on work. */
-const WAIT = /\blunamill pr (wait-checks|watch)\b|(^|[;&|]\s*)sleep\b/;
+const WAIT =
+  /\blunamill pr (wait-checks|watch)\b|(^|[;&|(]\s*|\b(do|then|else)\s+)sleep\b/m;
 
 type Block = {
   type?: string;

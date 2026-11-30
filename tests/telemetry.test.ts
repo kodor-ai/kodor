@@ -446,6 +446,8 @@ describe("active time", () => {
     ["checks", "lunamill pr wait-checks 12"],
     ["a watch", "cd ../work && lunamill pr watch 12"],
     ["a sleep", "sleep 60"],
+    ["a polling loop", "until gh pr checks 1; do sleep 30; done"],
+    ["a sleep on a later line", "echo waiting\nsleep 300"],
   ])("counts waiting on %s as idle", (_, command) => {
     expect(minutes([file(reply(0, ["a", command]), result(5, "a"))])).toBe(0);
   });
