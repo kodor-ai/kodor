@@ -2,6 +2,7 @@
 // already knows. Each returns quietly when telemetry is off or there is no
 // key, before reading anything.
 import type { Stage } from "@lunamill-ai/telemetry";
+import { activeMs } from "../lib/active-time.mts";
 import { readClock } from "../lib/clock.mts";
 import {
   projectsDir,
@@ -52,21 +53,30 @@ export function usageEvents(
   }));
 }
 
-/** What this session spent since `since`, by model, as a cost note does. */
+/** What this session spent since `since`, by model, and how long it
+ * worked, as a cost note does. */
 export async function recordUsage(
   o: Place & { env: Env; session: string; since: string | null },
-  deps: Partial<EmitDeps> = {},
+  {
+    read = (path: string) => readFileSync(path, "utf8"),
+    ...deps
+  }: Partial<EmitDeps> & { read?: (path: string) => string } = {},
 ): Promise<void> {
   try {
     if (!o.session || !recording(o.env)) return;
     const paths = sessionTranscripts(projectsDir(o.env), o.session);
     if (!paths) return;
-    const rows = usageByModel(
-      paths.map((p) => readFileSync(p, "utf8")),
-      o.since,
-    );
-    if (rows.length === 0) return;
-    await emit(usageEvents(rows, o), { env: o.env, ...deps });
+    const texts = paths.map(read);
+    const events: Emitted[] = usageEvents(usageByModel(texts, o.since), o);
+    const ms = activeMs(texts, o.since);
+    if (ms > 0)
+      events.push({
+        type: "session.active",
+        ...o,
+        data: { ms: Math.round(ms) },
+      });
+    if (events.length === 0) return;
+    await emit(events, { env: o.env, ...deps });
   } catch (error) {
     notRecorded(error, o.env);
   }
