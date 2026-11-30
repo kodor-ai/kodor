@@ -19,6 +19,7 @@ import {
 import { usageByModel } from "../src/lib/usage.mts";
 import { run } from "../src/telemetry/commands.mts";
 import { emit, skillsHash } from "../src/telemetry/emit.mts";
+import { requestKey } from "../src/telemetry/device.mts";
 import { recordRun, runEvents } from "../src/telemetry/publish.mts";
 import {
   recording,
@@ -470,6 +471,112 @@ describe("lunamill login and logout", () => {
     ]);
     expect(await run("telemetry", ["show"], deps)).toBe(0);
     expect(JSON.parse(out.at(-1)!)).toEqual(event());
+  });
+});
+
+describe("a key from the device flow", () => {
+  const json = (status: number, body: unknown) =>
+    new Response(JSON.stringify(body), { status });
+  const started = (over: Record<string, unknown> = {}) =>
+    json(200, {
+      device_code: "dev",
+      user_code: "WDJB-MJHT",
+      verification_uri: "https://app.test/activate",
+      verification_uri_complete: "https://app.test/activate?code=WDJB-MJHT",
+      interval: 1,
+      expires_in: 900,
+      ...over,
+    });
+  const ask = async (...answers: Response[]) => {
+    const { f, calls } = fakeFetch(...answers);
+    const waits: number[] = [];
+    const shown: unknown[] = [];
+    let now = 0;
+    const outcome = await requestKey(
+      {
+        env,
+        fetch: f,
+        now: () => now,
+        sleep: async (ms) => {
+          waits.push(ms);
+          now += ms;
+        },
+      },
+      "GitHub Actions: acme",
+      (s) => shown.push(s),
+    );
+    return { outcome, calls, waits, shown };
+  };
+
+  it("names the key as it is asked to, and gives the key and who confirmed it", async () => {
+    const { outcome, calls, shown } = await ask(
+      started(),
+      json(400, { error: "authorization_pending" }),
+      json(200, { key: "lmk_ci", login: "dyoung" }),
+    );
+    expect(JSON.parse(calls[0]!.init.body as string)).toEqual({
+      client: "lunamill",
+      name: "GitHub Actions: acme",
+    });
+    expect(shown).toEqual([
+      {
+        address: "https://app.test/activate?code=WDJB-MJHT",
+        code: "WDJB-MJHT",
+        minutes: 15,
+      },
+    ]);
+    expect(outcome).toEqual({ state: "key", key: "lmk_ci", login: "dyoung" });
+  });
+
+  it("gives no login when the service names none", async () => {
+    const { outcome } = await ask(started(), json(200, { key: "lmk_ci" }));
+    expect(outcome).toEqual({ state: "key", key: "lmk_ci", login: null });
+  });
+
+  it("waits five seconds longer each time it is told to slow down", async () => {
+    const { waits } = await ask(
+      started(),
+      json(400, { error: "slow_down" }),
+      json(200, { key: "lmk_ci" }),
+    );
+    expect(waits).toEqual([1000, 6000]);
+  });
+
+  it("says the code expired, when the service says so or its time runs out", async () => {
+    expect(
+      (await ask(started(), json(400, { error: "expired_token" }))).outcome,
+    ).toEqual({ state: "expired" });
+    const pending = Array.from({ length: 5 }, () =>
+      json(400, { error: "authorization_pending" }),
+    );
+    expect((await ask(started({ expires_in: 3 }), ...pending)).outcome).toEqual(
+      { state: "expired" },
+    );
+  });
+
+  it("gives the service's own message when it refuses, or none", async () => {
+    expect(
+      (
+        await ask(
+          started(),
+          json(403, { error: "access_denied", message: "Not open yet." }),
+        )
+      ).outcome,
+    ).toEqual({ state: "refused", message: "Not open yet." });
+    expect(
+      (await ask(started(), json(403, { error: "access_denied" }))).outcome,
+    ).toEqual({ state: "refused", message: null });
+  });
+
+  it("says why, when the service starts no sign-in or answers with an error it names no message for", async () => {
+    expect((await ask(json(503, { error: "unavailable" }))).outcome).toEqual({
+      state: "failed",
+      step: "start",
+      reason: "503, unavailable",
+    });
+    expect(
+      (await ask(started(), json(500, { error: "server_error" }))).outcome,
+    ).toEqual({ state: "failed", step: "token", reason: "500, server_error" });
   });
 });
 
