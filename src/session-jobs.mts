@@ -514,7 +514,7 @@ async function release(d: PublishDeps): Promise<void> {
 }
 
 /** Records a review, and tells the workflow whether an answer may follow. */
-async function record(d: PublishDeps, env: Env): Promise<number> {
+export async function record(d: PublishDeps, env: Env): Promise<number> {
   const { readAnswer, recordReview } = await import("./review-record.mts");
   const file = join(d.dir, "out/answer.json");
   let answer = null;

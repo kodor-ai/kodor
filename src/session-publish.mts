@@ -491,7 +491,6 @@ export async function publish(d: PublishDeps): Promise<number> {
         argv[0] === "pr"
           ? await prMain(argv.slice(1), {
               ...d.pr,
-              env: { ...d.pr.env, LUNAMILL_TELEMETRY: "off" },
               readFile: read,
               out: (line) => d.out(`  ${line}`),
             })

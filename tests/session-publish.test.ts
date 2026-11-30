@@ -21,6 +21,7 @@ import {
   type PublishDeps,
 } from "../src/session-publish.mts";
 import { recordRun } from "../src/telemetry/publish.mts";
+import { record } from "../src/session-jobs.mts";
 import { memoryCodeHost, REPOSITORY, type PullSeed } from "./memory-code-host";
 import { memoryRunner, type MemoryRunnerOptions } from "./memory-runner";
 import { memoryTickets } from "./memory-tickets";
@@ -1156,6 +1157,17 @@ describe("what a review records", () => {
     expect((await recorded("failure")).calls).toEqual([
       { pull: 31, opened: false, outcome: "failed" },
     ]);
+  });
+
+  it("is sent when Publish records a review, even of a commit it no longer heads", async () => {
+    const w = world({ kind: "review", pull: 31 }, { pulls: [{ number: 31 }] });
+    const calls: unknown[] = [];
+    w.d.recordRun = async (...args) => {
+      calls.push(args[2]);
+      return null;
+    };
+    await record(w.d, { CONCLUSION: "success" });
+    expect(calls).toEqual([{ pull: 31, opened: false, outcome: "nothing" }]);
   });
 
   it("says why its usage was not sent, as a build's Publish does", async () => {
