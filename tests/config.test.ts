@@ -1218,6 +1218,63 @@ describe("parseSettings", () => {
         );
       });
     });
+
+    describe("a part of Lunamill's that a setting turns on, before the sync writes it", () => {
+      const site = { start: "s", url: "u" };
+      const synced = (p: string) =>
+        !/lunamill-(e2e-reviewer|ui-reviewer|design)\b/.test(p);
+
+      it.each([
+        [
+          "lunamill-e2e-reviewer",
+          {
+            commands: { "end-to-end": "make e2e" },
+            plugins: {
+              test: { reviewers: [{ agent: "lunamill-e2e-reviewer" }] },
+            },
+          },
+        ],
+        [
+          "lunamill-ui-reviewer",
+          {
+            site,
+            plugins: {
+              build: {
+                reviewers: [{ agent: "lunamill-ui-reviewer", files: ["**"] }],
+              },
+            },
+          },
+        ],
+        [
+          "lunamill-design",
+          {
+            site,
+            plugins: { refine: { mockups: { skill: "lunamill-design" } } },
+          },
+        ],
+      ])("takes %s with its setting", (name, written) => {
+        expect(
+          parse({ ...MINIMAL, ...written }, synced).plugins.map((p) => p.name),
+        ).toEqual([name]);
+      });
+
+      it("still refuses a misspelled name", () => {
+        expect(() =>
+          parse(
+            {
+              ...MINIMAL,
+              commands: { "end-to-end": "make e2e" },
+              plugins: {
+                test: { reviewers: [{ agent: "lunamill-e2e-reveiwer" }] },
+              },
+            },
+            (p) => !p.includes("lunamill-e2e-reveiwer"),
+          ),
+        ).toThrow(
+          "plugins.test.reviewers[0].agent: .claude/agents/lunamill-e2e-reveiwer.md does not exist",
+        );
+      });
+    });
   });
 });
 

@@ -336,6 +336,8 @@ export type Accessibility = (typeof ACCESSIBILITY)[number];
 export const SITE_AGENT = "lunamill-ui-reviewer";
 /** The agent that needs `commands.end-to-end`. */
 export const E2E_AGENT = "lunamill-e2e-reviewer";
+/** The skill that needs `site`. */
+const SITE_SKILL = "lunamill-design";
 /** `commands.relock` where none is written. */
 export const DEFAULT_RELOCK = "npm install";
 export const NO_PLAYWRIGHT = "site needs Playwright: npm install -D playwright";
@@ -1420,13 +1422,20 @@ export function parseSettings(
     fail("site", `is required to list ${SITE_AGENT}`);
   if (commands.endToEnd.length === 0 && !preset && lists(E2E_AGENT))
     fail("commands.end-to-end", `is required to list ${E2E_AGENT}`);
+  // With its setting there, the sync writes the file, so it may be missing
+  // until then. By exact name: a misspelling must still fail here.
+  const synced = new Set([
+    ...(sites.length > 0 ? [`agent ${SITE_AGENT}`, `skill ${SITE_SKILL}`] : []),
+    ...(commands.endToEnd.length > 0 ? [`agent ${E2E_AGENT}`] : []),
+  ]);
   pluginPaths(plugins).forEach((key, i) => {
     const p = plugins[i]!;
     const path =
       p.kind === "skill"
         ? `.claude/skills/${p.name}/SKILL.md`
         : `.claude/agents/${p.name}.md`;
-    if (!exists(path)) fail(`${key}.${p.kind}`, `${path} does not exist`);
+    if (!exists(path) && !synced.has(`${p.kind} ${p.name}`))
+      fail(`${key}.${p.kind}`, `${path} does not exist`);
   });
 
   return {
@@ -2120,7 +2129,7 @@ const UNSET_PRINTS_NONE = ["test-one", "end-to-end", "coverage", "relock"];
 
 /** Lunamill's design skill, which `lunamill sync` writes where there is a
  * site. */
-const DESIGN_SKILL = ".claude/skills/lunamill-design/SKILL.md";
+const DESIGN_SKILL = `.claude/skills/${SITE_SKILL}/SKILL.md`;
 
 /** Every plugin lunamill will use, in the roles' order: the settings'
  * own, and Lunamill's for each role they leave out. The refiner and the
@@ -2142,7 +2151,7 @@ export function pluginsOf(
     refiner: [builtIn("skill", "lunamill-refine", "refiner")],
     mockups:
       s.sites.length > 0 && exists(DESIGN_SKILL)
-        ? [builtIn("skill", "lunamill-design", "mockups")]
+        ? [builtIn("skill", SITE_SKILL, "mockups")]
         : [],
     builder: [],
     reviewer: [],
