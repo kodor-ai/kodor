@@ -48,6 +48,14 @@ import { RULE, type SecretStep } from "./setup.mts";
 import { PACKAGE } from "./sync.mts";
 import { TOOLS, type Registry } from "./tools.mts";
 import { POLLER_FILE, pollerWorkflow } from "./workflow-files.mts";
+import {
+  requestKeyHere,
+  telemetryOn,
+  usageKey,
+  USAGE_QUESTION,
+  USAGE_SECRET,
+  type RequestKey,
+} from "./init-usage.mts";
 import * as say from "./lib/output.mts";
 
 export type InitOrgDeps = Terminal & {
@@ -62,6 +70,10 @@ export type InitOrgDeps = Terminal & {
   packageVersion: string;
   /** Today, for the day the Claude token stops working. */
   now?: () => Date;
+  /** The machine's environment, which says whether its telemetry is on. */
+  env?: Record<string, string | undefined>;
+  /** Asks lunamill.ai for a key for builds in the cloud. */
+  requestKey?: RequestKey;
 };
 
 /** The variable that holds the app's client ID, which the workflows make a
@@ -521,6 +533,24 @@ export async function main(argv: string[], d: InitOrgDeps): Promise<number> {
     );
   }
 
+  // The usage of builds in the cloud, offered only where this machine
+  // sends its own.
+  const sending = telemetryOn(d.env ?? process.env);
+  const usageStored = secrets.includes(USAGE_SECRET);
+  const usage =
+    sending && !usageStored ? await d.ask.confirm(USAGE_QUESTION, true) : false;
+  const usageOn =
+    sending && usageStored
+      ? say.row(
+          "usage",
+          [
+            "on: cloud builds send their usage to lunamill.ai. To stop: ",
+            say.copy(`gh secret delete ${USAGE_SECRET} --org ${org}`),
+          ],
+          { width: 9 },
+        )
+      : null;
+
   // The plan: a row for each thing that is not there yet.
   const app = organization.appName();
   const rows: [label: string, text: string][] = [];
@@ -538,6 +568,11 @@ export async function main(argv: string[], d: InitOrgDeps): Promise<number> {
   ];
   if (toStore.length)
     rows.push(["secrets", `Store ${listed(toStore)} for ${org}`]);
+  if (usage)
+    rows.push([
+      "usage",
+      `Get a key from lunamill.ai, confirmed in your browser, and store it as ${USAGE_SECRET} for ${org}`,
+    ]);
   if (!config)
     rows.push([
       "preset",
@@ -568,10 +603,12 @@ export async function main(argv: string[], d: InitOrgDeps): Promise<number> {
   ];
   if (!rows.length) {
     d.out(say.text(`✓ ${org} is set up. Nothing to do.`));
+    if (usageOn) d.out(usageOn);
     d.out(say.BLANK);
     for (const l of addresses) d.out(say.text(l));
     return 0;
   }
+  if (usageOn) d.out(usageOn);
   d.out(say.BLANK);
   d.out(say.heading("This is everything setup will do:"));
   const lines = rows.map(([label, text]) => say.row(label, text, { width: 9 }));
@@ -804,6 +841,19 @@ export async function main(argv: string[], d: InitOrgDeps): Promise<number> {
       if (got) {
         await step(`store ${name}`, () =>
           organization.setSecret(name, got.value),
+        );
+        counts.secrets++;
+      }
+    }
+    if (usage) {
+      const key = await usageKey(
+        { ...d, requestKey: d.requestKey ?? requestKeyHere },
+        org,
+        command,
+      );
+      if (key !== null) {
+        await step(`store ${USAGE_SECRET}`, () =>
+          organization.setSecret(USAGE_SECRET, key),
         );
         counts.secrets++;
       }

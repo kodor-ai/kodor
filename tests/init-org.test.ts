@@ -2,7 +2,7 @@
 // the plan it shows, and what it does once told to go ahead, run against an
 // in-memory organization and ticket system with scripted answers. No test
 // reaches GitHub, opens a browser, or listens on a port.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import type { Answer } from "../src/agent/types.mts";
 import { ADD, NONE } from "../src/columns-suggest.mts";
@@ -31,6 +31,7 @@ import { onPath, pageOpener } from "../src/init-shared.mts";
 import { defaultInWords, type Ask } from "../src/lib/prompts.mts";
 import type { Tickets } from "../src/tickets/types.mts";
 import type { Registry } from "../src/tools.mts";
+import type { KeyOutcome } from "../src/telemetry/device.mts";
 import { pollerWorkflow } from "../src/workflow-files.mts";
 import {
   scriptedAgent,
@@ -91,8 +92,15 @@ const KEY =
   "-----BEGIN RSA PRIVATE KEY-----\nMIIEowIBAAKCAQEA\n-----END RSA PRIVATE KEY-----";
 const TOKEN = "sk-ant-oat01-token";
 const API_KEY = "sk-ant-api03-key";
+/** The machine's own telemetry key, and the one lunamill.ai gives a run. */
+const MACHINE_KEY = "lmk_machine";
+const CI_KEY = "lmk_ci";
+/** A folder with no credentials file in it. */
+const NO_CONFIG = join(tmpdir(), "lunamill-no-config");
+/** A machine whose telemetry is on, by its key in the environment. */
+const SENDING = { LUNAMILL_TELEMETRY_TOKEN: MACHINE_KEY };
 /** Every value a test pastes or is handed, none of which may be printed. */
-const VALUES = [KEY, "MIIEowIBAAKCAQEA", TOKEN, API_KEY];
+const VALUES = [KEY, "MIIEowIBAAKCAQEA", TOKEN, API_KEY, MACHINE_KEY, CI_KEY];
 
 const PAID: OrganizationPlan = {
   name: "GitHub Team",
@@ -234,6 +242,8 @@ type Seed = {
   returns: "browser" | "pasted";
   /** What each operation fails with. */
   fail: Partial<Record<keyof Organization, Error>>;
+  /** The one secret whose store fails, when only that one does. */
+  failSecret?: string;
 };
 
 /** An organization kept in memory, which records every call in order. */
@@ -306,6 +316,7 @@ function memoryOrganization(
     },
     async setSecret(secret, value) {
       called("setSecret", secret);
+      if (secret === seed.failSecret) throw new Error("HTTP 422");
       values.set(secret, value);
       if (!seed.secrets.includes(secret)) seed.secrets.push(secret);
     },
@@ -433,6 +444,10 @@ type Setup = {
   /** How long a try may take, in milliseconds. */
   tryMs?: number;
   tools?: (base: Registry) => Registry;
+  /** The machine's environment, which says whether its telemetry is on. */
+  env?: Record<string, string | undefined>;
+  /** What asking lunamill.ai for a key gives, or throws. */
+  key?: KeyOutcome | Error;
 };
 
 function setup(o: Setup = {}) {
@@ -550,6 +565,8 @@ function setup(o: Setup = {}) {
       return organizations.get(name)!.organization;
     },
   };
+  /** The name of each key asked of lunamill.ai. */
+  const requested: string[] = [];
   const trying = tryingSpawn(o.tries);
   const tools = (o.tools ?? ((b) => b))(
     memoryTools({
@@ -585,10 +602,25 @@ function setup(o: Setup = {}) {
     packageName: "@lunamill-ai/lunamill",
     packageVersion: o.version ?? "0.4.0",
     now: () => new Date("2026-11-27T12:00:00Z"),
+    // Never the machine's own credentials file, which may hold a key.
+    env: { XDG_CONFIG_HOME: NO_CONFIG, ...o.env },
+    requestKey: async (name, shown) => {
+      requested.push(name);
+      // The real one shows the page once the sign-in has started.
+      if (o.key instanceof Error) throw o.key;
+      if (o.key?.state !== "failed" || o.key.step !== "start")
+        shown({
+          address: "https://app.lunamill.ai/activate?code=WDJB-MJHT",
+          code: "WDJB-MJHT",
+          minutes: 15,
+        });
+      return o.key ?? { state: "key", key: CI_KEY, login: "dyoung" };
+    },
   };
   return {
     run: () => main(o.argv ?? ["--org", o.address ?? ADDRESS], d),
     seed,
+    requested,
     out,
     looks,
     transcript,
@@ -2360,5 +2392,191 @@ describe("lunamill init --org, a step that fails", () => {
       "addFields 1",
       "putFiles lunamill-config README.md lunamill-preset.yaml .github/workflows/lunamill-poller.yml",
     ]);
+  });
+});
+
+describe("lunamill init --org, the usage of builds in the cloud", () => {
+  const QUESTION =
+    "Send the usage of builds in the cloud to lunamill.ai, as this machine sends its own? Each session's models, tokens, cost, and outcome, by repository and ticket, never code or prompts. Press Enter for yes:";
+  const BROWSER = [
+    "",
+    "Usage of builds in the cloud. Your browser should open this address. If it does not, open it yourself:",
+    "     https://app.lunamill.ai/activate?code=WDJB-MJHT",
+    "   Confirm the code WDJB-MJHT. Waiting up to 15 minutes.",
+  ];
+  const ROW =
+    "  usage     on: cloud builds send their usage to lunamill.ai. To stop: gh secret delete LUNAMILL_TELEMETRY_TOKEN --org acme";
+  const first = (o: Setup = {}) =>
+    setup({
+      env: SENDING,
+      answers: { ...FIRST, confirm: [true, true] },
+      ...o,
+    });
+
+  it("asks after the poller's question, and Enter answers yes", async () => {
+    const s = first();
+    expect(await s.run()).toBe(0);
+    const at = s.transcript.indexOf(`? confirm: ${QUESTION}`);
+    expect(s.transcript[at - 1]).toBe(
+      "? select: How often does the poller read the board?",
+    );
+    expect(s.confirms[0]).toEqual({ message: QUESTION, fallback: true });
+  });
+
+  it("plans the key after the secrets", async () => {
+    const s = first();
+    expect(await s.run()).toBe(0);
+    const at = s.transcript.findIndex((l) => l.startsWith("  secrets "));
+    expect(s.transcript[at + 1]).toBe(
+      "  usage     Get a key from lunamill.ai, confirmed in your browser, and store it as LUNAMILL_TELEMETRY_TOKEN for acme",
+    );
+  });
+
+  it("asks lunamill.ai for a key named for the organization after the token, and says who confirmed it", async () => {
+    const s = first();
+    expect(await s.run()).toBe(0);
+    const at = s.transcript.indexOf("Trying the token...");
+    expect(s.transcript.slice(at + 1, at + 7)).toEqual([
+      ...BROWSER,
+      "✓ Confirmed by dyoung. Cloud builds in acme report to dyoung's workspace.",
+      "✓ Stored 3 secrets and 1 variable for acme.",
+    ]);
+    expect(s.requested).toEqual(["GitHub Actions: acme"]);
+    expect(s.opened).toContain(
+      "https://app.lunamill.ai/activate?code=WDJB-MJHT",
+    );
+  });
+
+  describe("on a machine with a config folder of its own", () => {
+    let xdg = "";
+    beforeEach(() => {
+      xdg = mkdtempSync(join(tmpdir(), "org-usage-"));
+    });
+    afterEach(() => rmSync(xdg, { recursive: true, force: true }));
+
+    it("stores the key lunamill.ai gave, never the machine's, and writes nothing on the machine", async () => {
+      const s = first({ env: { ...SENDING, XDG_CONFIG_HOME: xdg } });
+      expect(await s.run()).toBe(0);
+      expect(s.org().values.get("LUNAMILL_TELEMETRY_TOKEN")).toBe(CI_KEY);
+      expect(existsSync(join(xdg, "lunamill"))).toBe(false);
+      printsNoSecret(s.out);
+    });
+  });
+
+  it("says your workspace when lunamill.ai names no login", async () => {
+    const s = first({ key: { state: "key", key: CI_KEY, login: null } });
+    expect(await s.run()).toBe(0);
+    expect(s.out).toContain(
+      "✓ Confirmed. Cloud builds in acme report to your workspace.",
+    );
+  });
+
+  it.each<[string, Record<string, string>, Partial<Seed>]>([
+    ["holds no key", {}, {}],
+    ["has DO_NOT_TRACK set", { ...SENDING, DO_NOT_TRACK: "1" }, {}],
+    [
+      "has LUNAMILL_TELEMETRY off",
+      { ...SENDING, LUNAMILL_TELEMETRY: "off" },
+      {},
+    ],
+  ])("asks nothing about usage on a machine that %s", async (_, env, org) => {
+    const s = setup({ env, org, answers: FIRST });
+    expect(await s.run()).toBe(0);
+    expect(s.confirms.map((c) => c.message)).not.toContain(QUESTION);
+    expect(s.requested).toEqual([]);
+    expect(s.out.join("\n")).not.toMatch(/usage|lunamill\.ai/);
+  });
+
+  it.each<[string, KeyOutcome | Error, string]>([
+    [
+      "expired",
+      { state: "expired" },
+      `✗ The code expired before it was confirmed, so nothing is stored for it. To try again, run lunamill init --org ${ADDRESS}`,
+    ],
+    [
+      "refused with a message",
+      { state: "refused", message: "Not open yet." },
+      "✗ Not open yet, so nothing is stored for it.",
+    ],
+    [
+      "refused",
+      { state: "refused", message: null },
+      "✗ lunamill.ai is not open to this account yet, so nothing is stored for it.",
+    ],
+    [
+      "answered with an error",
+      { state: "failed", step: "token", reason: "500, server_error" },
+      `✗ Could not get a key from lunamill.ai: it answered 500, server_error, so nothing is stored for it. To try again, run lunamill init --org ${ADDRESS}`,
+    ],
+    [
+      "unreachable",
+      new Error("fetch failed"),
+      `✗ Could not get a key from lunamill.ai: fetch failed, so nothing is stored for it. To try again, run lunamill init --org ${ADDRESS}`,
+    ],
+  ])(
+    "stores nothing when the code is %s, says so, and sets the rest up",
+    async (_, key, line) => {
+      const s = first({ key });
+      expect(await s.run()).toBe(0);
+      const at = s.transcript.indexOf(line);
+      expect(at).toBeGreaterThan(-1);
+      expect(s.transcript[at + 1]).toBe(
+        "✓ Stored 2 secrets and 1 variable for acme.",
+      );
+      expect(s.org().values.has("LUNAMILL_TELEMETRY_TOKEN")).toBe(false);
+      expect(s.out).toContain("✓ acme is set up.");
+    },
+  );
+
+  it("stops as for any secret when the key can't be stored", async () => {
+    const s = first({ org: { failSecret: "LUNAMILL_TELEMETRY_TOKEN" } });
+    expect(await s.run()).toBe(1);
+    expect(s.out).toContain(
+      "✗ Could not store LUNAMILL_TELEMETRY_TOKEN: HTTP 422",
+    );
+    expect(s.out).not.toContain("✓ acme is set up.");
+  });
+
+  it("asks again on the next run after a no, and asks for no key", async () => {
+    const s = first({
+      answers: { ...FIRST, confirm: [false, true] },
+    });
+    expect(await s.run()).toBe(0);
+    expect(s.requested).toEqual([]);
+    expect(s.transcript.filter((l) => l.startsWith("  usage "))).toEqual([]);
+    const again = setup({
+      env: SENDING,
+      org: s.seed,
+      answers: { confirm: [false, false, false] },
+    });
+    expect(await again.run()).toBe(0);
+    expect(again.confirms.map((c) => c.message)).toContain(QUESTION);
+  });
+
+  it("says usage is on, and how to stop it, when run again with nothing to do", async () => {
+    const s = setup({
+      env: SENDING,
+      org: { ...DONE, secrets: [...DONE.secrets!, "LUNAMILL_TELEMETRY_TOKEN"] },
+      answers: { confirm: [false] },
+    });
+    expect(await s.run()).toBe(0);
+    const at = s.transcript.indexOf("✓ acme is set up. Nothing to do.");
+    expect(s.transcript.slice(at + 1, at + 3)).toEqual([ROW, ""]);
+    expect(s.confirms.map((c) => c.message)).not.toContain(QUESTION);
+  });
+
+  it("says usage is on before the plan when there is other work", async () => {
+    const s = setup({
+      env: SENDING,
+      org: {
+        ...DONE,
+        rules: [],
+        secrets: [...DONE.secrets!, "LUNAMILL_TELEMETRY_TOKEN"],
+      },
+      answers: { confirm: [false, false] },
+    });
+    expect(await s.run()).toBe(0);
+    const at = s.transcript.indexOf("This is everything setup will do:");
+    expect(s.transcript.slice(at - 2, at)).toEqual([ROW, ""]);
   });
 });

@@ -1124,9 +1124,15 @@ describe("what a run sends with the telemetry key", () => {
     const { record, sent } = sending();
     w.d.recordRun = record;
     await reviewCost(w.d);
-    expect(sent.map((e) => e.type)).toEqual(["session.usage", "stage.ended"]);
+    // The spool sends events written in the same millisecond in any order.
+    expect(sent.map((e) => e.type).sort()).toEqual([
+      "session.usage",
+      "stage.ended",
+    ]);
     for (const e of sent) expect(e).toMatchObject({ stage: "review", pr: 31 });
-    expect(sent[1]!.data).toEqual({ outcome: "nothing" });
+    expect(sent.find((e) => e.type === "stage.ended")!.data).toEqual({
+      outcome: "nothing",
+    });
   });
 });
 
