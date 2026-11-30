@@ -463,7 +463,7 @@ describe("lunamill specs new", () => {
     ]);
   });
 
-  it("names the change only with what OpenSpec accepts, for a ticket in a repository with a dot", async () => {
+  it("turns a dot in the ticket's repository into a hyphen in the change's name", async () => {
     at = openspecAt();
     const { d } = specDeps(at);
 

@@ -388,25 +388,43 @@ describe("active time", () => {
     expect(minutes([file(typed(0), reply(1), result(3), reply(4))])).toBe(4);
   });
 
-  it("reads entries in time order, and skips every other kind of entry", () => {
-    const clean = file(typed(0), reply(1), result(3), reply(4));
-    const noisy = file(
-      reply(4),
-      typed(0),
-      other("api-request", 3.5),
-      result(3),
-      other("system", 3.2),
-      other("attachment", 1.5),
-      reply(1),
-      other("queue-operation", 2),
-    );
-    expect(minutes([noisy])).toBe(minutes([clean]));
+  it("reads entries in time order, not the file's", () => {
+    expect(minutes([file(reply(4), typed(0), result(3), reply(1))])).toBe(4);
+  });
+
+  it("skips every kind of entry but replies and messages", () => {
+    expect(
+      minutes([
+        file(
+          typed(0),
+          reply(1),
+          other("queue-operation", 2),
+          result(3),
+          other("system", 3.2),
+          other("api-request", 3.5),
+          reply(4),
+        ),
+      ]),
+    ).toBe(4);
   });
 
   it("counts a wait on a person or on a background task as idle", () => {
     expect(
       minutes([file(reply(0), typed(30), reply(31), notified(50), reply(51))]),
     ).toBe(2);
+  });
+
+  it("counts a message that holds text beside a tool's result as idle", () => {
+    const mixed = {
+      ...result(5),
+      message: {
+        content: [
+          { type: "text", text: "and also" },
+          { type: "tool_result", tool_use_id: "t" },
+        ],
+      },
+    };
+    expect(minutes([file(reply(0), mixed, reply(6))])).toBe(1);
   });
 
   it("counts a reply after more than 10 minutes as idle", () => {
@@ -417,21 +435,18 @@ describe("active time", () => {
     expect(minutes([file(reply(0, ["t", "npm test"]), result(12))])).toBe(10);
   });
 
-  it("counts waiting on checks, a watch, or a sleep as idle", () => {
-    expect(
-      minutes([
-        file(
-          reply(0, ["a", "lunamill pr wait-checks 12"]),
-          result(5, "a"),
-          reply(6, ["b", "cd ../work && lunamill pr watch 12"]),
-          result(8, "b"),
-          reply(9, ["c", "sleep 60"]),
-          result(10, "c"),
-          reply(11, ["d", "npm test"]),
-          result(12, "d"),
-        ),
-      ]),
-    ).toBe(4);
+  it.each([
+    ["checks", "lunamill pr wait-checks 12"],
+    ["a watch", "cd ../work && lunamill pr watch 12"],
+    ["a sleep", "sleep 60"],
+  ])("counts waiting on %s as idle", (_, command) => {
+    expect(minutes([file(reply(0, ["a", command]), result(5, "a"))])).toBe(0);
+  });
+
+  it("counts a command that does not wait", () => {
+    expect(minutes([file(reply(0, ["a", "npm test"]), result(5, "a"))])).toBe(
+      5,
+    );
   });
 
   it("counts time a subagent works beside the session once", () => {
@@ -535,7 +550,12 @@ describe("a cost note's events", () => {
     const config = transcript(reply("12:00", true), reply("12:03", true));
     await recordUsage(
       {
-        env: { ...env, LUNAMILL_TELEMETRY: "off", CLAUDE_CONFIG_DIR: config },
+        env: {
+          ...env,
+          LUNAMILL_TELEMETRY: "off",
+          LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
+          CLAUDE_CONFIG_DIR: config,
+        },
         session: "s1",
         since: null,
         repo: "acme/app",
