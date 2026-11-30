@@ -100,6 +100,7 @@ const TYPES = {
     turns: optional(count()),
     ms: optional(count()),
   },
+  "session.active": { ms: count() },
   "reviewer.run": {
     reviewer: text(80),
     model: optional(text(80)),
@@ -140,6 +141,7 @@ export type EventData = {
     turns?: number;
     ms?: number;
   };
+  "session.active": { ms: number };
   "reviewer.run": {
     reviewer: string;
     model?: string;

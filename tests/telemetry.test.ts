@@ -16,6 +16,7 @@ import {
   validateEvent,
   type TelemetryEvent,
 } from "@lunamill-ai/telemetry";
+import { activeMs } from "../src/lib/active-time.mts";
 import { usageByModel } from "../src/lib/usage.mts";
 import { run } from "../src/telemetry/commands.mts";
 import { emit, skillsHash } from "../src/telemetry/emit.mts";
@@ -102,6 +103,23 @@ describe("the event schema", () => {
     ["a negative count", { pr: -1 }],
   ])("refuses %s", (_, over) => {
     expect(validateEvent(event(over as never)).ok).toBe(false);
+  });
+
+  it("keeps a session's active time, and only its milliseconds", () => {
+    const active = { ...event(), type: "session.active" as const };
+    expect(
+      validateEvent({ ...active, data: { ms: 90_000, prompt: "secret" } }),
+    ).toEqual({ ok: true, event: { ...active, data: { ms: 90_000 } } });
+  });
+
+  it.each([
+    ["missing", {}],
+    ["negative", { ms: -1 }],
+    ["fractional", { ms: 1.5 }],
+  ])("refuses an active time that is %s", (_, data) => {
+    expect(validateEvent({ ...event(), type: "session.active", data }).ok).toBe(
+      false,
+    );
   });
 
   it("refuses data a type requires and lacks", () => {
@@ -216,6 +234,13 @@ describe("the spool", () => {
     expect(written[0]).not.toMatch(/\.json$/);
     expect(spool.list().map((q) => q.event.id)).toEqual([event().id]);
   });
+
+  it("keeps the events added in one millisecond in the order they were added", () => {
+    const spool = new Spool(join(dir, "spool"));
+    const ids = Array.from({ length: 30 }, () => crypto.randomUUID());
+    for (const id of ids) spool.add(event({ id }), 1);
+    expect(spool.list().map((q) => q.event.id)).toEqual(ids);
+  });
 });
 
 describe("send", () => {
@@ -325,6 +350,232 @@ describe("usage by model", () => {
   });
 });
 
+describe("active time", () => {
+  const MIN = 60_000;
+  const at = (minutes: number) =>
+    new Date(Date.parse("2026-11-29T12:00:00Z") + minutes * MIN).toISOString();
+  const reply = (minutes: number, ...tools: [string, string][]) => ({
+    type: "assistant",
+    timestamp: at(minutes),
+    message: {
+      content: tools.map(([id, command]) => ({
+        type: "tool_use",
+        id,
+        name: "Bash",
+        input: { command },
+      })),
+    },
+  });
+  const result = (minutes: number, id = "t") => ({
+    type: "user",
+    timestamp: at(minutes),
+    message: { content: [{ type: "tool_result", tool_use_id: id }] },
+  });
+  const typed = (minutes: number) => ({
+    type: "user",
+    timestamp: at(minutes),
+    origin: { kind: "human" },
+    message: { content: "go on" },
+  });
+  const notified = (minutes: number) => ({
+    type: "user",
+    timestamp: at(minutes),
+    origin: { kind: "task-notification" },
+    message: { content: "<task-notification>done</task-notification>" },
+  });
+  const other = (type: string, minutes: number) => ({
+    type,
+    timestamp: at(minutes),
+  });
+  const file = (...entries: object[]) =>
+    entries.map((e) => JSON.stringify(e)).join("\n");
+  const minutes = (texts: string[], since: string | null = null) =>
+    activeMs(texts, since) / MIN;
+
+  it("counts the gaps that end in a model's reply or a tool's result", () => {
+    expect(minutes([file(typed(0), reply(1), result(3), reply(4))])).toBe(4);
+  });
+
+  it("reads entries in time order, not the file's", () => {
+    expect(minutes([file(reply(4), typed(0), result(3), reply(1))])).toBe(4);
+  });
+
+  it("skips every kind of entry but replies and messages", () => {
+    expect(
+      minutes([
+        file(
+          typed(0),
+          reply(1),
+          other("queue-operation", 2),
+          result(3),
+          other("system", 3.2),
+          other("api-request", 3.5),
+          reply(4),
+        ),
+      ]),
+    ).toBe(4);
+  });
+
+  it("counts a wait on a person or on a background task as idle", () => {
+    expect(
+      minutes([file(reply(0), typed(30), reply(31), notified(50), reply(51))]),
+    ).toBe(2);
+  });
+
+  it("counts a message that holds text beside a tool's result as idle", () => {
+    const mixed = {
+      ...result(5),
+      message: {
+        content: [
+          { type: "text", text: "and also" },
+          { type: "tool_result", tool_use_id: "t" },
+        ],
+      },
+    };
+    expect(minutes([file(reply(0), mixed, reply(6))])).toBe(1);
+  });
+
+  it("counts a reply after more than 10 minutes as idle", () => {
+    expect(minutes([file(result(0), reply(12))])).toBe(0);
+  });
+
+  it("counts the first 10 minutes of a tool that ran longer", () => {
+    expect(minutes([file(reply(0, ["t", "npm test"]), result(12))])).toBe(10);
+  });
+
+  it.each([
+    ["checks", "lunamill pr wait-checks 12"],
+    ["a watch", "cd ../work && lunamill pr watch 12"],
+    ["a sleep", "sleep 60"],
+    ["a polling loop", "until gh pr checks 1; do sleep 30; done"],
+    ["a sleep on a later line", "echo waiting\nsleep 300"],
+  ])("counts waiting on %s as idle", (_, command) => {
+    expect(minutes([file(reply(0, ["a", command]), result(5, "a"))])).toBe(0);
+  });
+
+  it("counts a command that does not wait", () => {
+    expect(minutes([file(reply(0, ["a", "npm test"]), result(5, "a"))])).toBe(
+      5,
+    );
+  });
+
+  it("counts time a subagent works beside the session once", () => {
+    const main = file(reply(0, ["t", "Agent"]), result(10));
+    const subagent = file(typed(2), reply(4), reply(12));
+    expect(minutes([main, subagent])).toBe(12);
+  });
+
+  it("counts only the part of a gap after the last note", () => {
+    expect(minutes([file(reply(0), reply(4))], at(3))).toBe(1);
+  });
+
+  it("skips a line that is not JSON, and an entry with no time", () => {
+    expect(
+      minutes([
+        [
+          "not json",
+          JSON.stringify(reply(0)),
+          '{"type":"assistant"}',
+          JSON.stringify(reply(2)),
+        ].join("\n"),
+      ]),
+    ).toBe(2);
+  });
+});
+
+describe("a cost note's events", () => {
+  const transcript = (...lines: object[]) => {
+    const config = join(dir, "claude");
+    fs.mkdirSync(join(config, "projects", "p"), { recursive: true });
+    fs.writeFileSync(
+      join(config, "projects", "p", "s1.jsonl"),
+      lines.map((l) => JSON.stringify(l)).join("\n"),
+    );
+    return config;
+  };
+  const reply = (time: string, usage: boolean) => ({
+    type: "assistant",
+    timestamp: `2026-11-29T${time}:00Z`,
+    requestId: time,
+    message: {
+      model: "claude-opus-5-5",
+      ...(usage ? { usage: { input_tokens: 10, output_tokens: 1 } } : {}),
+    },
+  });
+  const noted = async (config: string, read?: (path: string) => string) => {
+    const { f, calls } = fakeFetch();
+    await recordUsage(
+      {
+        env: {
+          ...env,
+          LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
+          CLAUDE_CONFIG_DIR: config,
+        },
+        session: "s1",
+        since: null,
+        repo: "acme/app",
+        ticket: "12",
+        pr: 7,
+        stage: "answer",
+      },
+      { fetch: f, cwd: dir, ...(read ? { read } : {}) },
+    );
+    return calls.flatMap((c) => sentEvents(c.init));
+  };
+
+  it("sends the session's active time with its usage, in the same place", async () => {
+    const events = await noted(
+      transcript(reply("12:00", true), reply("12:03", true)),
+    );
+    const active = events.find((e) => e.type === "session.active");
+    expect(active).toMatchObject({
+      repo: "acme/app",
+      ticket: "12",
+      pr: 7,
+      stage: "answer",
+      session: "s1",
+      data: { ms: 180_000 },
+    });
+    expect(events.filter((e) => e.type === "session.usage")).toHaveLength(1);
+  });
+
+  it("sends active time even when the session's replies carry no usage", async () => {
+    const events = await noted(
+      transcript(reply("12:00", false), reply("12:02", false)),
+    );
+    expect(events.map((e) => [e.type, e.data])).toEqual([
+      ["session.active", { ms: 120_000 }],
+    ]);
+  });
+
+  it("sends no active time when the session did no work", async () => {
+    const events = await noted(transcript(reply("12:00", true)));
+    expect(events.map((e) => e.type)).toEqual(["session.usage"]);
+  });
+
+  it("reads no transcript with telemetry off", async () => {
+    const read = vi.fn(() => {
+      throw new Error("read");
+    });
+    const config = transcript(reply("12:00", true), reply("12:03", true));
+    await recordUsage(
+      {
+        env: {
+          ...env,
+          LUNAMILL_TELEMETRY: "off",
+          LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
+          CLAUDE_CONFIG_DIR: config,
+        },
+        session: "s1",
+        since: null,
+        repo: "acme/app",
+      },
+      { read },
+    );
+    expect(read).not.toHaveBeenCalled();
+  });
+});
+
 describe("a cloud run's events", () => {
   it("records usage by model, the pull request it opened, and how it ended", () => {
     const events = runEvents(
@@ -347,6 +598,7 @@ describe("a cloud run's events", () => {
     );
     expect(events.map((e) => e.type)).toEqual([
       "session.usage",
+      "session.active",
       "pr.state",
       "stage.ended",
     ]);
@@ -358,7 +610,22 @@ describe("a cloud run's events", () => {
         stage: "build",
         session: "s1",
       });
-    expect(events[2]!.data).toEqual({ outcome: "pr", ms: 60000 });
+    expect(events[1]!.data).toEqual({ ms: 60000 });
+    expect(events[3]!.data).toEqual({ outcome: "pr", ms: 60000 });
+  });
+
+  it("records a review run's active time under review, and none without a time", () => {
+    const review = (ms?: number) =>
+      runEvents(
+        { kind: "review", repository: "acme/app", ticket: "12" },
+        { session: "s1", ...(ms === undefined ? {} : { ms }), models: [] },
+        { pull: 7, opened: false, outcome: "nothing" },
+      );
+    expect(
+      review(30000).find((e) => e.type === "session.active"),
+    ).toMatchObject({ stage: "review", data: { ms: 30000 } });
+    expect(review().map((e) => e.type)).toEqual(["stage.ended"]);
+    expect(review(0).map((e) => e.type)).toEqual(["stage.ended"]);
   });
 });
 

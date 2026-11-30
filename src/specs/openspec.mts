@@ -12,8 +12,12 @@ const SPECS = "openspec/specs";
 const ENV = { DO_NOT_TRACK: "1" };
 const OPENSPEC = ["npx", "--no-install", "openspec"];
 
-/** A change's name, from the ticket as the ticket system writes it. */
-const changeOf = (id: string) => `issue-${fullWordOf(id).toLowerCase()}`;
+/** A change's name, from the ticket as the ticket system writes it, in
+ * the lowercase letters, digits, and hyphens OpenSpec accepts. */
+const changeOf = (id: string) =>
+  `issue-${fullWordOf(id)
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")}`;
 
 function listsPackage(root: string): boolean {
   try {

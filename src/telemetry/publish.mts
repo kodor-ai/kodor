@@ -58,6 +58,10 @@ export function runEvents(
         ...(typeof m.usd === "number" ? { usd: m.usd } : {}),
       },
     });
+  // A cloud session never waits on a person, and ends rather than wait on
+  // checks or a review, so its whole run is working time.
+  if (typeof cost?.ms === "number" && Number.isInteger(cost.ms) && cost.ms > 0)
+    events.push({ type: "session.active", ...place, data: { ms: cost.ms } });
   if (o.opened && o.pull !== null)
     events.push({ type: "pr.state", ...place, data: { state: "opened" } });
   events.push({
