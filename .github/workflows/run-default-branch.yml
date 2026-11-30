@@ -54,6 +54,8 @@ on:
         required: false
       signing-key:
         required: false
+      telemetry-token:
+        required: false
 
 permissions:
   contents: read
@@ -187,6 +189,7 @@ jobs:
       app-key: ${{ secrets.app-key }}
       claude-token: ${{ secrets.claude-token }}
       claude-api-key: ${{ secrets.claude-api-key }}
+      telemetry-token: ${{ secrets.telemetry-token }}
       extra: ${{ secrets.extra }}
 
   # Finds the pull requests that conflict with the default branch, and starts

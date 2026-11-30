@@ -2,7 +2,8 @@ import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, expect, describe, it } from "vitest";
+import { gunzipSync } from "node:zlib";
+import { afterEach, beforeEach, expect, describe, it, vi } from "vitest";
 import { END, parse, START } from "../src/follow-ups.mts";
 import type { RunFile } from "../src/handoff/index.mts";
 import { COMMITS, commitsIn } from "../src/handoff/links.mts";
@@ -15,9 +16,12 @@ import {
   nextRepository,
   OWNER_MARK,
   publish,
+  reviewCost,
   ticketMark,
   type PublishDeps,
 } from "../src/session-publish.mts";
+import { recordRun } from "../src/telemetry/publish.mts";
+import { record } from "../src/session-jobs.mts";
 import { memoryCodeHost, REPOSITORY, type PullSeed } from "./memory-code-host";
 import { memoryRunner, type MemoryRunnerOptions } from "./memory-runner";
 import { memoryTickets } from "./memory-tickets";
@@ -1051,6 +1055,129 @@ describe("what a session cost", () => {
   ])("is not noted when it reads %j", async (cost) => {
     spent(cost);
     expect(await comments()).toEqual([]);
+  });
+});
+
+/** A recordRun that sends with a key, as Publish's does with the secret
+ * set, and the events it sent. */
+function sending() {
+  vi.stubEnv("LUNAMILL_TELEMETRY", "");
+  const env = {
+    XDG_CONFIG_HOME: join(dir, "config"),
+    LUNAMILL_TELEMETRY_SPOOL: join(dir, "spool"),
+    LUNAMILL_TELEMETRY_URL: "http://api.test",
+    LUNAMILL_TELEMETRY_TOKEN: "lm_key",
+  };
+  const sent: { type: string; [key: string]: unknown }[] = [];
+  const fetch = (async (_: string, init: RequestInit) => {
+    sent.push(
+      ...(
+        JSON.parse(gunzipSync(init.body as Buffer).toString()) as {
+          events: typeof sent;
+        }
+      ).events,
+    );
+    return new Response(null, { status: 202 });
+  }) as unknown as typeof globalThis.fetch;
+  const record: PublishDeps["recordRun"] = (d, run, o) =>
+    recordRun(d, run, o, env, { fetch });
+  return { record, sent };
+}
+
+describe("what a run sends with the telemetry key", () => {
+  afterEach(() => vi.unstubAllEnvs());
+
+  it("is one pr.state opened for a build that opens its pull request, with the run's ticket and stage", async () => {
+    commits();
+    asks(OPEN, say(["ticket", "comment", "12"], "Opened it."));
+    const w = world();
+    const { record, sent } = sending();
+    w.d.recordRun = record;
+    await publish(w.d);
+    const opened = sent.filter((e) => e.type === "pr.state");
+    expect(opened).toHaveLength(1);
+    expect(opened[0]).toMatchObject({
+      ticket: "12",
+      stage: "build",
+      data: { state: "opened" },
+    });
+  });
+
+  it("is a review's usage by model and its end, tagged review and its pull request", async () => {
+    writeFileSync(
+      join(dir, "out/cost.json"),
+      JSON.stringify({
+        dollars: 0.5,
+        session: "abc-1",
+        models: [
+          {
+            model: "claude-opus-5-5",
+            input: 1,
+            output: 2,
+            cacheRead: 3,
+            cacheWrite: 4,
+          },
+        ],
+      }),
+    );
+    const w = world({ kind: "review", pull: 31 }, { pulls: [{ number: 31 }] });
+    const { record, sent } = sending();
+    w.d.recordRun = record;
+    await reviewCost(w.d);
+    expect(sent.map((e) => e.type)).toEqual(["session.usage", "stage.ended"]);
+    for (const e of sent) expect(e).toMatchObject({ stage: "review", pr: 31 });
+    expect(sent[1]!.data).toEqual({ outcome: "nothing" });
+  });
+});
+
+describe("what a review records", () => {
+  const recorded = async (session: string, notSent?: string) => {
+    const w = world(
+      { kind: "review", pull: 31 },
+      { pulls: [{ number: 31 }], ...(notSent ? { notSent } : {}) },
+    );
+    const calls: unknown[] = [];
+    const stub = w.d.recordRun;
+    w.d.recordRun = async (...args) => {
+      calls.push(args[2]);
+      return stub(...args);
+    };
+    w.d.session = session;
+    await reviewCost(w.d);
+    return { calls, out: w.out };
+  };
+
+  it("is its end with no pull request opened: nothing when its session succeeded", async () => {
+    expect((await recorded("success")).calls).toEqual([
+      { pull: 31, opened: false, outcome: "nothing" },
+    ]);
+  });
+
+  it("is its end as failed when its session job did not succeed", async () => {
+    expect((await recorded("failure")).calls).toEqual([
+      { pull: 31, opened: false, outcome: "failed" },
+    ]);
+  });
+
+  it("is sent when Publish records a review, even of a commit it no longer heads", async () => {
+    const w = world({ kind: "review", pull: 31 }, { pulls: [{ number: 31 }] });
+    const calls: unknown[] = [];
+    w.d.recordRun = async (...args) => {
+      calls.push(args[2]);
+      return null;
+    };
+    await record(w.d, { CONCLUSION: "success" });
+    expect(calls).toEqual([{ pull: 31, opened: false, outcome: "nothing" }]);
+  });
+
+  it("says why its usage was not sent, as a build's Publish does", async () => {
+    const { out } = await recorded(
+      "success",
+      "https://api.lunamill.ai answered 503",
+    );
+    expect(out).toEqual([
+      "Usage not sent: https://api.lunamill.ai answered 503.",
+    ]);
   });
 });
 

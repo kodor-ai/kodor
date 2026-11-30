@@ -99,6 +99,8 @@ on:
         required: false
       claude-api-key:
         required: false
+      telemetry-token:
+        required: false
       extra:
         required: false
 
@@ -224,6 +226,7 @@ jobs:
       app-key: ${{ secrets.app-key }}
       claude-token: ${{ secrets.claude-token }}
       claude-api-key: ${{ secrets.claude-api-key }}
+      telemetry-token: ${{ secrets.telemetry-token }}
       extra: ${{ secrets.extra }}
 
   # What a pull request's CI or review found, which the run before it starts,
@@ -343,3 +346,4 @@ jobs:
       claude-token: ${{ secrets.claude-token }}
       extra: ${{ secrets.extra }}
       signing-key: ${{ secrets.signing-key }}
+      telemetry-token: ${{ secrets.telemetry-token }}

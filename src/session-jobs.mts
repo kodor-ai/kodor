@@ -47,7 +47,7 @@ import { prepare } from "./session-prepare.mts";
 import {
   nextAnswer,
   nextRepository,
-  postCost,
+  reviewCost,
   publish,
   type PublishDeps,
 } from "./session-publish.mts";
@@ -411,12 +411,14 @@ export function archiveOf(
 }
 
 /** What a ticket command Publish runs needs, with the claim Prepare made on
- * another machine, which a stop goes by. */
+ * another machine, which a stop goes by. It records nothing: Publish sends
+ * the run's own events, with its stage. */
 export function publishTicketDeps(
   run: Pick<RunFile, "ticket" | "claim">,
 ): TicketDeps {
   return {
     ...ticketDeps(),
+    env: { ...process.env, LUNAMILL_TELEMETRY: "off" },
     fromCloudSession: true,
     claimStore: {
       read: (key) => (key === run.ticket ? run.claim : null),
@@ -512,7 +514,7 @@ async function release(d: PublishDeps): Promise<void> {
 }
 
 /** Records a review, and tells the workflow whether an answer may follow. */
-async function record(d: PublishDeps, env: Env): Promise<number> {
+export async function record(d: PublishDeps, env: Env): Promise<number> {
   const { readAnswer, recordReview } = await import("./review-record.mts");
   const file = join(d.dir, "out/answer.json");
   let answer = null;
@@ -535,7 +537,7 @@ async function record(d: PublishDeps, env: Env): Promise<number> {
     ...(link ? { link } : {}),
     out,
   });
-  await postCost(d, d.run.pull);
+  await reviewCost(d);
   const changes =
     answer !== null &&
     (answer.verdict === "changes" ||

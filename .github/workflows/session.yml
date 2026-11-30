@@ -52,6 +52,8 @@ on:
         required: false
       claude-api-key:
         required: false
+      telemetry-token:
+        required: false
       extra:
         required: false
 
@@ -424,6 +426,7 @@ jobs:
           LUNAMILL_APP_PRIVATE_KEY: ${{ contains(github.event.pull_request.body || '', 'Part of ') && secrets.app-key || '' }}
           LUNAMILL_BUILD_TOKEN: ${{ (secrets.app-key == '' || vars.LUNAMILL_APP_CLIENT_ID == '') && secrets.build-token || '' }}
           LUNAMILL_ACROSS: read
+          LUNAMILL_TELEMETRY_TOKEN: ${{ secrets.telemetry-token }}
           CONCLUSION: ${{ needs.session.result }}
         run: lunamill session publish
 
@@ -462,6 +465,7 @@ jobs:
           GH_TOKEN: *publisher
           LUNAMILL_APP_CLIENT_ID: ${{ vars.LUNAMILL_APP_CLIENT_ID }}
           LUNAMILL_APP_PRIVATE_KEY: ${{ secrets.app-key }}
+          LUNAMILL_TELEMETRY_TOKEN: ${{ secrets.telemetry-token }}
           CONCLUSION: ${{ needs.session.result }}
         run: lunamill session publish
 

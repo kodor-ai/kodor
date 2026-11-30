@@ -12,7 +12,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   archiveOf,
   isJob,
@@ -152,6 +152,46 @@ describe("a ticket command Publish runs for a session", () => {
     expect(said).toEqual(["released"]);
     expect(code).toBe(0);
     expect(comments("12").at(-1)!.body).toContain("needs ticket 40");
+  });
+
+  describe("with the telemetry key in Publish's environment", () => {
+    let dir = "";
+    const fetch = vi.fn(async () => new Response(null, { status: 202 }));
+    beforeEach(() => {
+      dir = mkdtempSync(join(tmpdir(), "publish-key-"));
+      vi.stubEnv("LUNAMILL_TELEMETRY", "");
+      vi.stubEnv("LUNAMILL_TELEMETRY_TOKEN", "lm_key");
+      vi.stubEnv("LUNAMILL_TELEMETRY_SPOOL", join(dir, "spool"));
+      vi.stubEnv("LUNAMILL_TELEMETRY_URL", "http://api.test");
+      fetch.mockClear();
+      vi.stubGlobal("fetch", fetch);
+    });
+    afterEach(() => {
+      vi.unstubAllEnvs();
+      vi.unstubAllGlobals();
+      rmSync(dir, { recursive: true, force: true });
+    });
+
+    it("records no event when it stops the ticket", async () => {
+      const { tickets } = memoryTickets([{ key: "12" }]);
+      await ticketMain(["claim", "12"], {
+        ...ticketDeps(),
+        ...run(tickets),
+        env: { LUNAMILL_TELEMETRY: "off" },
+        claimStore: { read: () => null, write: () => {} },
+        out: () => {},
+      });
+      const claim = (await tickets.record.read("12"))[0].id;
+      const publishing = publishTicketDeps({ ticket: "12", claim });
+      await ticketMain(["stop", "12", "needs ticket 40"], {
+        ...publishing,
+        ...run(tickets),
+        env: publishing.env,
+        out: () => {},
+      });
+      expect(fetch).not.toHaveBeenCalled();
+      expect(existsSync(join(dir, "spool"))).toBe(false);
+    });
   });
 });
 

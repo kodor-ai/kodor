@@ -639,6 +639,21 @@ describe("an event that is not recorded", () => {
     );
   });
 
+  it("sends and saves nothing for a cloud run whose secret is set to nothing, as GitHub passes one that is not set", async () => {
+    const { f, calls } = fakeFetch();
+    expect(
+      await recordRun(
+        dir,
+        { kind: "build", repository: "acme/app", ticket: "12" },
+        { pull: 7, opened: true, outcome: "pr" },
+        { ...env, LUNAMILL_TELEMETRY_TOKEN: "" },
+        { fetch: f },
+      ),
+    ).toBeNull();
+    expect(calls).toEqual([]);
+    expect(fs.existsSync(join(dir, "spool"))).toBe(false);
+  });
+
   it("gives Publish the reason when the run's cost cannot be read", async () => {
     fs.mkdirSync(join(dir, "out"));
     fs.writeFileSync(join(dir, "out/cost.json"), "{");

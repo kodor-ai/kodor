@@ -216,6 +216,7 @@ export function factoryWorkflow(o: WorkflowOptions): string {
     "      signing-key: ${{ secrets.LUNAMILL_SIGNING_KEY }}",
     "      claude-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}",
     "      claude-api-key: ${{ secrets.ANTHROPIC_API_KEY }}",
+    "      telemetry-token: ${{ secrets.LUNAMILL_TELEMETRY_TOKEN }}",
     ...extra(o.secrets),
   ].join("\n")}\n`;
 }
