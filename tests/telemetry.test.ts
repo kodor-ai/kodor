@@ -233,6 +233,13 @@ describe("the spool", () => {
     expect(written[0]).not.toMatch(/\.json$/);
     expect(spool.list().map((q) => q.event.id)).toEqual([event().id]);
   });
+
+  it("keeps the events added in one millisecond in the order they were added", () => {
+    const spool = new Spool(join(dir, "spool"));
+    const ids = Array.from({ length: 30 }, () => crypto.randomUUID());
+    for (const id of ids) spool.add(event({ id }), 1);
+    expect(spool.list().map((q) => q.event.id)).toEqual(ids);
+  });
 });
 
 describe("send", () => {

@@ -39,6 +39,10 @@ const NO_STATE: SendState = {
 
 export type Queued = { file: string; event: TelemetryEvent; bytes: number };
 
+/** Events this process added, so those added in one millisecond keep
+ * their order. */
+let added = 0;
+
 export class Spool {
   readonly dir: string;
 
@@ -54,7 +58,8 @@ export class Spool {
     mkdirSync(this.events, { recursive: true, mode: 0o700 });
     // Written under another name and renamed into place, so list() in
     // another command never reads a file half written and drops it.
-    const file = join(this.events, `${now}-${event.id}.json`);
+    const seq = String(added++).padStart(9, "0");
+    const file = join(this.events, `${now}-${seq}-${event.id}.json`);
     writeFileSync(`${file}.tmp`, JSON.stringify(event), { mode: 0o600 });
     renameSync(`${file}.tmp`, file);
   }
@@ -68,7 +73,10 @@ export class Spool {
     } catch {
       return [];
     }
-    names.sort((a, b) => parseInt(a, 10) - parseInt(b, 10));
+    names.sort(
+      (a, b) =>
+        parseInt(a, 10) - parseInt(b, 10) || (a < b ? -1 : a > b ? 1 : 0),
+    );
     const queued: Queued[] = [];
     for (const name of names) {
       const file = join(this.events, name);
