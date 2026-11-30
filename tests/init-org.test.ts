@@ -2,7 +2,7 @@
 // the plan it shows, and what it does once told to go ahead, run against an
 // in-memory organization and ticket system with scripted answers. No test
 // reaches GitHub, opens a browser, or listens on a port.
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parse } from "yaml";
 import type { Answer } from "../src/agent/types.mts";
 import { ADD, NONE } from "../src/columns-suggest.mts";
@@ -606,6 +606,7 @@ function setup(o: Setup = {}) {
     env: { XDG_CONFIG_HOME: NO_CONFIG, ...o.env },
     requestKey: async (name, shown) => {
       requested.push(name);
+      // The real one shows the page once the sign-in has started.
       if (o.key instanceof Error) throw o.key;
       if (o.key?.state !== "failed" || o.key.step !== "start")
         shown({
@@ -2431,27 +2432,35 @@ describe("lunamill init --org, the usage of builds in the cloud", () => {
     );
   });
 
-  it("asks lunamill.ai for a key named for the organization after the token, and stores that key, never the machine's", async () => {
-    const xdg = mkdtempSync(join(tmpdir(), "org-usage-"));
-    try {
+  it("asks lunamill.ai for a key named for the organization after the token, and says who confirmed it", async () => {
+    const s = first();
+    expect(await s.run()).toBe(0);
+    const at = s.transcript.indexOf("Trying the token...");
+    expect(s.transcript.slice(at + 1, at + 7)).toEqual([
+      ...BROWSER,
+      "✓ Confirmed by dyoung. Cloud builds in acme report to dyoung's workspace.",
+      "✓ Stored 3 secrets and 1 variable for acme.",
+    ]);
+    expect(s.requested).toEqual(["GitHub Actions: acme"]);
+    expect(s.opened).toContain(
+      "https://app.lunamill.ai/activate?code=WDJB-MJHT",
+    );
+  });
+
+  describe("on a machine with a config folder of its own", () => {
+    let xdg = "";
+    beforeEach(() => {
+      xdg = mkdtempSync(join(tmpdir(), "org-usage-"));
+    });
+    afterEach(() => rmSync(xdg, { recursive: true, force: true }));
+
+    it("stores the key lunamill.ai gave, never the machine's, and writes nothing on the machine", async () => {
       const s = first({ env: { ...SENDING, XDG_CONFIG_HOME: xdg } });
       expect(await s.run()).toBe(0);
-      const at = s.transcript.indexOf("Trying the token...");
-      expect(s.transcript.slice(at + 1, at + 7)).toEqual([
-        ...BROWSER,
-        "✓ Confirmed by dyoung. Cloud builds in acme report to dyoung's workspace.",
-        "✓ Stored 3 secrets and 1 variable for acme.",
-      ]);
-      expect(s.requested).toEqual(["GitHub Actions: acme"]);
-      expect(s.opened).toContain(
-        "https://app.lunamill.ai/activate?code=WDJB-MJHT",
-      );
       expect(s.org().values.get("LUNAMILL_TELEMETRY_TOKEN")).toBe(CI_KEY);
       expect(existsSync(join(xdg, "lunamill"))).toBe(false);
       printsNoSecret(s.out);
-    } finally {
-      rmSync(xdg, { recursive: true, force: true });
-    }
+    });
   });
 
   it("says your workspace when lunamill.ai names no login", async () => {

@@ -36,6 +36,16 @@ describe("lunamill init on a personal account, the usage of builds in the cloud"
     );
   });
 
+  it("asks with builds in the cloud on and the review off", async () => {
+    const r = review({
+      secrets: { CLAUDE_CODE_OAUTH_TOKEN: "x", LUNAMILL_BUILD_TOKEN: "x" },
+      answers: { checkbox: [["cloud"]], confirm: [false, true, true] },
+    });
+    await r.run();
+    expect(r.asked).toContain(`confirm: ${QUESTION}`);
+    expect(r.requested).toEqual(["GitHub Actions: acme/site"]);
+  });
+
   it("asks lunamill.ai for a key named for the repository, and stores it, never the machine's, and nothing on the machine", async () => {
     const r = review();
     await r.run();
@@ -72,7 +82,7 @@ describe("lunamill init on a personal account, the usage of builds in the cloud"
       { answers: { checkbox: [["signing"]], confirm: [true] } },
     ],
     [
-      "sets up a repository that has the secret",
+      "sends, in a repository that has the secret",
       {
         secrets: {
           CLAUDE_CODE_OAUTH_TOKEN: "x",
