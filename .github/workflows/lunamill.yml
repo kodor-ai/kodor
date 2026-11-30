@@ -70,3 +70,4 @@ jobs:
       signing-key: ${{ secrets.LUNAMILL_SIGNING_KEY }}
       claude-token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
       claude-api-key: ${{ secrets.ANTHROPIC_API_KEY }}
+      telemetry-token: ${{ secrets.LUNAMILL_TELEMETRY_TOKEN }}

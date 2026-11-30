@@ -141,8 +141,20 @@ describe("lunamill.yml", () => {
       "signing-key": "${{ secrets.LUNAMILL_SIGNING_KEY }}",
       "claude-token": "${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}",
       "claude-api-key": "${{ secrets.ANTHROPIC_API_KEY }}",
+      "telemetry-token": "${{ secrets.LUNAMILL_TELEMETRY_TOKEN }}",
     });
     expect(factory().jobs.lunamill.with.parts).toBe("");
+  });
+
+  it("passes the telemetry key on the line after the Claude API key, and before the repository's own secrets", () => {
+    const names = Object.keys(
+      factory({ secrets: ["NPM_TOKEN"] }).jobs.lunamill.secrets,
+    );
+    expect(names.slice(names.indexOf("claude-api-key"))).toEqual([
+      "claude-api-key",
+      "telemetry-token",
+      "extra",
+    ]);
   });
 
   it("passes a session's minutes, and its job's limit ten over, only where the settings change them", () => {

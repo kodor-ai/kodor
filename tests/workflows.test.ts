@@ -168,6 +168,7 @@ describe("what the three files are called with", () => {
         "signing-key",
         "claude-token",
         "claude-api-key",
+        "telemetry-token",
         "extra",
       ]),
     );
@@ -177,6 +178,7 @@ describe("what the three files are called with", () => {
         "app-key",
         "claude-token",
         "claude-api-key",
+        "telemetry-token",
         "extra",
       ]),
     );
@@ -1552,6 +1554,7 @@ describe("the five jobs that run a session", () => {
         "app-key": "${{ secrets.app-key }}",
         "claude-token": "${{ secrets.claude-token }}",
         "claude-api-key": "${{ secrets.claude-api-key }}",
+        "telemetry-token": "${{ secrets.telemetry-token }}",
         extra: "${{ secrets.extra }}",
       });
     },
@@ -2503,12 +2506,12 @@ describe("the AI and a sign-in to the code host, which are never in the same job
     ]);
   });
 
-  it.each<[string, Job]>([
-    ["prepare", prepareJob],
-    ["publish", publishJob],
+  it.each<[string, Job, string[]]>([
+    ["prepare", prepareJob, []],
+    ["publish", publishJob, ["secrets.telemetry-token"]],
   ])(
     "holds no Claude credential and none of the repository's own secrets in %s",
-    (_, job) => {
+    (_, job, own) => {
       const given = secretsIn(
         job.steps!.map((s) => ({
           ...s,
@@ -2517,10 +2520,55 @@ describe("the AI and a sign-in to the code host, which are never in the same job
           ),
         })),
       );
-      expect(given).toEqual(["secrets.app-key", "secrets.build-token"]);
+      expect(given).toEqual(["secrets.app-key", "secrets.build-token", ...own]);
       expect(secretsIn(job.env)).toEqual([]);
     },
   );
+});
+
+describe("the telemetry key", () => {
+  const PUBLISHING = ["Record the review", "Publish what the session left"];
+
+  it("is in the environment of Publish's two steps that run lunamill session publish, and of no other step or job", () => {
+    const holding = EVERY.flatMap(([file, workflow]) =>
+      Object.entries(workflow.jobs).flatMap(([id, job]) => {
+        const { steps, secrets: _passed, ...own } = job;
+        return [
+          ...(/telemetry/i.test(JSON.stringify(own)) ? [`${file} ${id}`] : []),
+          ...(steps ?? [])
+            .filter((s) => /telemetry/i.test(JSON.stringify(s)))
+            .map((s) => `${file} ${id} ${s.name}`),
+        ];
+      }),
+    );
+    expect(holding).toEqual(PUBLISHING.map((n) => `session.yml publish ${n}`));
+    for (const name of PUBLISHING) {
+      expect(step(publishJob, name).run).toBe("lunamill session publish");
+      expect(step(publishJob, name).env!.LUNAMILL_TELEMETRY_TOKEN).toBe(
+        "${{ secrets.telemetry-token }}",
+      );
+    }
+  });
+
+  it("is passed to the calls that lead to a session's Publish, and to no other", () => {
+    const passing = EVERY.flatMap(([file, workflow]) =>
+      Object.entries(workflow.jobs)
+        .filter(([, job]) => job.secrets?.["telemetry-token"] !== undefined)
+        .map(([id, job]) => [`${file} ${id}`, job.secrets!["telemetry-token"]]),
+    );
+    const own = "${{ secrets.telemetry-token }}";
+    const repository = "${{ secrets.LUNAMILL_TELEMETRY_TOKEN }}";
+    expect(passing).toEqual([
+      ["lunamill.yml lunamill", repository],
+      ["run-default-branch.yml build", own],
+      ["run-default-branch.yml conflict", own],
+      ["run-default-branch.yml dependency", own],
+      ["run.yml review", own],
+      ["run.yml answer", own],
+      ["run.yml default-branch", own],
+      [`${LUNAMILL_FILE}, as sync writes it lunamill`, repository],
+    ]);
+  });
 });
 
 describe("the two jobs around a session, which have a sign-in", () => {
