@@ -2,6 +2,7 @@
 // the in-memory code host, runner, and ticket system, scripted answers, and
 // stand-ins for git, the gate, and the presets' repositories. No test
 // reaches GitHub or runs git.
+import type { KeyOutcome } from "../src/telemetry/device.mts";
 import {
   existsSync,
   mkdirSync,
@@ -276,6 +277,8 @@ export type Setup = {
   env?: Record<string, string>;
   /** Credentials on this machine before init runs, by site. */
   machine?: Record<string, Record<string, string>>;
+  /** What asking lunamill.ai for a key gives, or throws. */
+  key?: KeyOutcome | Error;
 };
 
 const roots: string[] = [];
@@ -384,6 +387,8 @@ export function init(setup: Setup) {
   });
   /** What the code host answered each time the sync's plan asked it. */
   const branchAsked: string[] = [];
+  /** The name of each key asked of lunamill.ai. */
+  const requested: string[] = [];
   const runner = memoryRunner({
     secrets: setup.secrets ?? {},
     stored: setup.stored,
@@ -616,6 +621,16 @@ export function init(setup: Setup) {
     },
     env,
     now: () => TODAY,
+    requestKey: async (name, shown) => {
+      requested.push(name);
+      if (setup.key instanceof Error) throw setup.key;
+      shown({
+        address: "https://app.lunamill.ai/activate?code=WDJB-MJHT",
+        code: "WDJB-MJHT",
+        minutes: 15,
+      });
+      return setup.key ?? { state: "key", key: "lmk_ci", login: "sam" };
+    },
   };
   const read = (path: string) =>
     existsSync(join(root, path))
@@ -647,6 +662,7 @@ export function init(setup: Setup) {
     looked,
     synced: () => synced,
     branchAsked,
+    requested,
     read,
     yaml: () =>
       load(read(".claude/lunamill.yaml") ?? "") as Record<string, unknown>,

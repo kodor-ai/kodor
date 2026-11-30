@@ -182,6 +182,14 @@ import {
 } from "./init-shared.mts";
 
 import { terminalAsk, type Ask } from "./lib/prompts.mts";
+import {
+  requestKeyHere,
+  telemetryOn,
+  usageKey,
+  USAGE_QUESTION,
+  USAGE_SECRET,
+  type RequestKey,
+} from "./init-usage.mts";
 import * as say from "./lib/output.mts";
 
 export type { Ask };
@@ -270,6 +278,8 @@ export type InitDeps = {
   env?: Record<string, string | undefined>;
   /** Today, for the day the coding agent's token stops working. */
   now?: () => Date;
+  /** Asks lunamill.ai for a key for builds in the cloud. */
+  requestKey?: RequestKey;
 };
 
 const SIGNING_TITLE = "Lunamill builds";
@@ -2411,6 +2421,16 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
       .workflowState(LUNAMILL_FILE.split("/").at(-1)!)
       .catch(() => "missing")) !== "missing";
 
+  // The usage of builds in the cloud, offered on a personal account only
+  // where this machine sends its own: an organization's is init --org's.
+  const wantsUsage =
+    !isOrganization &&
+    (parts.has("review") || parts.has("cloud")) &&
+    telemetryOn(env) &&
+    !isSet(USAGE_SECRET)
+      ? await d.ask.confirm(USAGE_QUESTION, true)
+      : false;
+
   // The plan.
   const newText = String(doc);
   const writes = [
@@ -2442,6 +2462,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   const toStore = [
     ...asked.flatMap((a) => a.names),
     ...(wantsKey ? [SIGNING_KEY] : []),
+    ...(wantsUsage ? [USAGE_SECRET] : []),
   ];
   const planned: [label: string, what: string][] = [];
   const planRow = (label: string, text: string) => planned.push([label, text]);
@@ -2763,6 +2784,20 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   let who: Promise<string | null> | undefined;
   const signedInAs = () => (who ??= codeHost.signedInAs().catch(() => null));
 
+  // The usage of builds in the cloud.
+  let usageLeft: string | null = null;
+  if (wantsUsage) {
+    const key = await usageKey(
+      { ...d, requestKey: d.requestKey ?? requestKeyHere },
+      repository,
+      "lunamill init",
+    );
+    if (key === null)
+      usageLeft =
+        "Send the usage of builds in the cloud: run lunamill init again";
+    else await runner.setSecret(USAGE_SECRET, key);
+  }
+
   // The signing key.
   if (wantsKey) {
     const key = await d.keygen();
@@ -2909,6 +2944,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
       `Set CI's own token to read, since code in a pull request could pass "${REVIEW_VERDICT}" with it: ${JOBS_SETTING}. A workflow of yours that writes then says so under its own permissions`,
     );
   if (autoMergeLeft) left.push(autoMergeLeft);
+  if (usageLeft) left.push(usageLeft);
   if (
     parts.has("from-board") &&
     trigger === "own-server" &&
