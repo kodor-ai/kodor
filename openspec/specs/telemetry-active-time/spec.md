@@ -2,7 +2,7 @@
 
 ## Purpose
 
-TBD - created by archiving change issue-lunamill-ai-lunamill-ai-23. Update Purpose after archive.
+How long a session worked, as Lunamill measures it from a session's transcripts or a cloud run's duration, and the `session.active` event it sends to lunamill.ai beside the session's usage.
 
 ## Requirements
 
