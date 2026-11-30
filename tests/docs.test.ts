@@ -1388,10 +1388,26 @@ describe("the README", () => {
     const next = sectionOf(readme, "## Next");
     for (const link of [
       "](https://www.lunamill.ai)",
-      "](https://www.lunamill.ai/get-started/quick-start)",
+      "](https://www.lunamill.ai/docs/get-started/quick-start)",
       "](docs/developing.md)",
     ])
       expect(next).toContain(link);
+  });
+
+  it("links only to pages and headings the docs site has", () => {
+    const links = [
+      ...readme.matchAll(/\]\(https:\/\/www\.lunamill\.ai([^)]*)\)/g),
+    ].map((match) => match[1]!);
+    expect(links.length).toBeGreaterThan(1);
+    for (const link of links.filter((link) => link !== "")) {
+      const [path, anchor] = link.split("#") as [string, string?];
+      expect(path, link).toMatch(/^\/docs\/./);
+      const page = [`${path.slice(1)}.md`, `${path.slice(1)}/README.md`].find(
+        (file) => existsSync(join(PACKAGE, file)),
+      );
+      expect(page, link).toBeDefined();
+      if (anchor) expect([...anchorsOf(read(page!))], link).toContain(anchor);
+    }
   });
 
   it("is 200 to 300 words", () => {
