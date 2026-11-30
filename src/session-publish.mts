@@ -491,6 +491,7 @@ export async function publish(d: PublishDeps): Promise<number> {
         argv[0] === "pr"
           ? await prMain(argv.slice(1), {
               ...d.pr,
+              env: { ...d.pr.env, LUNAMILL_TELEMETRY: "off" },
               readFile: read,
               out: (line) => d.out(`  ${line}`),
             })
@@ -559,6 +560,23 @@ export async function postCost(
   const body = commentBody({ kind: "cost", cost });
   if (pull !== null) await d.codeHost.comment(pull, body);
   else if (d.run.ticket !== null) await d.tickets.comment(d.run.ticket, body);
+}
+
+/** Notes what a review cost, and records its usage and how it ended. It
+ * opens no pull request, so it records none opened. */
+export async function reviewCost(
+  d: Pick<
+    PublishDeps,
+    "dir" | "run" | "codeHost" | "tickets" | "session" | "recordRun" | "out"
+  >,
+): Promise<void> {
+  await postCost(d, d.run.pull);
+  const notSent = await d.recordRun(d.dir, d.run, {
+    pull: d.run.pull,
+    opened: false,
+    outcome: d.session === "success" ? "nothing" : "failed",
+  });
+  if (notSent) d.out(`Usage not sent: ${notSent}.`);
 }
 
 type Ci = "passed" | "failed" | "not finished" | "not started";
