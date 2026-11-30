@@ -463,6 +463,18 @@ describe("lunamill specs new", () => {
     ]);
   });
 
+  it("names the change only with what OpenSpec accepts, for a ticket in a repository with a dot", async () => {
+    at = openspecAt();
+    const { d } = specDeps(at);
+
+    expect(await main(["specs-new", "acme/web.app#12"], d)).toBe(0);
+    expect(at.runs.map((r) => r.argv)[1]).toEqual([
+      "new",
+      "change",
+      "issue-acme-web-app-12",
+    ]);
+  });
+
   it("lists only the proposal and the specs for a ticket without the spec label", async () => {
     at = openspecAt();
     const { d, out } = specDeps(at, []);
