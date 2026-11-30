@@ -65,3 +65,8 @@ export function spoolDir(env: Env): string {
   const base = env.XDG_STATE_HOME?.trim() || join(homedir(), ".local", "state");
   return join(base, "lunamill", "telemetry");
 }
+
+/** Whether this machine sends its own usage, as `lunamill telemetry
+ * status` reports "On": it holds a key, and nothing turns telemetry off. */
+export const telemetryOn = (env: Env): boolean =>
+  turnedOff(env) === null && telemetryKey(env) !== null;
