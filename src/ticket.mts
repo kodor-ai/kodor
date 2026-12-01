@@ -336,13 +336,19 @@ export async function openBlockers(
 export function claimOutcome(
   comments: Entry[],
   mine: string,
+  same: (a: string, b: string) => boolean = (a, b) => a === b,
 ): "claimed" | `held by ${string}` {
   const { live } = workState(comments);
-  if (live?.id === mine) return "claimed";
+  if (live && same(live.id, mine)) return "claimed";
   const holder =
     live && live.marker.kind === "claim" ? live.marker.id : "unknown";
   return `held by ${holder}`;
 }
+
+const sameComment =
+  (t: Tickets) =>
+  (a: string, b: string): boolean =>
+    t.sameComment ? t.sameComment(a, b) : a === b;
 
 /** A ticket's repositories keep a build of it from starting here. */
 class NotBuildable extends Error {}
@@ -418,7 +424,10 @@ async function claim(issue: Key, who: Identity, d: Ctx) {
 async function stillLive(issue: Key, d: Ctx): Promise<boolean> {
   const mine = d.claimStore.read(issue);
   if (mine === null) return false;
-  return claimOutcome(await readComments(d, issue), mine) === "claimed";
+  return (
+    claimOutcome(await readComments(d, issue), mine, sameComment(d.tickets)) ===
+    "claimed"
+  );
 }
 
 /** Releases the claim this session holds on the ticket when no open pull
@@ -435,7 +444,7 @@ async function end(
   const mine =
     live !== null &&
     live.marker.kind === "claim" &&
-    (live.id === stored ||
+    ((stored !== null && sameComment(d.tickets)(live.id, stored)) ||
       (live.marker.where === who.where && live.marker.id === who.id));
   if (!mine) return "not live";
   const pulls = linkPulls(

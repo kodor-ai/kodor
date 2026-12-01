@@ -19,7 +19,8 @@ import { credentialsPath, writeCredential } from "../src/lib/credentials.mts";
 import { builtOf, TOOLS, type Registry } from "../src/tools.mts";
 import { FAKE_EMAIL, FAKE_TOKEN, REFUSED, withFakeTickets } from "./fake-tools";
 import type { FieldMapping } from "../src/ticket-fields.mts";
-import { fakeSettings } from "./fake-gh";
+import { fakeGh, fakeSettings } from "./fake-gh";
+import { githubTickets } from "../src/tickets/github.mts";
 import { memoryCodeHost } from "./memory-code-host";
 import { memoryRunner } from "./memory-runner";
 import { memoryTickets, type MemoryOptions, type Seed } from "./memory-tickets";
@@ -470,6 +471,41 @@ describe("still-live", () => {
 
     expect(await main(["still-live", "7"], d)).toBe(3);
     expect(out).toEqual(["not live"]);
+  });
+
+  it("is live in another repository's clone, which names the claim with its repository", async () => {
+    const claim = marked(50, 1, "claim local 359bd84e");
+    const there = fakeGh([
+      [
+        /repos\/acme\/widgets\/issues\/7$/,
+        { number: 7, title: "T", state: "open", body: "", labels: [] },
+      ],
+      [
+        /repos\/acme\/widgets\/issues\/7\/comments/,
+        [
+          [
+            {
+              id: 50,
+              created_at: claim.createdAt,
+              body: claim.body,
+              user: { login: "acme" },
+            },
+          ],
+        ],
+      ],
+    ]);
+    const { d, out } = deps([], { stored: 50 });
+    d.open = async () => ({
+      tickets: githubTickets({
+        transport: ghTransport(fakeGh([]).run),
+        repository: "acme/api",
+        board: null,
+        reach: async () => ghTransport(there.run),
+      }),
+    });
+
+    expect(await main(["still-live", "acme/widgets#7"], d)).toBe(0);
+    expect(out).toEqual(["live"]);
   });
 });
 
