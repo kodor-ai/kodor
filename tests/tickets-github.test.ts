@@ -1474,7 +1474,7 @@ describe("GitHub adapter: ticket states", () => {
       { key: "8", state: "open", at: "2025-01-05T10:00:00Z" },
     ]);
     expect(calls[1]).toContain("label=lunamill");
-    expect(calls[1]).toMatch(/REOPENED_EVENT/);
+    expect(calls[1]).toMatch(/itemTypes: \[REOPENED_EVENT\], last: 1\)/);
   });
 
   it("reads every page of each", async () => {
