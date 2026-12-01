@@ -46,6 +46,7 @@ const PURE: { [K in On]: ReadonlySet<string> } = {
   tickets: new Set<keyof Tickets>([
     "key",
     "keyIn",
+    "sameComment",
     "home",
     "ref",
     "linkText",

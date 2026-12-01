@@ -230,6 +230,9 @@ export type Tickets = {
   /** The ticket as a checkout of `repository` types it: `12` in the
    * repository a GitHub issue lives in, and `acme/api#12` in any other. */
   keyIn(ticket: Key, repository: string): Key;
+  /** Whether two comment IDs name one comment, as checkouts of different
+   * repositories may name it. Without it, IDs compare as strings. */
+  sameComment?(a: string, b: string): boolean;
   /** The repository the ticket lives in, or null in a system whose tickets
    * live in none. */
   home(ticket: Key): string | null;

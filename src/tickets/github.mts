@@ -693,6 +693,8 @@ export function githubTickets(o: GithubOptions): Tickets {
       return sameRepo(home, repository) ? number : `${home}#${number}`;
     },
     home: (key) => FOREIGN.exec(key)?.[1] ?? o.repository,
+    // A comment's ID is unique across GitHub, whichever repository names it.
+    sameComment: (a, b) => a.replace(/^.+:/, "") === b.replace(/^.+:/, ""),
     ref: githubRef,
     async read(n) {
       const raw = await issue(n);
