@@ -33,6 +33,11 @@ export type Outcome = (typeof OUTCOMES)[number];
 export const PR_STATES = ["opened", "ready", "merged", "closed"] as const;
 export type PrState = (typeof PR_STATES)[number];
 
+/** A ticket's state in its ticket system: open, or closed as completed or
+ * as not planned. */
+export const TICKET_STATES = ["open", "completed", "not planned"] as const;
+export type TicketState = (typeof TICKET_STATES)[number];
+
 /** What a field may hold: a check, and whether it may be left out. */
 type Field = { check: (value: unknown) => boolean; optional?: boolean };
 
@@ -110,6 +115,7 @@ const TYPES = {
     usd: optional(amount()),
   },
   "ticket.status": { from: nullable(text(40)), to: text(40) },
+  "ticket.state": { state: oneOf(TICKET_STATES) },
   "pr.state": { state: oneOf(PR_STATES) },
   "review.round": {
     round: count(),
@@ -151,6 +157,7 @@ export type EventData = {
     usd?: number;
   };
   "ticket.status": { from?: string | null; to: string };
+  "ticket.state": { state: TicketState };
   "pr.state": { state: PrState };
   "review.round": {
     round: number;
