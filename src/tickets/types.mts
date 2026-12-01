@@ -88,6 +88,16 @@ export type Ticket = {
 
 export type TicketSummary = { key: Key; title: string; labels: string[] };
 
+/** Whether a ticket is done, as its ticket system says, and since when.
+ * Each adapter maps its own close reasons: closed as not planned, or as a
+ * duplicate, is `not planned`, never `completed`. */
+export type TicketState = {
+  key: Key;
+  state: "open" | "completed" | "not planned";
+  /** When the state began: when it closed, or when it was last reopened. */
+  at: string;
+};
+
 /** A board field and, for a single select, its options. */
 export type BoardField = {
   id: string;
@@ -233,6 +243,10 @@ export type Tickets = {
    * and the 30 with it finished most recently, as `read` returns each, with
    * its card when `board` is asked and the adapter has the board group. */
   readAll(options?: { board?: boolean; label?: string }): Promise<Ticket[]>;
+  /** The state of each ticket with the label `label` that closed at or
+   * after `since`, and of each open one that was reopened, however long
+   * ago. */
+  states(o: { label: string; since: Date }): Promise<TicketState[]>;
   writeBody(ticket: Key, body: string): Promise<void>;
   writeTitle(ticket: Key, title: string): Promise<void>;
   /** Returns the comment's ID. The body is posted as given. */

@@ -22,7 +22,7 @@ export type SendDeps = {
 };
 
 export type Sent =
-  | { state: "sent"; events: number }
+  | { state: "sent"; events: number; rejected: number }
   | { state: "nothing" }
   | { state: "waiting"; until: number }
   | { state: "failed"; reason: string; sent: number };
@@ -42,6 +42,7 @@ export async function send(d: SendDeps, force = false): Promise<Sent> {
   if (queued.length === 0) return { state: "nothing" };
   const budget = d.timeoutMs ?? TIMEOUT_MS;
   let sent = 0;
+  let rejected = 0;
   for (let i = 0; i < queued.length;) {
     const batch = [];
     let bytes = 0;
@@ -97,6 +98,7 @@ export async function send(d: SendDeps, force = false): Promise<Sent> {
     }
     d.spool.remove(batch.map((q) => q.file));
     sent += batch.length;
+    rejected += await rejectedIn(response);
   }
   const done: SendState = {
     ...state,
@@ -106,5 +108,16 @@ export async function send(d: SendDeps, force = false): Promise<Sent> {
     lastSent: new Date(d.now()).toISOString(),
   };
   d.spool.saveState(done);
-  return { state: "sent", events: sent };
+  return { state: "sent", events: sent, rejected };
+}
+
+/** How many events the answer lists as rejected: those the API does not
+ * know, such as a type newer than itself. */
+async function rejectedIn(response: Response): Promise<number> {
+  try {
+    const body = (await response.json()) as { rejected?: unknown };
+    return Array.isArray(body.rejected) ? body.rejected.length : 0;
+  } catch {
+    return 0;
+  }
 }

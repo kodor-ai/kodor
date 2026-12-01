@@ -235,6 +235,12 @@ describe("Lunamill's usage", () => {
     expect(r.status).toBe(2);
     expect(r.stderr.split("\n")[0]).toBe("Usage: lunamill COMMAND");
   });
+
+  it("knows lunamill telemetry tickets and leaves it out of --help, as the rest of lunamill telemetry", () => {
+    const telemetry = resolveCommand(["telemetry", "tickets"])!.command;
+    expect(telemetry.args.split("|")).toContain("tickets");
+    expect(factory(["--help"]).stderr).not.toMatch(/telemetry/);
+  });
 });
 
 // Three folders, each with a package of lunamill's name whose cli prints

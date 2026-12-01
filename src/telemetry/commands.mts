@@ -1,4 +1,4 @@
-// `lunamill login`, `logout`, and `telemetry status|show|flush`: hidden
+// `lunamill login`, `logout`, and `telemetry status|show|flush|tickets`: hidden
 // until telemetry is released, so left out of `lunamill --help`, the docs,
 // and init.
 //
@@ -23,6 +23,11 @@ import {
   turnedOff,
 } from "./settings.mts";
 import { Spool } from "./spool.mts";
+import {
+  openFromSettings,
+  reportStates,
+  type Opened,
+} from "./ticket-states.mts";
 
 type Env = Record<string, string | undefined>;
 
@@ -34,6 +39,7 @@ export type Deps = {
   out: (line: string) => void;
   err: (line: string) => void;
   load: () => Promise<unknown>;
+  tickets: () => Promise<Opened>;
 };
 
 const defaults = (): Deps => ({
@@ -44,6 +50,7 @@ const defaults = (): Deps => ({
   out: say.plainPrinter(process.stdout),
   err: say.plainPrinter(process.stderr),
   load: loadTelemetry,
+  tickets: openFromSettings,
 });
 
 export async function login(d: Deps): Promise<number> {
@@ -164,8 +171,10 @@ export async function telemetry(argv: string[], d: Deps): Promise<number> {
       );
       return 0;
     }
+    case "tickets":
+      return reportStates(d);
     default:
-      d.err("Usage: lunamill telemetry status|show|flush");
+      d.err("Usage: lunamill telemetry status|show|flush|tickets");
       return 2;
   }
 }

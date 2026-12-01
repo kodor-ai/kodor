@@ -26,15 +26,19 @@ import {
   type Group,
   type Ticket,
   type TicketComment,
+  type TicketState,
   type Tickets,
   type Write,
 } from "../src/tickets/types.mts";
 
 /** A ticket to start with, by its key; a number is its key as text. It may
- * say it is closed, and when, as a GitHub issue does. */
+ * say it is closed, when, and why, as a GitHub issue does, or that it was
+ * reopened, and when. */
 export type Seed = Partial<Ticket> & {
   state?: "open" | "closed";
   closedAt?: string | null;
+  closedAs?: "completed" | "not planned";
+  reopenedAt?: string;
 } & ({ key: Key } | { number: number });
 
 const keyOfSeed = (t: Seed): Key =>
@@ -160,14 +164,20 @@ export function memoryTickets(seed: Seed[] = [], options: MemoryOptions = {}) {
   const commentId = (n: number) =>
     strict ? `c-${n.toString(36)}z` : String(n);
   const tickets = new Map<Key, Ticket>();
+  const closedAs = new Map<Key, "completed" | "not planned">();
+  const reopenedAt = new Map<Key, string>();
   for (const t of seed) {
     const key = keyOfSeed(t);
     const {
       number: _,
       state,
       closedAt,
+      closedAs: reason,
+      reopenedAt: reopened,
       ...rest
     } = t as Seed & { number?: number };
+    if (reason) closedAs.set(key, reason);
+    if (reopened) reopenedAt.set(key, reopened);
     tickets.set(key, {
       title: `Ticket ${key}`,
       finishedAt: state === "closed" ? (closedAt ?? now()) : null,
@@ -275,6 +285,27 @@ export function memoryTickets(seed: Seed[] = [], options: MemoryOptions = {}) {
         .map(copy);
       if (!opts.board || !groups.has("board")) return read;
       return read.map((t) => ({ ...t, card: board.get(t.key) ?? null }));
+    },
+    async states({ label, since }) {
+      check("read");
+      const states: TicketState[] = [];
+      for (const t of tickets.values()) {
+        if (!t.labels.includes(label)) continue;
+        if (t.finishedAt !== null) {
+          if (Date.parse(t.finishedAt) >= since.getTime())
+            states.push({
+              key: t.key,
+              state: closedAs.get(t.key) ?? "completed",
+              at: t.finishedAt,
+            });
+        } else if (reopenedAt.has(t.key))
+          states.push({
+            key: t.key,
+            state: "open",
+            at: reopenedAt.get(t.key)!,
+          });
+      }
+      return states;
     },
     async listUnfinished() {
       check("listUnfinished");

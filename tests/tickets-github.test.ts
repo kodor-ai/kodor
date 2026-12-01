@@ -1370,3 +1370,150 @@ describe("GitHub adapter: another repository's ticket", () => {
     expect((await t.read("octo/web#4")).reopened).toBe(true);
   });
 });
+
+describe("GitHub adapter: ticket states", () => {
+  const SINCE = new Date("2026-06-03T00:00:00.000Z");
+  const closedPage = (
+    nodes: { number: number; stateReason: string | null; closedAt: string }[],
+    next: string | null = null,
+  ) => ({
+    data: {
+      repository: {
+        issues: {
+          pageInfo: { hasNextPage: next !== null, endCursor: next },
+          nodes,
+        },
+      },
+    },
+  });
+  const openPage = (
+    nodes: {
+      number: number;
+      reopenedAt?: string;
+    }[],
+    next: string | null = null,
+  ) => ({
+    data: {
+      repository: {
+        issues: {
+          pageInfo: { hasNextPage: next !== null, endCursor: next },
+          nodes: nodes.map((n) => ({
+            number: n.number,
+            timelineItems: {
+              nodes: n.reopenedAt ? [{ createdAt: n.reopenedAt }] : [],
+            },
+          })),
+        },
+      },
+    },
+  });
+  const states = (closed: unknown[], open: unknown[] = [openPage([])]) => {
+    let c = 0;
+    let o = 0;
+    return tickets([
+      [/ClosedStates\(/, () => closed[c++]],
+      [/ReopenedStates\(/, () => open[o++]],
+    ]);
+  };
+
+  it.each([
+    ["COMPLETED", "completed"],
+    [null, "completed"],
+    ["NOT_PLANNED", "not planned"],
+    ["DUPLICATE", "not planned"],
+  ])(
+    "sends a ticket closed as %s as %s, from when it closed",
+    async (reason, state) => {
+      const { t } = states([
+        closedPage([
+          { number: 4, stateReason: reason, closedAt: "2026-11-02T09:00:00Z" },
+        ]),
+      ]);
+      expect(await t.states({ label: "lunamill", since: SINCE })).toEqual([
+        { key: "4", state, at: "2026-11-02T09:00:00Z" },
+      ]);
+    },
+  );
+
+  it("asks for the label's closed tickets updated since the cut, and keeps those that closed since", async () => {
+    const { t, calls } = states([
+      closedPage([
+        {
+          number: 4,
+          stateReason: "COMPLETED",
+          closedAt: "2026-06-03T00:00:00Z",
+        },
+        {
+          number: 5,
+          stateReason: "COMPLETED",
+          closedAt: "2026-06-02T23:59:59Z",
+        },
+      ]),
+    ]);
+    expect(
+      (await t.states({ label: "lunamill", since: SINCE })).map((s) => s.key),
+    ).toEqual(["4"]);
+    expect(calls[0]).toContain("label=lunamill");
+    expect(calls[0]).toContain("since=2026-06-03T00:00:00.000Z");
+  });
+
+  it("sends a reopened ticket that is open, from its last reopening, however long ago", async () => {
+    const { t, calls } = states(
+      [closedPage([])],
+      [
+        openPage([
+          {
+            number: 8,
+            reopenedAt: "2025-01-05T10:00:00Z",
+          },
+          { number: 9 },
+        ]),
+      ],
+    );
+    expect(await t.states({ label: "lunamill", since: SINCE })).toEqual([
+      { key: "8", state: "open", at: "2025-01-05T10:00:00Z" },
+    ]);
+    expect(calls[1]).toContain("label=lunamill");
+    expect(calls[1]).toMatch(/itemTypes: \[REOPENED_EVENT\], last: 1\)/);
+  });
+
+  it("reads every page of each", async () => {
+    const closed = (from: number) =>
+      Array.from({ length: 100 }, (_, i) => ({
+        number: from + i,
+        stateReason: "COMPLETED",
+        closedAt: "2026-11-02T09:00:00Z",
+      }));
+    const { t, calls } = states(
+      [closedPage(closed(1), "c1"), closedPage(closed(101))],
+      [
+        openPage(
+          [
+            {
+              number: 300,
+              reopenedAt: "2026-11-03T09:00:00Z",
+            },
+          ],
+          "o1",
+        ),
+        openPage([
+          {
+            number: 301,
+            reopenedAt: "2026-11-04T09:00:00Z",
+          },
+        ]),
+      ],
+    );
+    const read = await t.states({ label: "lunamill", since: SINCE });
+    expect(read).toHaveLength(202);
+    expect(read.at(-1)).toEqual({
+      key: "301",
+      state: "open",
+      at: "2026-11-04T09:00:00Z",
+    });
+    expect(calls).toHaveLength(4);
+    expect(calls[1]).toContain("after=c1");
+    expect(calls[2]).not.toContain("after=");
+    expect(calls[3]).toContain("after=o1");
+  });
+});

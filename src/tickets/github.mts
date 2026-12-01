@@ -19,6 +19,7 @@ import {
   type NewField,
   type Ticket,
   type TicketComment,
+  type TicketState,
   type Tickets,
   type Write,
 } from "./types.mts";
@@ -185,6 +186,46 @@ export function fromIssuesPages(pages: IssuesPage[]): Ticket[] {
     ...(repo[0]?.closed.nodes ?? []),
   ].map(fromRawIssue);
 }
+
+// What `states` asks: the label's closed issues updated since the cut,
+// which GitHub's `since` filters by, a superset of those closed since, and
+// its open ones, with each one's last reopening: one never reopened has
+// none.
+export const CLOSED_STATES_QUERY = `
+query ClosedStates($owner: String!, $name: String!, $label: String!, $since: DateTime!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(states: CLOSED, labels: [$label], filterBy: {since: $since}, first: 100, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { number stateReason closedAt }
+    }
+  }
+}`;
+
+export const REOPENED_STATES_QUERY = `
+query ReopenedStates($owner: String!, $name: String!, $label: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(states: OPEN, labels: [$label], first: 100, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes {
+        number
+        timelineItems(itemTypes: [REOPENED_EVENT], last: 1) {
+          nodes { ... on ReopenedEvent { createdAt } }
+        }
+      }
+    }
+  }
+}`;
+
+type StatesPage<N> = {
+  data: {
+    repository: {
+      issues: {
+        pageInfo: { hasNextPage: boolean; endCursor: string | null };
+        nodes: N[];
+      };
+    };
+  };
+};
 
 export const BOARD_QUERY = `
 query Board($owner: String!, $number: Int!, $after: String, $session: String!, $runsIn: String!, $cost: String!) {
@@ -678,6 +719,54 @@ export function githubTickets(o: GithubOptions): Tickets {
       };
     },
     readAll: (options) => readAllTickets(options),
+    async states({ label, since }) {
+      const pages = async <N,>(
+        query: string,
+        variables: Record<string, string>,
+      ) => {
+        const nodes: N[] = [];
+        let after: string | null = null;
+        do {
+          const page: StatesPage<N> = await t.graphql<StatesPage<N>>(query, {
+            owner: repoOwner,
+            name: repoName,
+            ...variables,
+            after,
+          });
+          const issues = page.data.repository.issues;
+          nodes.push(...issues.nodes);
+          after = issues.pageInfo.hasNextPage
+            ? issues.pageInfo.endCursor
+            : null;
+        } while (after);
+        return nodes;
+      };
+      const closed = await pages<{
+        number: number;
+        stateReason: string | null;
+        closedAt: string;
+      }>(CLOSED_STATES_QUERY, { label, since: since.toISOString() });
+      const open = await pages<{
+        number: number;
+        timelineItems: { nodes: { createdAt?: string }[] };
+      }>(REOPENED_STATES_QUERY, { label });
+      const states: TicketState[] = [];
+      for (const i of closed)
+        if (Date.parse(i.closedAt) >= since.getTime())
+          states.push({
+            key: String(i.number),
+            state:
+              i.stateReason === "NOT_PLANNED" || i.stateReason === "DUPLICATE"
+                ? "not planned"
+                : "completed",
+            at: i.closedAt,
+          });
+      for (const i of open) {
+        const at = i.timelineItems.nodes.at(-1)?.createdAt;
+        if (at) states.push({ key: String(i.number), state: "open", at });
+      }
+      return states;
+    },
     async listUnfinished() {
       const all = await t.rest<RestIssue[]>(
         "GET",
