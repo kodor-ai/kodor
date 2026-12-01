@@ -19,9 +19,9 @@
       `pr.ticket`, naming the run's ticket.
 - [x] 1.7 `lunamill-build` step 6, sync, the `cli-internal.md` rows, and
       the OpenSpec change with `lunamill specs check`.
-- [ ] 1.8 Verify: each of lines 1 to 14 named beside the test that
+- [x] 1.8 Verify: each of lines 1 to 14 named beside the test that
       exercises it in the pull request body; write any missing.
-- [ ] 1.9 `lunamill gate`; `npm run pack-check`.
+- [x] 1.9 `lunamill gate`; `npm run pack-check`.
 
 ## 2. lunamill-ai/lunamill.ai: the link
 
