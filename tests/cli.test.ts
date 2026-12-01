@@ -402,6 +402,7 @@ describe("the launcher", () => {
     const out = execFileSync("node", [join(pkg, "bin/lunamill.js")], {
       cwd: dir,
       encoding: "utf8",
+      env: { ...process.env, LUNAMILL_VERSION: "" },
     });
 
     expect(out.trim()).toBe("compiled");

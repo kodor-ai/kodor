@@ -27,7 +27,7 @@ type Cost = {
 };
 
 /** The events a finished run records: its usage by model, its end, and
- * the pull request it opened. */
+ * the pull request it opened, stated to build the run's ticket. */
 export function runEvents(
   run: Pick<RunFile, "kind" | "repository" | "ticket">,
   cost: Cost | null,
@@ -35,7 +35,8 @@ export function runEvents(
 ): Emitted[] {
   const place = {
     repo: run.repository,
-    ticket: run.ticket,
+    // Work on a pull request reaches a ticket through its pr.ticket alone.
+    ticket: o.pull === null ? run.ticket : null,
     pr: o.pull,
     stage: run.kind,
     session:
@@ -63,7 +64,10 @@ export function runEvents(
   if (typeof cost?.ms === "number" && Number.isInteger(cost.ms) && cost.ms > 0)
     events.push({ type: "session.active", ...place, data: { ms: cost.ms } });
   if (o.opened && o.pull !== null)
-    events.push({ type: "pr.state", ...place, data: { state: "opened" } });
+    events.push(
+      { type: "pr.ticket", ...place, ticket: run.ticket, data: {} },
+      { type: "pr.state", ...place, data: { state: "opened" } },
+    );
   events.push({
     type: "stage.ended",
     ...place,

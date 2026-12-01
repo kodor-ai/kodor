@@ -82,6 +82,7 @@ for (const c of [
   "pr label",
   "pr open",
   "pr review-again",
+  "pr ticket",
 ])
   WRITES[c] = () => true;
 
@@ -121,9 +122,9 @@ export function withoutMarkers(text: string): string {
 
 type Rule = {
   /** The words after the command's name: a check for each value, and each
-   * flag with its own. */
+   * flag with its own. A "dropped" flag's value is taken and not run. */
   words: ((word: string, run: ThisRun) => boolean)[];
-  flags?: Record<string, "file" | "title" | "alone">;
+  flags?: Record<string, "file" | "title" | "alone" | "dropped">;
   /** The flags it cannot do without. */
   needs?: string[];
   when?: (run: ThisRun) => boolean;
@@ -159,7 +160,13 @@ const RULES: Record<string, Rule> = {
   },
   "pr open": {
     words: [],
-    flags: { "--title": "title", ...BODY_FILE, "--draft": "alone" },
+    // Publish states the run's own ticket for the pull request it opens.
+    flags: {
+      "--title": "title",
+      ...BODY_FILE,
+      "--draft": "alone",
+      "--ticket": "dropped",
+    },
     needs: TITLED,
     when: (run) => run.kind === "build" && run.pull === null,
   },
@@ -201,6 +208,7 @@ export function allow(asked: Asked, run: ThisRun): Asked | { refused: string } {
     if (takes) {
       const value = rest[++i];
       if (value === undefined) return refuse(`${word} has no value`);
+      if (takes === "dropped") continue;
       if (takes === "title") argv.push(word, oneLine(value, TITLE));
       else {
         if (!Object.hasOwn(asked.files, value))

@@ -3,7 +3,6 @@
 // key, before reading anything.
 import type { Stage } from "@lunamill-ai/telemetry";
 import { activeMs } from "../lib/active-time.mts";
-import { readClock } from "../lib/clock.mts";
 import {
   projectsDir,
   sessionTranscripts,
@@ -93,15 +92,5 @@ export async function record(
     await emit(event, { env, ...deps });
   } catch (error) {
     notRecorded(error, env);
-  }
-}
-
-/** The ticket this session's cost clock is on, or null. */
-export function clockTicket(env: Env): string | null {
-  try {
-    const session = env.CLAUDE_CODE_SESSION_ID;
-    return session ? (readClock(session)?.issue ?? null) : null;
-  } catch {
-    return null;
   }
 }

@@ -1,5 +1,5 @@
 import { join } from "node:path";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   formatReport,
   isSettled,
@@ -18,12 +18,24 @@ import {
 } from "./memory-code-host";
 import { memoryRunner, type MemoryRunnerOptions } from "./memory-runner";
 import { memoryTickets } from "./memory-tickets";
-import { recordUsage } from "../src/telemetry/record.mts";
+import { record, recording, recordUsage } from "../src/telemetry/record.mts";
+import { readClock } from "../src/lib/clock.mts";
 
-// Passes through, so a test can see what `pr cost` records.
+// Passes through, so a test can see what `pr cost` and the other commands
+// record, and say telemetry is on without sending anything.
 vi.mock("../src/telemetry/record.mts", async (original) => {
   const real = await original<typeof import("../src/telemetry/record.mts")>();
-  return { ...real, recordUsage: vi.fn(real.recordUsage) };
+  return {
+    ...real,
+    record: vi.fn(real.record),
+    recording: vi.fn(real.recording),
+    recordUsage: vi.fn(real.recordUsage),
+  };
+});
+// So a test can put the session's cost clock on a ticket.
+vi.mock("../src/lib/clock.mts", async (original) => {
+  const real = await original<typeof import("../src/lib/clock.mts")>();
+  return { ...real, readClock: vi.fn(real.readClock) };
 });
 
 afterEach(() => vi.restoreAllMocks());
@@ -1849,6 +1861,231 @@ describe("approvers", () => {
       expect(await main(["comments", "31", "--from-approvers"], d)).toBe(1);
       expect(out).toEqual([]);
       expect(errors).toEqual(["gh: Server Error (HTTP 500)"]);
+    });
+  });
+});
+
+describe("which ticket a pull request's events name", () => {
+  let errors: string[] = [];
+  const quiet = () =>
+    vi
+      .spyOn(console, "error")
+      .mockImplementation((line: unknown) => void errors.push(String(line)));
+  const recorded = () => vi.mocked(record).mock.calls.map(([event]) => event);
+
+  beforeEach(() => {
+    vi.mocked(record).mockReset().mockResolvedValue(undefined);
+    vi.mocked(recording).mockReset().mockReturnValue(true);
+    // The session's clock is on another ticket, as it was when #31 and #33
+    // were charged to #23.
+    vi.mocked(readClock)
+      .mockReset()
+      .mockReturnValue({ issue: "23", start: "2026-11-14T11:00:00Z" });
+  });
+  afterEach(() => {
+    errors = [];
+    vi.mocked(record).mockReset();
+    vi.mocked(recording).mockReset();
+    vi.mocked(readClock).mockReset();
+  });
+
+  /** A session on a branch, its clock on ticket 23, with tickets 9 and 23. */
+  function session(
+    seed: PullSeed[] = [{ number: 7 }],
+    options: Parameters<typeof pr>[1] = {},
+  ) {
+    const made = pr(seed, options);
+    const tickets = memoryTickets([{ key: "9" }, { key: "23" }]);
+    const d: Deps = {
+      ...made.d,
+      env: { CLAUDE_CODE_SESSION_ID: "s1" },
+      readFile: () => "Closes #9",
+      git: (args) => {
+        if (args.join(" ") === "branch --show-current") return "issue-9\n";
+        if (args.join(" ") === "rev-parse HEAD") return "deadbeef\n";
+        throw new Error(`git ${args.join(" ")} is not set`);
+      },
+      tickets: async () => ({ tickets: tickets.tickets, own: true }),
+    };
+    return { ...made, d };
+  }
+  const OPEN = ["open", "--title", "Fix it", "--body-file", "b.md"];
+
+  describe("open", () => {
+    it("states the ticket --ticket names for the new pull request, and its pr.state names none", async () => {
+      const { d, out } = session();
+
+      expect(await main([...OPEN, "--ticket", "9"], d)).toBe(0);
+      expect(out).toEqual(["8"]);
+      expect(recorded()).toEqual([
+        expect.objectContaining({ type: "pr.ticket", pr: 8, ticket: "9" }),
+        expect.objectContaining({
+          type: "pr.state",
+          pr: 8,
+          ticket: null,
+          data: { state: "opened" },
+        }),
+      ]);
+    });
+
+    it("states no ticket without --ticket", async () => {
+      const { d } = session();
+
+      expect(await main(OPEN, d)).toBe(0);
+      expect(recorded()[0]).toMatchObject({
+        type: "pr.ticket",
+        pr: 8,
+        ticket: null,
+      });
+    });
+
+    it("opens nothing for a ticket the ticket system cannot read, and says why", async () => {
+      quiet();
+      const { d, out, host } = session();
+
+      expect(await main([...OPEN, "--ticket", "99"], d)).toBe(1);
+      expect(out).toEqual([]);
+      expect(await host.codeHost.listOpen()).toHaveLength(1);
+      expect(errors.join("\n")).toContain("#99");
+      expect(recorded()).toEqual([]);
+    });
+
+    it("opens nothing for --ticket with no ticket system", async () => {
+      quiet();
+      const { d, host } = session();
+
+      expect(
+        await main([...OPEN, "--ticket", "9"], { ...d, tickets: undefined }),
+      ).toBe(1);
+      expect(await host.codeHost.listOpen()).toHaveLength(1);
+      expect(errors).toEqual(["No ticket system to read links with."]);
+    });
+  });
+
+  describe("ticket", () => {
+    it("states the ticket a pull request builds, and says so", async () => {
+      const { d, out } = session();
+
+      expect(await main(["ticket", "7", "9"], d)).toBe(0);
+      expect(out).toEqual(["#7 now builds #9."]);
+      expect(recorded()).toEqual([
+        {
+          type: "pr.ticket",
+          repo: "acme/widgets",
+          pr: 7,
+          ticket: "9",
+          data: {},
+        },
+      ]);
+    });
+
+    it("states that a pull request builds no ticket with --none", async () => {
+      const { d, out } = session();
+
+      expect(await main(["ticket", "7", "--none"], d)).toBe(0);
+      expect(out).toEqual(["#7 now builds no ticket."]);
+      expect(recorded()).toEqual([
+        expect.objectContaining({ type: "pr.ticket", pr: 7, ticket: null }),
+      ]);
+    });
+
+    it("sends nothing, and says so, with telemetry off", async () => {
+      quiet();
+      vi.mocked(recording).mockReturnValue(false);
+      const { d, out } = session();
+
+      expect(await main(["ticket", "7", "9"], d)).toBe(1);
+      expect(out).toEqual([]);
+      expect(errors).toEqual([
+        "✗ Telemetry is off. lunamill telemetry status says why.",
+      ]);
+      expect(recorded()).toEqual([]);
+    });
+
+    it.each([
+      ["a number that is no pull request", ["13", "9"], "13"],
+      ["a ticket it cannot read", ["7", "99"], "#99"],
+    ])(
+      "sends nothing for %s, and prints the error",
+      async (_, words, named) => {
+        quiet();
+        const { d, out } = session();
+
+        expect(await main(["ticket", ...words], d)).toBe(1);
+        expect(out).toEqual([]);
+        expect(errors.join("\n")).toContain(named);
+        expect(recorded()).toEqual([]);
+      },
+    );
+
+    it.each([
+      ["neither a ticket nor --none", ["7"]],
+      ["both a ticket and --none", ["7", "9", "--none"]],
+    ])("prints the usage for %s", async (_, words) => {
+      quiet();
+      const { d } = session();
+
+      expect(await main(["ticket", ...words], d)).toBe(1);
+      expect(errors.join("\n")).toContain("| ticket N KEY|--none |");
+      expect(recorded()).toEqual([]);
+    });
+  });
+
+  it("names no ticket on what wait-checks records", async () => {
+    const passed: Run = {
+      id: 1,
+      jobs: 1,
+      event: "pull_request",
+      status: "completed",
+      conclusion: "success",
+      checksId: 10,
+    };
+    const { d } = session(
+      [
+        {
+          number: 9,
+          head: { sha: "deadbeef", branch: "b", repository: "acme/widgets" },
+        },
+      ],
+      { runner: { runs: { deadbeef: [passed] } } },
+    );
+
+    expect(await main(["wait-checks", "9"], d)).toBe(0);
+    expect(recorded()).toEqual([
+      expect.objectContaining({ type: "ci.result", pr: 9, ticket: null }),
+    ]);
+  });
+
+  it("names no ticket on what ready records", async () => {
+    const { d } = session([{ number: 7, isDraft: true }]);
+    const signs = { ...d, git: () => "false\n" };
+
+    expect(await main(["ready", "7"], signs)).toBe(0);
+    expect(recorded()).toEqual([
+      expect.objectContaining({ type: "pr.state", pr: 7, ticket: null }),
+    ]);
+  });
+
+  it("passes no ticket to the usage cost records", async () => {
+    const { d } = session();
+    const cost: Deps["cost"] = {
+      env: { CLAUDE_CODE_SESSION_ID: "s1" },
+      now: () => new Date("2026-11-14T12:00:00Z"),
+      clock: {
+        read: () => ({ issue: "23", start: "2026-11-14T11:00:00Z" }),
+        write: () => {},
+      },
+      measure: () => ({
+        ok: true,
+        spend: { dollars: 1, priced: 1, unpriced: new Map() },
+      }),
+    };
+    vi.mocked(recordUsage).mockClear();
+
+    expect(await main(["cost", "7"], { ...d, cost })).toBe(0);
+    expect(vi.mocked(recordUsage).mock.calls[0]![0]).toMatchObject({
+      pr: 7,
+      ticket: null,
     });
   });
 });

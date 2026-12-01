@@ -11,7 +11,8 @@
 //   lunamill pr wait-checks N        # every check on HEAD
 //   lunamill pr review-pending N REVIEW  # exits 0 when an approver's review needs an answer
 //   lunamill pr conflicts            # the pull requests the conflict sweep takes
-//   lunamill pr open --title TITLE --body-file FILE [--base BRANCH] [--ready|--draft]
+//   lunamill pr open --title TITLE --body-file FILE [--base BRANCH] [--ready|--draft] [--ticket KEY]
+//   lunamill pr ticket N KEY|--none  # states which ticket N builds, for app.lunamill.ai
 //   lunamill pr view N --field FIELD # one field of a pull request
 //   lunamill pr review N REVIEW      # a review's author, body, and line comments
 //   lunamill pr comments N [--from-approvers]  # conversation comments, or only an approver's
@@ -52,7 +53,7 @@ import { labelOf, PR_LABELS, type Labels } from "./labels.mts";
 
 import type { Tickets } from "./tickets/types.mts";
 import { takeCost, type CostDeps } from "./ticket.mts";
-import { clockTicket, record, recordUsage } from "./telemetry/record.mts";
+import { record, recording, recordUsage } from "./telemetry/record.mts";
 import type { Emitted } from "./telemetry/emit.mts";
 import * as say from "./lib/output.mts";
 
@@ -297,18 +298,26 @@ export function newestRuns(runs: Run[]): Run[] {
 }
 
 /** Records an event about pull request `pr`, for telemetry. Quiet with no
- * key. */
+ * key. Only a `pr.ticket` names a ticket: the app reaches a ticket's work
+ * through the pull request's stated link alone. */
 async function prEvent(d: Deps, pr: number, event: Emitted): Promise<void> {
-  const env = d.env ?? process.env;
   await record(
-    {
-      ...event,
-      repo: d.repository,
-      ticket: clockTicket(env),
-      pr,
-    },
-    env,
+    { ticket: null, ...event, repo: d.repository, pr },
+    d.env ?? process.env,
   );
+}
+
+/** The key of the ticket a person typed, once the ticket system has read
+ * it, as it writes it in prose. */
+async function readTicket(
+  d: Deps,
+  typed: string,
+): Promise<{ key: string; ref: string }> {
+  if (!d.tickets) throw new Error("No ticket system to read links with.");
+  const { tickets } = await d.tickets();
+  const key = tickets.key(typed);
+  await tickets.read(key);
+  return { key, ref: tickets.ref(key) };
 }
 
 /** Waits until GitHub shows the pushed commit as the pull request's head,
@@ -363,7 +372,7 @@ const FIELDS: Record<string, (pull: Pull) => string> = {
 /** How many lines of a failed job's log `failed` prints, from its end. */
 const LOG_TAIL = 200;
 
-const USAGE = `Usage: lunamill pr state [N] [--wait] | threads N [--all] | reply N COMMENT_ID --body-file FILE | resolve N COMMENT_ID | ready N | closes N | cost N [--stage build|answer] | for-branch BRANCH | wait-checks N | comments N [--author LOGIN] [--contains TEXT] [--from-approvers] [--json] | comment N --body-file FILE | comment-view ID | label N --add LABEL | --remove LABEL | review-pending N REVIEW | conflicts | open --title TITLE --body-file FILE [--base BRANCH] [--ready|--draft] | view N --field ${Object.keys(FIELDS).join("|")} | review N REVIEW | unverified N | uncovered [BASE] [LCOV] | failed N | review-again N`;
+const USAGE = `Usage: lunamill pr state [N] [--wait] | threads N [--all] | reply N COMMENT_ID --body-file FILE | resolve N COMMENT_ID | ready N | closes N | cost N [--stage build|answer] | for-branch BRANCH | wait-checks N | comments N [--author LOGIN] [--contains TEXT] [--from-approvers] [--json] | comment N --body-file FILE | comment-view ID | label N --add LABEL | --remove LABEL | review-pending N REVIEW | conflicts | open --title TITLE --body-file FILE [--base BRANCH] [--ready|--draft] [--ticket KEY] | ticket N KEY|--none | view N --field ${Object.keys(FIELDS).join("|")} | review N REVIEW | unverified N | uncovered [BASE] [LCOV] | failed N | review-again N`;
 
 function option(args: string[], name: string): string | undefined {
   const at = args.indexOf(name);
@@ -581,7 +590,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
         d.out("posted");
         await recordUsage({
           repo: d.repository,
-          ticket: clockTicket(d.cost.env),
+          ticket: null,
           pr,
           stage,
           env: d.cost.env,
@@ -685,6 +694,9 @@ export async function main(argv: string[], d: Deps): Promise<number> {
         if (!title || !file) throw new Error(USAGE);
         const body = d.readFile(file);
         refuseBareTags(body);
+        const typed = option(rest, "--ticket");
+        const ticket =
+          typed === undefined ? null : (await readTicket(d, typed)).key;
         const number = await p.create({
           title,
           body,
@@ -693,10 +705,33 @@ export async function main(argv: string[], d: Deps): Promise<number> {
           draft: !rest.includes("--ready"),
         });
         d.out(String(number));
+        await prEvent(d, number, { type: "pr.ticket", ticket, data: {} });
         await prEvent(d, number, {
           type: "pr.state",
           data: { state: "opened" },
         });
+        return 0;
+      }
+      case "ticket": {
+        const [pr, typed, ...more] = rest;
+        const none = typed === "--none";
+        const n = Number(pr);
+        if (!Number.isInteger(n) || n <= 0 || !typed || more.length > 0)
+          throw new Error(USAGE);
+        if (!recording(d.env ?? process.env)) {
+          say.plainError(
+            "✗ Telemetry is off. lunamill telemetry status says why.",
+          );
+          return 1;
+        }
+        await p.get(n);
+        const ticket = none ? null : await readTicket(d, typed);
+        await prEvent(d, n, {
+          type: "pr.ticket",
+          ticket: ticket?.key ?? null,
+          data: {},
+        });
+        d.out(`#${n} now builds ${ticket ? ticket.ref : "no ticket"}.`);
         return 0;
       }
       case "push": {

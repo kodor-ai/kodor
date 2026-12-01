@@ -65,6 +65,7 @@ const PR_STEPS = [
   "uncovered",
   "failed",
   "review-again",
+  "ticket",
   "push",
   "pull",
 ];
@@ -100,7 +101,8 @@ const TICKET_ARGS: Record<string, string> = {
 const PR_ARGS: Record<string, string> = {
   state: "[N] [--wait]",
   threads: "N [--all]",
-  open: "--title TITLE --body-file FILE [--base BRANCH] [--ready|--draft]",
+  open: "--title TITLE --body-file FILE [--base BRANCH] [--ready|--draft] [--ticket KEY]",
+  ticket: "N KEY|--none",
   view: "N --field FIELD",
   review: "N REVIEW",
   reply: "N COMMENT --body-file FILE",

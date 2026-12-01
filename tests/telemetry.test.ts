@@ -144,6 +144,17 @@ describe("the event schema", () => {
     },
   );
 
+  it.each(["37", null])(
+    "keeps a pull request's ticket, stated as %j, with empty data",
+    (ticket) => {
+      const stated = { ...event(), type: "pr.ticket" as const, pr: 31, ticket };
+      expect(validateEvent({ ...stated, data: { state: "x" } })).toEqual({
+        ok: true,
+        event: { ...stated, data: {} },
+      });
+    },
+  );
+
   it("refuses data a type requires and lacks", () => {
     expect(validateEvent({ ...event(), data: {} })).toEqual({
       ok: false,
@@ -653,19 +664,45 @@ describe("a cloud run's events", () => {
     expect(events.map((e) => e.type)).toEqual([
       "session.usage",
       "session.active",
+      "pr.ticket",
       "pr.state",
       "stage.ended",
     ]);
     for (const e of events)
       expect(e).toMatchObject({
         repo: "acme/app",
-        ticket: "12",
         pr: 7,
         stage: "build",
         session: "s1",
       });
+    expect(events.map((e) => e.ticket)).toEqual([null, null, "12", null, null]);
     expect(events[1]!.data).toEqual({ ms: 60000 });
-    expect(events[3]!.data).toEqual({ outcome: "pr", ms: 60000 });
+    expect(events[2]!.data).toEqual({});
+    expect(events[4]!.data).toEqual({ outcome: "pr", ms: 60000 });
+  });
+
+  it("names the run's ticket on every event of a run with no pull request", () => {
+    const events = runEvents(
+      { kind: "build", repository: "acme/app", ticket: "12" },
+      { session: "s1", ms: 60000, models: [] },
+      { pull: null, opened: false, outcome: "stopped" },
+    );
+    expect(events.map((e) => [e.type, e.ticket, e.pr])).toEqual([
+      ["session.active", "12", null],
+      ["stage.ended", "12", null],
+    ]);
+  });
+
+  it("states no ticket for a pull request the run answers and did not open", () => {
+    const events = runEvents(
+      { kind: "answer", repository: "acme/app", ticket: "12" },
+      { session: "s1", ms: 60000, models: [] },
+      { pull: 7, opened: false, outcome: "pr" },
+    );
+    expect(events.map((e) => [e.type, e.ticket, e.pr])).toEqual([
+      ["session.active", null, 7],
+      ["stage.ended", null, 7],
+    ]);
   });
 
   it("records a review run's active time under review, and none without a time", () => {
