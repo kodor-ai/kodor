@@ -511,11 +511,11 @@ describe("which job an event starts", () => {
       [],
     ],
     ["a pull request made a draft", target("converted_to_draft"), ["board"]],
-    ["a pull request closed", target("closed"), ["board"]],
+    ["a pull request closed", target("closed"), ["board", "report"]],
     [
       "a pull request merged, whose description lists follow-ups",
       { ...target("closed"), pull_request: pull({ merged: true }) },
-      ["board", "follow-ups"],
+      ["board", "follow-ups", "report"],
     ],
     [
       "a pull request merged, whose description lists none",
@@ -523,12 +523,12 @@ describe("which job an event starts", () => {
         ...target("closed"),
         pull_request: pull({ merged: true, body: "Why." }),
       },
-      ["board"],
+      ["board", "report"],
     ],
     [
       "a pull request merged with no description",
       { ...target("closed"), pull_request: pull({ merged: true, body: null }) },
-      ["board"],
+      ["board", "report"],
     ],
     [
       "a fork's pull request merged, whose description lists follow-ups",
@@ -555,6 +555,18 @@ describe("which job an event starts", () => {
       ["verdict", "dependabot"],
     ],
     [
+      "a pull request of Dependabot's merged",
+      {
+        ...target("closed"),
+        pull_request: pull({
+          merged: true,
+          login: "dependabot[bot]",
+          body: "Why.",
+        }),
+      },
+      [],
+    ],
+    [
       "a fork's pull request opened",
       { ...target("opened"), pull_request: pull({ from: "mallory/site" }) },
       ["verdict"],
@@ -577,7 +589,7 @@ describe("which job an event starts", () => {
       { name: "schedule", schedule: "0 1,13,19 * * *" },
       ["dependencies", "updates"],
     ],
-    ["07:00", { name: "schedule", schedule: "0 7 * * *" }, ["board"]],
+    ["07:00", { name: "schedule", schedule: "0 7 * * *" }, ["board", "report"]],
     ["09:00", { name: "schedule", schedule: "0 9 * * *" }, ["conflicts"]],
     [
       "the poller's own schedule",
@@ -605,7 +617,7 @@ describe("which job an event starts", () => {
     [{ job: "dependencies" }, ["dependencies"]],
     [{ job: "dependency", pr: "7" }, ["dependency"]],
     [{ job: "updates" }, ["updates"]],
-    [{ job: "board" }, ["board"]],
+    [{ job: "board" }, ["board", "report"]],
     [{ job: "poller" }, ["poller"]],
     [{ job: "polish" }, ["unknown"]],
     [{}, []],
@@ -661,21 +673,22 @@ describe("which job an event starts", () => {
     },
   );
 
-  it("starts no job a part turns off, and still the verdict, a build, an answer, the sweep, and updates", () => {
+  it("starts no job a part turns off, and still the verdict, a build, an answer, the sweep, updates, and the ticket states", () => {
     const off = { parts: "" };
     expect(started(target("opened"), off)).toEqual(["verdict"]);
     expect(
       started({ name: "schedule", schedule: "0 1,13,19 * * *" }, off),
     ).toEqual(["updates"]);
-    expect(started({ name: "schedule", schedule: "0 7 * * *" }, off)).toEqual(
-      [],
-    );
+    expect(started({ name: "schedule", schedule: "0 7 * * *" }, off)).toEqual([
+      "report",
+    ]);
+    expect(started(target("closed"), off)).toEqual(["report"]);
     expect(started({ name: "schedule", schedule: "*/5 * * * *" }, off)).toEqual(
       [],
     );
     expect(
       started({ name: "workflow_dispatch" }, { ...off, job: "board" }),
-    ).toEqual([]);
+    ).toEqual(["report"]);
     expect(started({ name: "push" }, off)).toEqual(["check", "conflicts"]);
     expect(started({ name: "push" }, { parts: "board poller" })).toEqual([
       "check",
@@ -859,6 +872,23 @@ describe("the jobs that run no session", () => {
     expect(job.needs).toEqual(["follow-ups"]);
     // Without a status function in it, GitHub skips a job whose `needs` did.
     expect(job.if).toMatch(/^!cancelled\(\) && /);
+  });
+
+  it("reports the ticket states after the board sync, whether or not that ran or passed, reading only the contents and the issues", () => {
+    const job = jobs.report!;
+    expect(job.name).toBe("Report ticket states");
+    expect(job.needs).toEqual(["board"]);
+    // Without a status function in it, GitHub skips a job whose `needs` did.
+    expect(job.if).toMatch(/^!cancelled\(\) && /);
+    expect(job.permissions).toEqual({ contents: "read", issues: "read" });
+    expect(step(job, "Report ticket states")).toEqual({
+      name: "Report ticket states",
+      env: {
+        GH_TOKEN: "${{ github.token }}",
+        LUNAMILL_TELEMETRY_TOKEN: "${{ secrets.telemetry-token }}",
+      },
+      run: "lunamill telemetry tickets",
+    });
   });
 
   it("runs one pass of the poller at a time, with the board's token", () => {
@@ -2529,7 +2559,7 @@ describe("the AI and a sign-in to the code host, which are never in the same job
 describe("the telemetry key", () => {
   const PUBLISHING = ["Record the review", "Publish what the session left"];
 
-  it("is in the environment of Publish's two steps that run lunamill session publish, and of no other step or job", () => {
+  it("is in the environment of Publish's two steps that run lunamill session publish, and of the step that reports ticket states, and of no other step or job", () => {
     const holding = EVERY.flatMap(([file, workflow]) =>
       Object.entries(workflow.jobs).flatMap(([id, job]) => {
         const { steps, secrets: _passed, ...own } = job;
@@ -2541,7 +2571,10 @@ describe("the telemetry key", () => {
         ];
       }),
     );
-    expect(holding).toEqual(PUBLISHING.map((n) => `session.yml publish ${n}`));
+    expect(holding).toEqual([
+      "run-tickets.yml report Report ticket states",
+      ...PUBLISHING.map((n) => `session.yml publish ${n}`),
+    ]);
     for (const name of PUBLISHING) {
       expect(step(publishJob, name).run).toBe("lunamill session publish");
       expect(step(publishJob, name).env!.LUNAMILL_TELEMETRY_TOKEN).toBe(
@@ -2550,7 +2583,7 @@ describe("the telemetry key", () => {
     }
   });
 
-  it("is passed to the calls that lead to a session's Publish, and to no other", () => {
+  it("is passed to the calls that lead to a session's Publish or the ticket states, and to no other", () => {
     const passing = EVERY.flatMap(([file, workflow]) =>
       Object.entries(workflow.jobs)
         .filter(([, job]) => job.secrets?.["telemetry-token"] !== undefined)
@@ -2565,6 +2598,7 @@ describe("the telemetry key", () => {
       ["run-default-branch.yml dependency", own],
       ["run.yml review", own],
       ["run.yml answer", own],
+      ["run.yml tickets", own],
       ["run.yml default-branch", own],
       [`${LUNAMILL_FILE}, as sync writes it lunamill`, repository],
     ]);
@@ -2647,6 +2681,7 @@ describe("a pull request's own code, in run.yml and its groups", () => {
       "across",
       "follow-ups",
       "board",
+      "report",
     ]);
   });
 
@@ -2779,6 +2814,7 @@ describe("run.yml's groups", () => {
         "Tell the other repositories",
         "Open the ticked tickets",
         "Sync the board",
+        "Report ticket states",
       ],
     ],
     [

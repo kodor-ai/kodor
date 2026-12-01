@@ -286,8 +286,8 @@ jobs:
       claude-api-key: ${{ secrets.claude-api-key }}
       claude-token: ${{ secrets.claude-token }}
 
-  # Telling the other repositories, the ticked tickets, and the board sync,
-  # in run-tickets.yml.
+  # Telling the other repositories, the ticked tickets, the board sync, and
+  # the ticket states, in run-tickets.yml.
   tickets:
     name: Tickets
     if: >-
@@ -308,6 +308,7 @@ jobs:
       board-token: ${{ secrets.board-token }}
       build-token: ${{ secrets.build-token }}
       extra: ${{ secrets.extra }}
+      telemetry-token: ${{ secrets.telemetry-token }}
 
   # Everything that runs on a push to the default branch, on a schedule, or
   # by hand, in run-default-branch.yml.

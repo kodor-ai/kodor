@@ -1,5 +1,6 @@
 # The jobs of run.yml's "Tickets" group: what tells the other
-# repositories, opens the ticked tickets, and syncs the board. run.yml
+# repositories, opens the ticked tickets, syncs the board, and reports each
+# ticket's state to lunamill.ai. run.yml
 # calls this file only on the events one of them starts on.
 name: Lunamill tickets
 
@@ -22,6 +23,8 @@ on:
       build-token:
         required: false
       extra:
+        required: false
+      telemetry-token:
         required: false
 
 permissions:
@@ -218,3 +221,42 @@ jobs:
         env:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.board-token }}
         run: lunamill board apply --in "$RUNNER_TEMP/repo.json"
+
+  # Sends lunamill.ai whether each labeled ticket is done, as the ticket
+  # system says, every state of the last 180 days each time, so a run that
+  # failed or was skipped loses nothing. A ticket closed or reopened by hand
+  # shows by the next nightly run. It runs Lunamill's pinned release from the
+  # default branch, never the pull request's code, so the token stays out of
+  # a pull request's reach.
+  report:
+    name: Report ticket states
+    needs: [board]
+    if: >-
+      !cancelled() &&
+      ((github.event_name == 'pull_request_target' &&
+        github.event.action == 'closed' &&
+        github.event.pull_request.user.login != 'dependabot[bot]' &&
+        github.event.pull_request.head.repo.full_name == github.repository) ||
+       (github.event_name == 'schedule' && github.event.schedule == '0 7 * * *') ||
+       (github.event_name == 'workflow_dispatch' && inputs.job == 'board'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      issues: read
+    steps:
+      - name: Checkout the default branch
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - *install
+
+      - name: Report ticket states
+        env:
+          GH_TOKEN: ${{ github.token }}
+          LUNAMILL_TELEMETRY_TOKEN: ${{ secrets.telemetry-token }}
+        run: lunamill telemetry tickets
