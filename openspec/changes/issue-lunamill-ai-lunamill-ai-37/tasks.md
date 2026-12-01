@@ -2,22 +2,22 @@
 
 ## 1. lunamill-ai/lunamill: the event and the senders
 
-- [ ] 1.1 Add `pr.ticket` to the schema; a test in `tests/telemetry.test.ts`
+- [x] 1.1 Add `pr.ticket` to the schema; a test in `tests/telemetry.test.ts`
       that `validateEvent` keeps a `pr.ticket` with a ticket and with null.
-- [ ] 1.2 `pr open --ticket`: tests in `tests/pr.test.ts` for lines 2, 3,
+- [x] 1.2 `pr open --ticket`: tests in `tests/pr.test.ts` for lines 2, 3,
       and 4, red first.
-- [ ] 1.3 `pr ticket`: tests in `tests/pr.test.ts` for lines 5 to 9.
-- [ ] 1.4 Null tickets on pull request events: tests for line 10 in
+- [x] 1.3 `pr ticket`: tests in `tests/pr.test.ts` for lines 5 to 9.
+- [x] 1.4 Null tickets on pull request events: tests for line 10 in
       `tests/pr.test.ts` (`open`, `cost`, `wait-checks`) and
       `tests/pr-watch.test.ts`, each seen red with a clock on another
       ticket; remove `clockTicket`.
-- [ ] 1.5 `runEvents`: tests in `tests/telemetry.test.ts`, where
+- [x] 1.5 `runEvents`: tests in `tests/telemetry.test.ts`, where
       `runEvents` is tested, for lines 11 and 12.
-- [ ] 1.6 `requests.mts`: tests beside the existing `allow` tests for
+- [x] 1.6 `requests.mts`: tests beside the existing `allow` tests for
       lines 13 and 14, line 13 seen red first; and a Publish test that a
       build opening a pull request with the token set sends exactly one
       `pr.ticket`, naming the run's ticket.
-- [ ] 1.7 `lunamill-build` step 6, sync, the `cli-internal.md` rows, and
+- [x] 1.7 `lunamill-build` step 6, sync, the `cli-internal.md` rows, and
       the OpenSpec change with `lunamill specs check`.
 - [ ] 1.8 Verify: each of lines 1 to 14 named beside the test that
       exercises it in the pull request body; write any missing.

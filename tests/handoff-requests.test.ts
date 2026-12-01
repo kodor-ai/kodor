@@ -45,6 +45,7 @@ describe("what a session's command is", () => {
     ["pr", "reply", "31", "901", "--body-file", "b.md"],
     ["follow-up", "A title.", "What is wrong."],
     ["pr", "follow-ups", "--event", "e.json"],
+    ["pr", "ticket", "31", "12"],
   ])("a write, when it is factory %s %s", (...argv) => {
     expect(isWrite(argv)).toBe(true);
   });
@@ -72,6 +73,27 @@ describe("what a session's command is", () => {
 });
 
 describe("what Publish runs of it", () => {
+  it("opens a pull request asked for with --ticket without the flag, since the run states its own", () => {
+    expect(
+      allow(
+        asked(
+          "pr",
+          "open",
+          "--title",
+          "t",
+          "--ticket",
+          "13",
+          "--body-file",
+          "b.md",
+        ),
+        build,
+      ),
+    ).toEqual({
+      argv: ["pr", "open", "--title", "t", "--body-file", "b.md"],
+      files: { "b.md": "Some text." },
+    });
+  });
+
   it.each<[string, Asked, ThisRun]>([
     [
       "a pull request",
@@ -186,6 +208,12 @@ describe("what Publish runs of it", () => {
       "a session can't ask for this",
       asked("pr", "follow-ups", "--event", "e.json"),
       build,
+    ],
+    [
+      "which ticket its pull request builds",
+      "a session can't ask for this",
+      asked("pr", "ticket", "31", "13"),
+      answer,
     ],
     [
       "a second pull request",

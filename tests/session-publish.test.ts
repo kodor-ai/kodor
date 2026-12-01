@@ -1087,7 +1087,7 @@ function sending() {
 describe("what a run sends with the telemetry key", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("is one pr.state opened for a build that opens its pull request, with the run's ticket and stage", async () => {
+  it("is one pr.state opened for a build that opens its pull request, with its stage and no ticket", async () => {
     commits();
     asks(OPEN, say(["ticket", "comment", "12"], "Opened it."));
     const w = world();
@@ -1097,10 +1097,24 @@ describe("what a run sends with the telemetry key", () => {
     const opened = sent.filter((e) => e.type === "pr.state");
     expect(opened).toHaveLength(1);
     expect(opened[0]).toMatchObject({
-      ticket: "12",
+      ticket: null,
       stage: "build",
       data: { state: "opened" },
     });
+  });
+
+  it("states the run's ticket once for the pull request a build opens, whatever ticket the session named", async () => {
+    commits();
+    asks({ ...OPEN, argv: [...OPEN.argv, "--ticket", "13"] });
+    const w = world();
+    const { record, sent } = sending();
+    w.d.recordRun = record;
+    await publish(w.d);
+    const [pull] = await w.host.codeHost.listOpen();
+    const stated = sent.filter((e) => e.type === "pr.ticket");
+    expect(stated).toEqual([
+      expect.objectContaining({ ticket: "12", pr: pull!.number, data: {} }),
+    ]);
   });
 
   it("is a review's usage by model and its end, tagged review and its pull request", async () => {

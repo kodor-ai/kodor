@@ -166,7 +166,7 @@ In the cloud a run builds one repository, and the next one's starts by
 itself. `lunamill workspace N` prints what else the session may read, and
 it can change only its own. When an earlier pull request has to change for
 this one to work, ask for a comment on the ticket that says what, and open
-this pull request with `lunamill pr open --draft`.
+this pull request with `lunamill pr open --draft --ticket N`.
 
 ## Follow-ups
 
@@ -433,11 +433,12 @@ draft: a draft gets no automated review, so the pushes that follow cost
 nothing until it is ready. Run `still-live` first ("The claim").
 
 ```bash
-lunamill pr open --title "..." --body-file pr-N.md
+lunamill pr open --title "..." --body-file pr-N.md --ticket N
 ```
 
 It opens a draft from the current branch into the default branch and
-prints the pull request's number.
+prints the pull request's number. `--ticket N` states the ticket it
+builds, for app.lunamill.ai.
 
 Start the body with the link text
 `lunamill ticket link N` prints, which closes the ticket

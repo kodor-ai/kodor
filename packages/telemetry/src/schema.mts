@@ -117,6 +117,9 @@ const TYPES = {
   "ticket.status": { from: nullable(text(40)), to: text(40) },
   "ticket.state": { state: oneOf(TICKET_STATES) },
   "pr.state": { state: oneOf(PR_STATES) },
+  /** Which ticket the pull request `pr` builds: `ticket`, or none when it
+   * is null. */
+  "pr.ticket": {},
   "review.round": {
     round: count(),
     by: oneOf(["claude", "person"]),
@@ -159,6 +162,7 @@ export type EventData = {
   "ticket.status": { from?: string | null; to: string };
   "ticket.state": { state: TicketState };
   "pr.state": { state: PrState };
+  "pr.ticket": Record<string, never>;
   "review.round": {
     round: number;
     by: "claude" | "person";

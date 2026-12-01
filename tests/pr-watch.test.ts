@@ -1,6 +1,7 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
   isPermanentFailure,
+  recordEnded,
   newEvents,
   toChecks,
   watchMarkNeedsRenewing,
@@ -10,6 +11,9 @@ import {
   type Comment,
   type Snapshot,
 } from "../src/pr-watch.mts";
+import { record } from "../src/telemetry/record.mts";
+
+vi.mock("../src/telemetry/record.mts", () => ({ record: vi.fn() }));
 
 const SHA = "abc123";
 const BOT = "github-actions[bot]";
@@ -418,5 +422,26 @@ describe("the watch mark", () => {
     expect(
       watchMarkNeedsRenewing("<!-- session-watching: nonsense -->", now),
     ).toBe(true);
+  });
+});
+
+describe("what watch records when the pull request ends", () => {
+  it.each([
+    [true, "merged"],
+    [false, "closed"],
+  ])("names no ticket: merged %s", async (merged, state) => {
+    const env = { CLAUDE_CODE_SESSION_ID: "s1" };
+
+    await recordEnded("acme/widgets", 31, merged, env);
+    expect(vi.mocked(record).mock.calls.at(-1)).toEqual([
+      {
+        type: "pr.state",
+        repo: "acme/widgets",
+        ticket: null,
+        pr: 31,
+        data: { state },
+      },
+      env,
+    ]);
   });
 });
