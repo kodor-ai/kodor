@@ -217,6 +217,17 @@ describe("the event schema", () => {
     ).toBe(false);
   });
 
+  it("still takes a CI result an older Lunamill sends", () => {
+    expect(
+      validateEvent({
+        ...event(),
+        type: "ci.result",
+        pr: 31,
+        data: { passed: true, ms: 1200 },
+      }).ok,
+    ).toBe(true);
+  });
+
   it("refuses data a type requires and lacks", () => {
     expect(validateEvent({ ...event(), data: {} })).toEqual({
       ok: false,
