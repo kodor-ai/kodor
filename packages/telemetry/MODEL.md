@@ -1,9 +1,9 @@
 # The telemetry model
 
-**Draft for the owner's review, 2026-12-02. Nothing in it is built.**
-Sections 1 to 4 say what is true today, each claim with where it comes
-from. Section 5 proposes rules. Section 6 lists the decisions, each
-decided or with a recommendation, and section 7 the checks run for them.
+**Approved by the owner, 2026-12-02. Nothing in sections 5 and 6 is built
+yet.** Sections 1 to 4 say what is true today, each claim with where it
+comes from. Section 5 holds the rules, section 6 the decisions, and
+section 7 the checks run for them.
 
 A claim marked **doc** quotes the page linked under Sources. One marked
 **live** was run on the date given. One marked **code** names the file. A
@@ -250,7 +250,7 @@ the customer's own included (A8).
 7. **Seven event types are sent that nothing reads** (L3), while the
    app's open tickets wait on Lunamill tickets, and those on the app's.
 
-## 5. Proposed rules
+## 5. The rules
 
 - **R1. One record for each fact.** Section 2 names it. A fact is sent by
   reading its record, never because a command happened to run. A command
@@ -313,8 +313,7 @@ Lunamill from something that sends into something that is read from,
 and he expects a ticket system added later to need telemetry built
 again.
 He also decided which runs carry the re-read that takes its place:
-column 1 of the table below. How the re-read works is proposed, and
-rests on the rules of section 5, which he has not yet approved.
+column 1 of the table below.
 
 Swarmia, which reads a customer's GitHub itself, asks for an App with
 "issues (read-only)", "projects (read-only)", "Git contents
@@ -325,7 +324,7 @@ Harness's, "the authentication tokens used for these connections remain
 within the user's environment" (**doc**, DX, Harness). Lunamill already
 runs in the customer's environment, so it is that collector.
 
-**Proposed:** the re-read is Lunamill's (R10), one command that reads the ticket system
+The re-read is Lunamill's (R10): one command that reads the ticket system
 and the code host through their adapters (R11), and sends every fact
 inside its window under the fact's own ID (R2, R4). It runs in the
 customer's GitHub Actions with the customer's tokens (A8), and on a
