@@ -2,7 +2,7 @@
 
 ## Purpose
 
-Whether each ticket is done, as its ticket system says: the `ticket.state` event `lunamill telemetry tickets` sends to lunamill.ai, and the job in `run-tickets.yml` that runs it.
+Whether each ticket is done, as its ticket system says, and when its card moved to Ready: the `ticket.state` events `lunamill telemetry report` sends to lunamill.ai, and the job in `run-tickets.yml` that runs it.
 
 ## Requirements
 
