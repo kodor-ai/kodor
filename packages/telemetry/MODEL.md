@@ -2,8 +2,8 @@
 
 **Draft for the owner's review, 2026-12-02. Nothing in it is built.**
 Sections 1 to 4 say what is true today, each claim with where it comes
-from. Section 5 proposes rules. Section 6 lists the decisions still open,
-each with a recommendation, and section 7 the checks run for them.
+from. Section 5 proposes rules. Section 6 lists the decisions, each
+decided or with a recommendation, and section 7 the checks run for them.
 
 A claim marked **doc** quotes the page linked under Sources. One marked
 **live** was run on the date given. One marked **code** names the file. A
@@ -291,7 +291,7 @@ the customer's own included (A8).
   without naming which API (**doc**, Jira changelog notice). Neither is
   checked against a real site.
 
-## 6. Decisions still open
+## 6. Decisions
 
 ### D1. Where the record is read, and when
 
@@ -301,7 +301,9 @@ company access to its board, pull requests, and issues, it turns
 Lunamill from something that sends into something that is read from,
 and he expects a ticket system added later to need telemetry built
 again.
-Everything below is proposed in its place, and is not yet his decision.
+He also decided which runs carry the re-read that takes its place:
+column 1 of the table below. How the re-read works is proposed, and
+rests on rules he has not yet approved.
 
 Swarmia, which reads a customer's GitHub itself, asks for an App with
 "issues (read-only)", "projects (read-only)", "Git contents
@@ -320,9 +322,9 @@ person's machine with their sign-in. A command that already knows a fact
 still sends it at once (R1). A card's moves are read by the step that
 holds the board's token, as the owner chose in #175's build (A3, A8).
 
-What is left to decide is which runs carry the re-read. Under R2 to R4
-that changes how soon a fact shows, never whether it is right: a fact
-read late is sent with the time it happened.
+Which runs carry the re-read was the choice. Under R2 to R4 that changes
+how soon a fact shows, never whether it is right: a fact read late is
+sent with the time it happened.
 
 | How soon the dashboard shows it         | With a session there                                                                                                          | 1. In the runs a pull request already starts, and the 07:00 run                               | 2. The same, and the 01:00, 13:00, and 19:00 runs    |
 | --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
@@ -344,7 +346,8 @@ A third way, a run that starts when CI completes (A10), would show a CI
 result with no session waiting on it at once. It adds a trigger to the
 file every repository gets (A6), and is not proposed now.
 
-**Recommended: 1.** What a person acts on, a merge, a close, or a draft
+**Decided by the owner, 2026-12-02: 1,** the runs that start today.
+What a person acts on, a merge, a close, or a draft
 left for them, has an event that starts a run today. A merge or a close
 shows about a minute later (A9), and a draft should, though only a close
 is measured. On a machine, a build's CI result is sent at once by the
@@ -431,7 +434,7 @@ Not checked:
 - **#175** is parked on its branch, unpushed. Its window starts and stage
   starts fit R3. Its job that re-reads pull requests and its board read
   are D1's re-read, with IDs made from each fact (R2). It widens that job
-  to more runs than D1 recommends, and nothing in the app reads what it
+  to more runs than D1 allows, and nothing in the app reads what it
   sends (R8).
 - **#171** would read skills and agents from the transcripts, and add a
   command to mark where a skill ends. Claude Code names the skill on each
@@ -439,7 +442,7 @@ Not checked:
 - **#153**, the setting that turns telemetry off, stands apart from every
   decision here.
 - **lunamill.ai#45, #46, and #47** each wait on facts section 2 shows as
-  unread or unsent. Each is cut again once D1 to D3 are decided, with its
+  unread or unsent. Each is cut again once D2 and D3 are decided, with its
   reader (R8).
 
 ## Sources
