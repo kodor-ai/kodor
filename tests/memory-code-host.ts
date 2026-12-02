@@ -10,8 +10,10 @@ import type {
   Pull,
   PullComment,
   PullCommit,
+  PullHistory,
   Review,
   Thread,
+  WorkflowRun,
 } from "../src/code-host/types.mts";
 import { githubClosesIn } from "../src/code-host/github.mts";
 import { NeedsScopeError, NoRulesError } from "../src/code-host/types.mts";
@@ -59,6 +61,10 @@ export type MemoryCodeHostOptions = {
     string,
     { checkRuns?: CheckRun[]; statuses?: CommitStatus[] }
   >;
+  /** Each pull request's history, with when it last changed. */
+  histories?: (PullHistory & { updatedAt?: string })[];
+  /** Every attempt of every workflow run, with the branch it ran on. */
+  runs?: (WorkflowRun & { branch?: string })[];
   /** What each operation fails with, to test a command's failure path. */
   fail?: Partial<Record<keyof CodeHost, Error>>;
   /** Every operation called, in order, as its name and arguments. Shared
@@ -315,6 +321,41 @@ export function memoryCodeHost(
     async file(path) {
       called("file", path);
       return options.contents?.[path] ?? null;
+    },
+    async pullHistory(n) {
+      called("pullHistory", n);
+      const found = options.histories?.find((h) => h.number === n);
+      if (!found) throw new NotFoundError(`No pull request #${n}`);
+      const { updatedAt: _, ...history } = found;
+      return history;
+    },
+    async pullHistories(since) {
+      called("pullHistories", since);
+      return (options.histories ?? [])
+        .filter((h) => Date.parse(h.updatedAt ?? since) >= Date.parse(since))
+        .map(({ updatedAt: _, ...history }) => history);
+    },
+    async workflowRuns(of) {
+      called("workflowRuns", of);
+      const newest = new Map<number, WorkflowRun & { branch?: string }>();
+      for (const r of options.runs ?? [])
+        if ((newest.get(r.id)?.attempt ?? 0) < r.attempt) newest.set(r.id, r);
+      return [...newest.values()]
+        .filter((r) =>
+          "since" in of
+            ? r.startedAt.slice(0, 10) >= of.since.slice(0, 10)
+            : r.branch === of.branch,
+        )
+        .map(({ branch: _, ...run }) => run);
+    },
+    async runAttempt(run, attempt) {
+      called("runAttempt", run, attempt);
+      const found = options.runs?.find(
+        (r) => r.id === run && r.attempt === attempt,
+      );
+      if (!found) throw new NotFoundError(`No attempt ${attempt} of ${run}`);
+      const { branch: _, ...rest } = found;
+      return rest;
     },
     async recentPulls(since) {
       called("recentPulls", since);
