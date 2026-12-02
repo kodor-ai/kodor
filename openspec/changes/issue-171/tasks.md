@@ -26,7 +26,7 @@
 
 ## 5. `lunamill skill end`
 
-- [ ] 5.1 The command, tested in `tests/commands.test.ts` through its output: lines 54 to 56.
+- [x] 5.1 The command, tested in `tests/commands.test.ts` through its output: lines 54 to 56.
 
 ## 6. The cloud
 

@@ -2,6 +2,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import {
   mkdirSync,
   mkdtempSync,
+  readdirSync,
   realpathSync,
   renameSync,
   rmSync,
@@ -1352,5 +1353,66 @@ describe("lunamill relock and build-setup", () => {
       ["set -eo pipefail\ncomposer install", `${ROOT}/services/orders`],
     ]);
     expect(out).toContain("$ cd services/orders && composer install");
+  });
+});
+
+describe("lunamill skill end", () => {
+  const LAUNCHER = join(import.meta.dirname, "..", "bin", "lunamill.js");
+  let box = "";
+  afterEach(() => rmSync(box, { recursive: true, force: true }));
+
+  /** The launcher run in an empty folder, with a home and state folders
+   * of its own, and what is in them afterwards. */
+  const ran = (args: string[], telemetry: string) => {
+    box = mkdtempSync(join(tmpdir(), "skill-end-"));
+    const r = spawnSync("node", [LAUNCHER, "skill", "end", ...args], {
+      cwd: box,
+      encoding: "utf8",
+      env: {
+        PATH: process.env.PATH,
+        HOME: box,
+        XDG_CONFIG_HOME: join(box, "config"),
+        XDG_STATE_HOME: join(box, "state"),
+        XDG_CACHE_HOME: join(box, "cache"),
+        CLAUDE_CODE_SESSION_ID: "s1",
+        LUNAMILL_TELEMETRY: telemetry,
+        LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
+      },
+    });
+    return { ...r, left: readdirSync(box) };
+  };
+
+  it.each([
+    ["on", ""],
+    ["off", "0"],
+  ])(
+    "prints ended NAME, exits 0, and writes no file, with telemetry %s",
+    (_, telemetry) => {
+      const r = ran(["lunamill-build"], telemetry);
+
+      expect([r.status, r.stdout, r.stderr]).toEqual([
+        0,
+        "ended lunamill-build\n",
+        "",
+      ]);
+      expect(r.left).toEqual([]);
+    },
+  );
+
+  it.each([[[]], [["a", "b"]]])(
+    "prints its usage and exits 2 for %j",
+    (args) => {
+      const r = ran(args, "0");
+
+      expect(r.status).toBe(2);
+      expect(r.stdout + r.stderr).toBe("Usage: lunamill skill end NAME\n");
+    },
+  );
+
+  it("is left out of --help", () => {
+    box = mkdtempSync(join(tmpdir(), "skill-end-"));
+    const r = spawnSync("node", [LAUNCHER, "--help"], { encoding: "utf8" });
+    expect(r.stderr).toContain("Usage: lunamill COMMAND");
+    expect(r.stderr).not.toMatch(/skill end/);
   });
 });
