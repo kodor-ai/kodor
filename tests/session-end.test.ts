@@ -236,6 +236,24 @@ describe("lunamill session-end", () => {
     expect(readRecord(env, "s2")).not.toBeNull();
   });
 
+  it("reads no transcript, and leaves the clock, with telemetry off", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    const held = { issue: "12", start: "2026-11-29T12:10:00.000Z" };
+    clock("s1", held);
+    const read = vi.fn((path: string) => readFileSync(path, "utf8"));
+    const { f, sent } = app();
+
+    await main({
+      ...deps({ send: { fetch: f, cwd: dir, read } }),
+      env: { ...env, LUNAMILL_TELEMETRY: "0" },
+    });
+
+    expect(read).not.toHaveBeenCalled();
+    expect(readClock("s1")).toEqual(held);
+    expect(sent).toEqual([]);
+  });
+
   it.each([
     ["input that is not JSON", "not json"],
     ["input that names no session", "{}"],

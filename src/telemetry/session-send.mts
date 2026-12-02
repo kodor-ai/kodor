@@ -362,12 +362,14 @@ function lastEntry(files: TranscriptFile[]): string | null {
 /** Closes the window the session left open, at its last entry, and sends
  * everything it holds, each transcript's newest request and the end of
  * each skill still open included. Holds the session's lock while it
- * closes. */
+ * closes. With telemetry off or no key it reads nothing and leaves the
+ * clock, which then still measures the next cost note whole. */
 export async function endSession(
   record: SessionRecord,
   env: Env,
   deps: SendDeps & { waitMs?: number } = {},
 ): Promise<void> {
+  if (!recording(env)) return;
   const files = filesOf(record, env, deps.read);
   const last = files ? lastEntry(files) : null;
   const windows: Window[] = [];
