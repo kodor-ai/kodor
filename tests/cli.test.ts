@@ -241,6 +241,11 @@ describe("Lunamill's usage", () => {
     expect(telemetry.args).toBe("status|show|flush|report");
     expect(factory(["--help"]).stderr).not.toMatch(/telemetry/);
   });
+
+  it("knows lunamill session-end and leaves it out of --help", () => {
+    expect(resolveCommand(["session-end"])!.command.reads).toBe("machine");
+    expect(factory(["--help"]).stderr).not.toMatch(/session-end/);
+  });
 });
 
 // Three folders, each with a package of lunamill's name whose cli prints

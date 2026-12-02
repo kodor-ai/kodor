@@ -180,6 +180,12 @@ export const COMMANDS: Command[] = [
     run: async () => (await import("./session-start.mts")).run(),
   },
   {
+    words: ["session-end"],
+    args: "",
+    reads: "machine",
+    run: async () => (await import("./session-end.mts")).run(),
+  },
+  {
     words: ["sync"],
     args: "[--check]",
     reads: "person",

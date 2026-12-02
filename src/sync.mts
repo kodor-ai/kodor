@@ -369,6 +369,20 @@ export function factoryHooks(
         ],
       },
     ],
+    [
+      "SessionEnd",
+      {
+        hooks: [
+          {
+            type: "command",
+            // Claude Code waits for a hook as it closes, and the send
+            // waits on the network, so it runs on after the hook returns.
+            command: `${unless("exit 0")}input=$(cat); printf '%s' "$input" | nohup ${run("session-end")} >/dev/null 2>&1 &`,
+            timeout: 30,
+          },
+        ],
+      },
+    ],
   ];
 }
 
@@ -380,11 +394,11 @@ const NO_ATTRIBUTION = { commit: "", pr: "", sessionUrl: false };
 
 /** An entry that runs lunamill: its launcher by path, as lunamill's
  * own repository and every earlier release wrote it, or the machine's
- * `lunamill` on one of the three commands the hooks run. */
+ * `lunamill` on one of the commands the hooks run. */
 const isFactory = (h: HookEntry) =>
   typeof h.command === "string" &&
   (h.command.includes(`/${LAUNCHER}`) ||
-    /(?:^|[\s;&|{(])lunamill (?:session-start|guard|reviewers)\b/.test(
+    /(?:^|[\s;&|{(])lunamill (?:session-start|session-end|guard|reviewers)\b/.test(
       h.command,
     ));
 

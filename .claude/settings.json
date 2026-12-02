@@ -72,6 +72,17 @@
           }
         ]
       }
+    ],
+    "SessionEnd": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "input=$(cat); printf '%s' \"$input\" | nohup node \"$CLAUDE_PROJECT_DIR\"/bin/lunamill.js session-end >/dev/null 2>&1 &",
+            "timeout": 30
+          }
+        ]
+      }
     ]
   },
   "permissions": {

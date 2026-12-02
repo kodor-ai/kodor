@@ -1,0 +1,335 @@
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { gunzipSync } from "node:zlib";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { TelemetryEvent } from "@lunamill-ai/telemetry";
+import { main, recordOf, type Deps } from "../src/session-end.mts";
+import {
+  readRecord,
+  writeRecord,
+  type SessionRecord,
+} from "../src/telemetry/sessions.mts";
+
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
+
+let dir: string;
+let env: Record<string, string | undefined>;
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "session-end-"));
+  env = {
+    XDG_CONFIG_HOME: join(dir, "config"),
+    LUNAMILL_TELEMETRY_SPOOL: join(dir, "spool"),
+    LUNAMILL_TELEMETRY_URL: "http://api.test",
+    LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
+    CLAUDE_CONFIG_DIR: join(dir, "claude"),
+  };
+  // The test runner turns telemetry off for every other test.
+  vi.stubEnv("LUNAMILL_TELEMETRY", "");
+});
+afterEach(() => {
+  vi.unstubAllEnvs();
+  rmSync(dir, { recursive: true, force: true });
+});
+
+const transcriptOf = (session: string) =>
+  join(dir, "claude", "projects", "p", `${session}.jsonl`);
+const clockOf = (session: string) => join(dir, `clock-${session}`);
+
+/** A transcript of one request, answered, whose files were last written
+ * `ago` before now. */
+function transcript(session: string, last: string, ago = 0) {
+  const path = transcriptOf(session);
+  mkdirSync(join(dir, "claude", "projects", "p"), { recursive: true });
+  writeFileSync(
+    path,
+    [
+      {
+        type: "assistant",
+        timestamp: "2026-11-29T12:01:00.000Z",
+        requestId: `req_${session}`,
+        message: {
+          model: "claude-opus-5-5",
+          usage: { input_tokens: 10, output_tokens: 1 },
+        },
+      },
+      { type: "user", timestamp: last, message: { content: "ok" } },
+    ]
+      .map((l) => JSON.stringify(l))
+      .join("\n"),
+  );
+  const t = (Date.now() - ago) / 1000;
+  utimesSync(path, t, t);
+}
+
+function record(session: string, over: Partial<SessionRecord> = {}) {
+  const r: SessionRecord = {
+    session,
+    transcript: transcriptOf(session),
+    root: dir,
+    repo: "acme/app",
+    clock: clockOf(session),
+    firstSeen: "2026-11-29T12:00:00.000Z",
+    taken: [],
+    ...over,
+  };
+  writeRecord(env, r);
+  return r;
+}
+
+const clock = (session: string, c: object) =>
+  writeFileSync(clockOf(session), JSON.stringify(c));
+const readClock = (session: string) =>
+  JSON.parse(readFileSync(clockOf(session), "utf8")) as Record<string, unknown>;
+
+/** A fetch that answers each batch as taken whole, and keeps the events. */
+function app(fail: Set<string> = new Set()) {
+  const sent: TelemetryEvent[] = [];
+  const f = (async (_: string, init: RequestInit) => {
+    const events = (
+      JSON.parse(gunzipSync(init.body as Buffer).toString()) as {
+        events: TelemetryEvent[];
+      }
+    ).events;
+    if (events.some((e) => e.session && fail.has(e.session)))
+      throw new Error("offline");
+    sent.push(...events);
+    return new Response(
+      JSON.stringify({
+        accepted: events.length,
+        duplicates: 0,
+        rejected: [],
+      }),
+      { status: 202 },
+    );
+  }) as unknown as typeof fetch;
+  return { f, sent };
+}
+
+function deps(over: Partial<Deps> & { fetch?: typeof fetch } = {}): Deps {
+  return {
+    env,
+    input: JSON.stringify({
+      session_id: "s1",
+      transcript_path: transcriptOf("s1"),
+    }),
+    repository: async () => "acme/app",
+    now: () => new Date("2026-11-29T13:00:00.000Z"),
+    fresh: (session, o) => ({
+      session,
+      transcript: o.transcript,
+      root: dir,
+      repo: o.repo,
+      clock: clockOf(session),
+      firstSeen: o.now,
+      taken: [],
+    }),
+    send: { fetch: over.fetch ?? app().f, cwd: dir },
+    ...over,
+  };
+}
+
+const ofSession = (sent: TelemetryEvent[], session: string, type: string) =>
+  sent.filter((e) => e.session === session && e.type === type);
+
+describe("lunamill session-end", () => {
+  it("closes the window at the last entry, restarts the clock there, and sends the newest request, printing nothing", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    clock("s1", {
+      issue: "12",
+      start: "2026-11-29T12:10:00.000Z",
+      stage: "build",
+    });
+    const { f, sent } = app();
+    const out = vi.spyOn(process.stdout, "write");
+    const err = vi.spyOn(process.stderr, "write");
+
+    expect(await main(deps({ fetch: f }))).toBe(0);
+
+    expect(ofSession(sent, "s1", "session.work")).toEqual([
+      expect.objectContaining({
+        at: "2026-11-29T12:30:00.000Z",
+        ticket: "12",
+        stage: "build",
+        data: { start: "2026-11-29T12:10:00.000Z" },
+      }),
+    ]);
+    expect(ofSession(sent, "s1", "session.request")).toHaveLength(1);
+    expect(readClock("s1")).toEqual(
+      expect.objectContaining({
+        issue: "12",
+        start: "2026-11-29T12:30:00.000Z",
+      }),
+    );
+    expect(out).not.toHaveBeenCalled();
+    expect(err).not.toHaveBeenCalled();
+  });
+
+  it("closes no window with no clock, and still sends", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    const { f, sent } = app();
+
+    await main(deps({ fetch: f }));
+
+    expect(ofSession(sent, "s1", "session.work")).toEqual([]);
+    expect(ofSession(sent, "s1", "session.request")).toHaveLength(1);
+    expect(existsSync(clockOf("s1"))).toBe(false);
+  });
+
+  it("closes nothing, and leaves the clock, when it was already restarted after the session's last entry", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    clock("s1", { issue: "12", start: "2026-11-29T12:40:00.000Z" });
+    const { f, sent } = app();
+
+    await main(deps({ fetch: f }));
+
+    expect(ofSession(sent, "s1", "session.work")).toEqual([]);
+    expect(readClock("s1").start).toBe("2026-11-29T12:40:00.000Z");
+  });
+
+  it("makes the record of a session it has none of, with now as first seen", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+
+    await main(deps());
+
+    expect(readRecord(env, "s1")).toEqual(
+      expect.objectContaining({
+        session: "s1",
+        transcript: transcriptOf("s1"),
+        repo: "acme/app",
+        firstSeen: "2026-11-29T13:00:00.000Z",
+      }),
+    );
+  });
+
+  it("leaves an existing record as it is, so a resumed session keeps its first seen, with telemetry off too", async () => {
+    vi.stubEnv("LUNAMILL_TELEMETRY", "0");
+    record("s1", { firstSeen: "2026-11-29T09:00:00.000Z" });
+
+    expect(
+      await recordOf({ ...deps(), env: { ...env, LUNAMILL_TELEMETRY: "0" } }),
+    ).toEqual(
+      expect.objectContaining({ firstSeen: "2026-11-29T09:00:00.000Z" }),
+    );
+    expect(
+      await recordOf({
+        ...deps({ input: JSON.stringify({ session_id: "s2" }) }),
+        env: { ...env, LUNAMILL_TELEMETRY: "0" },
+      }),
+    ).toEqual(
+      expect.objectContaining({ firstSeen: "2026-11-29T13:00:00.000Z" }),
+    );
+    expect(readRecord(env, "s2")).not.toBeNull();
+  });
+
+  it.each([
+    ["input that is not JSON", "not json"],
+    ["input that names no session", "{}"],
+  ])("exits 0, printing nothing, on %s", async (_, input) => {
+    const out = vi.spyOn(process.stdout, "write");
+    const err = vi.spyOn(process.stderr, "write");
+    vi.stubEnv("CLAUDE_CODE_SESSION_ID", "");
+
+    expect(await main(deps({ input }))).toBe(0);
+    expect(out).not.toHaveBeenCalled();
+    expect(err).not.toHaveBeenCalled();
+  });
+
+  it("exits 0, printing nothing, when the send fails", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    const out = vi.spyOn(process.stdout, "write");
+
+    expect(await main(deps({ fetch: app(new Set(["s1"])).f }))).toBe(0);
+    expect(out).not.toHaveBeenCalled();
+  });
+});
+
+describe("the sweep before session-end's send", () => {
+  it("ends every other session quiet for over an hour, and leaves one written to in the last hour", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    transcript("quiet", "2026-11-29T12:20:00.000Z", 2 * HOUR);
+    record("quiet");
+    clock("quiet", { issue: "7", start: "2026-11-29T12:00:00.000Z" });
+    transcript("busy", "2026-11-29T12:55:00.000Z", 5 * 60_000);
+    record("busy");
+    const { f, sent } = app();
+
+    await main(deps({ fetch: f }));
+
+    expect(ofSession(sent, "quiet", "session.work")).toEqual([
+      expect.objectContaining({ ticket: "7", at: "2026-11-29T12:20:00.000Z" }),
+    ]);
+    expect(ofSession(sent, "quiet", "session.request")).toHaveLength(1);
+    expect(sent.filter((e) => e.session === "busy")).toEqual([]);
+  });
+
+  it("leaves a session alone once the app has taken all of it, until its transcript is written again", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    transcript("quiet", "2026-11-29T11:00:00.000Z", 2 * HOUR);
+    record("quiet");
+    const read = vi.fn((path: string) => readFileSync(path, "utf8"));
+    const first = app();
+    await main(deps({ send: { fetch: first.f, cwd: dir, read } }));
+    expect(ofSession(first.sent, "quiet", "session.request")).toHaveLength(1);
+    read.mockClear();
+
+    await main(deps({ send: { fetch: app().f, cwd: dir, read } }));
+    expect(read.mock.calls.filter(([p]) => p.includes("quiet"))).toEqual([]);
+
+    transcript("quiet", "2026-11-29T12:20:00.000Z", 2 * HOUR - 1000);
+    await main(deps({ send: { fetch: app().f, cwd: dir, read } }));
+    expect(read.mock.calls.filter(([p]) => p.includes("quiet"))).not.toEqual(
+      [],
+    );
+  });
+
+  it("removes the record of a session whose transcripts are gone or older than 30 days", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    record("gone");
+    transcript("old", "2026-10-01T11:00:00.000Z", 31 * DAY);
+    record("old");
+
+    await main(deps());
+
+    expect(readRecord(env, "gone")).toBeNull();
+    expect(readRecord(env, "old")).toBeNull();
+    expect(readRecord(env, "s1")).not.toBeNull();
+  });
+
+  it("goes on to the next session when one fails, and still makes its own send", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    transcript("broken", "2026-11-29T11:00:00.000Z", 2 * HOUR);
+    record("broken");
+    transcript("quiet", "2026-11-29T11:00:00.000Z", 2 * HOUR);
+    record("quiet");
+    const { f, sent } = app();
+    const read = (path: string) => {
+      if (path.includes("broken")) throw new Error("EACCES");
+      return readFileSync(path, "utf8");
+    };
+
+    expect(await main(deps({ send: { fetch: f, cwd: dir, read } }))).toBe(0);
+    expect(sent.filter((e) => e.session === "broken")).toEqual([]);
+
+    expect(ofSession(sent, "quiet", "session.request")).toHaveLength(1);
+    expect(ofSession(sent, "s1", "session.request")).toHaveLength(1);
+  });
+});

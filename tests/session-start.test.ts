@@ -185,6 +185,45 @@ describe("the session-start hook", () => {
     return { status, text: printed.join("\n") };
   };
 
+  it("records the session before it prints, and prints the same when the record fails", async () => {
+    const order: string[] = [];
+    const printed: string[] = [];
+    const run = (record: () => Promise<void>) =>
+      main({
+        dir: onDevelop,
+        branch: {
+          ...branchDeps(onDevelop, {}),
+          host: async () => {
+            throw new Error("no code host");
+          },
+          repository: async () => null,
+          repositoryOf: async () => null,
+        },
+        out: (text) => {
+          order.push("printed");
+          printed.push(text);
+        },
+        tickets: async () => 0,
+        record,
+      });
+
+    expect(
+      await run(async () => {
+        order.push("recorded");
+      }),
+    ).toBe(0);
+    expect(order[0]).toBe("recorded");
+    const first = printed.join("\n");
+    printed.length = 0;
+
+    expect(
+      await run(async () => {
+        throw new Error("read-only state folder");
+      }),
+    ).toBe(0);
+    expect(printed.join("\n")).toBe(first);
+  });
+
   it("prints why the lock is stale, and the session starts", async () => {
     const message =
       ".claude/lunamill.yaml changed since the last sync. Run: lunamill sync";
