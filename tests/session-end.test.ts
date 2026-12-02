@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import {
   existsSync,
   mkdirSync,
@@ -13,7 +14,10 @@ import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TelemetryEvent } from "@lunamill-ai/telemetry";
 import { main, recordOf, type Deps } from "../src/session-end.mts";
-import { machineSessions } from "../src/telemetry/session-send.mts";
+import {
+  freshRecord,
+  machineSessions,
+} from "../src/telemetry/session-send.mts";
 import {
   readRecord,
   recordsDir,
@@ -502,6 +506,40 @@ describe("a command's send, on the machine's own sessions", () => {
     await machineSessions(env).send("s1", "acme/app", []);
 
     expect(ofSession(sent, "quiet", "session.request")).toHaveLength(1);
+  });
+
+  it("closes the window of a quiet session whose record was made in another folder", async () => {
+    const repo = join(dir, "repo");
+    mkdirSync(repo);
+    execFileSync("git", ["init", "-q"], { cwd: repo });
+    transcript("quiet", "2026-11-29T12:20:00.000Z", 2 * HOUR);
+    const here = process.cwd();
+    process.chdir(repo);
+    try {
+      writeRecord(
+        env,
+        freshRecord("quiet", {
+          env,
+          repo: "acme/app",
+          now: "2026-11-29T12:00:00.000Z",
+        }),
+      );
+    } finally {
+      process.chdir(here);
+    }
+    writeFileSync(
+      join(repo, ".git", "work-clock-quiet"),
+      JSON.stringify({ issue: "7", start: "2026-11-29T12:00:00.000Z" }),
+    );
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    const sent = sending();
+
+    await machineSessions(env).send("s1", "acme/app", []);
+
+    expect(ofSession(sent, "quiet", "session.work")).toEqual([
+      expect.objectContaining({ ticket: "7", at: "2026-11-29T12:20:00.000Z" }),
+    ]);
   });
 
   it("makes the record of a session it has none of, with the command's time as first seen, and keeps it", () => {

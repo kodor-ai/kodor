@@ -7,7 +7,7 @@
 import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
-import { basename, dirname, join } from "node:path";
+import { basename, dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 import type { Stage } from "@lunamill-ai/telemetry";
 import { stretchesIn } from "../lib/active-time.mts";
@@ -479,7 +479,7 @@ export function freshRecord(
       null,
     root: mainCheckout(),
     repo: o.repo,
-    clock: clockPath(session),
+    clock: resolve(clockPath(session)),
     firstSeen: o.now,
     taken: [],
   };
