@@ -25,8 +25,12 @@ export type SendState = {
   next: number;
   lastError: string | null;
   lastSent: string | null;
-  /** Why the last event was not recorded, until one is. */
+  /** Why the last event was not recorded, until one is: anything but a
+   * refusal by the schema, which `refused` keeps. */
   notRecorded: string | null;
+  /** Each event type the schema refused, with why, until one of that type
+   * is recorded. */
+  refused: Record<string, string>;
 };
 
 const NO_STATE: SendState = {
@@ -35,6 +39,7 @@ const NO_STATE: SendState = {
   lastError: null,
   lastSent: null,
   notRecorded: null,
+  refused: {},
 };
 
 export type Queued = { file: string; event: TelemetryEvent; bytes: number };

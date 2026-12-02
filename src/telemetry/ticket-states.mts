@@ -10,6 +10,7 @@ import { join } from "node:path";
 import type { TelemetryEvent } from "@lunamill-ai/telemetry";
 import { installedVersion } from "../lib/docs-page.mts";
 import type { Key, Tickets, TicketState } from "../tickets/types.mts";
+import { loadTelemetry } from "./emit.mts";
 import { send } from "./send.mts";
 import { apiUrl, telemetryKey, turnedOff } from "./settings.mts";
 import { Spool } from "./spool.mts";
@@ -111,8 +112,7 @@ export async function reportStates(d: StatesDeps): Promise<number> {
     d.out("Telemetry is off: sent nothing.");
     return 0;
   }
-  const { SCHEMA_VERSION, validateEvent } =
-    await import("@lunamill-ai/telemetry");
+  const { SCHEMA_VERSION, validateEvent } = await loadTelemetry();
   const opened = await d.tickets();
   const states = await opened.tickets.states({
     label: opened.label,
