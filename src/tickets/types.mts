@@ -250,6 +250,16 @@ export type Tickets = {
    * after `since`, and of each open one that was reopened, however long
    * ago. */
   states(o: { label: string; since: Date }): Promise<TicketState[]>;
+  /** When each ticket with the label `label`, or each of `keys`, moved to
+   * one of `columns` on the board at or after `since`, oldest first, where
+   * the ticket system keeps a record of board moves. A token that cannot
+   * see the board gets none. */
+  readyMoves?(o: {
+    label: string;
+    since: Date;
+    columns: readonly string[];
+    keys?: Key[];
+  }): Promise<{ key: Key; at: string }[]>;
   writeBody(ticket: Key, body: string): Promise<void>;
   writeTitle(ticket: Key, title: string): Promise<void>;
   /** Returns the comment's ID. The body is posted as given. */
