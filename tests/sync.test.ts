@@ -1037,23 +1037,27 @@ describe("factoryHooks", () => {
     let box = "";
     afterEach(() => rmSync(box, { recursive: true, force: true }));
 
-    it("starts lunamill session-end with its input in the background, and returns at once", async () => {
+    it("starts lunamill session-end with its input in the background, and returns before it is done", async () => {
       box = mkdtempSync(join(tmpdir(), "factory-end-"));
       const got = join(box, "got");
+      const go = join(box, "go");
+      // This lunamill waits, for 5 seconds at most, until the test lets it go.
       writeFileSync(
         join(box, "lunamill"),
-        `#!/bin/sh\nsleep 1\n{ echo "$@"; cat; } > "${got}.tmp"\nmv "${got}.tmp" "${got}"\n`,
+        `#!/bin/sh\nn=0\nwhile [ ! -e "${go}" ] && [ $n -lt 100 ]; do sleep 0.05; n=$((n+1)); done\n{ echo "$@"; cat; } > "${got}.tmp"\nmv "${got}.tmp" "${got}"\n`,
         { mode: 0o755 },
       );
       const input = '{"session_id":"s1","transcript_path":"/p/s1.jsonl"}';
-      const started = Date.now();
       const r = spawnSync("/bin/sh", ["-c", group.hooks[0]!.command], {
         input,
         env: { ...process.env, PATH: `${box}:${process.env.PATH}` },
         encoding: "utf8",
+        timeout: 3000,
       });
-      expect(Date.now() - started).toBeLessThan(900);
       expect([r.status, r.stdout, r.stderr]).toEqual([0, "", ""]);
+      expect(existsSync(got)).toBe(false);
+
+      writeFileSync(go, "");
       await vi.waitFor(() => expect(existsSync(got)).toBe(true), {
         timeout: 5000,
       });

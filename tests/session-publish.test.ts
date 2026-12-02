@@ -1181,7 +1181,12 @@ describe("what a run sends with the telemetry key", () => {
     used();
     const { w, sent } = await reviewed("failure");
     expect(await w.host.codeHost.comments(31)).toEqual([]);
-    expect(sent.map((e) => e.type)).toContain("session.request");
+    expect(sent.map((e) => e.type).sort()).toEqual([
+      "session.request",
+      "session.work",
+      "session.working",
+      "stage.ended",
+    ]);
   });
 
   it("prints that the transcripts could not be read, and sends one total for each model", async () => {

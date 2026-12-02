@@ -858,7 +858,7 @@ describe("the pull-request commands", () => {
       });
     });
 
-    it("closes the window under the pull request and the stage it is given, naming no ticket", async () => {
+    it("closes the window with the pull request, the stage it is given, and the clock's ticket", async () => {
       const { d } = withCost([{ number: 12 }]);
 
       expect(await main(["cost", "12", "--stage", "answer"], d)).toBe(0);

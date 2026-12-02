@@ -505,7 +505,7 @@ describe("what a session in the cloud hands on for telemetry", () => {
     const times = [at(0), at(5)];
     let id = "";
     const w = world(() => {}, {
-      now: () => new Date(times.shift()!),
+      now: () => new Date(times.length > 1 ? times.shift()! : times[0]!),
       async agent({ command, line }) {
         id = command.args[command.args.indexOf("--session-id") + 1]!;
         agent(id, line);

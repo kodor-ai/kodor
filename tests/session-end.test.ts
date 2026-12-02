@@ -38,6 +38,7 @@ beforeEach(() => {
   vi.stubEnv("LUNAMILL_TELEMETRY", "");
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   rmSync(dir, { recursive: true, force: true });
 });

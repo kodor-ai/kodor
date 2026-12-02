@@ -459,26 +459,18 @@ describe("where a skill ends", () => {
     expect(runs.get("toolu_b")!.ends).toEqual([]);
   });
 
-  it("does not move an end when a run of that name started since", () => {
+  it("moves the end of the latest run of that name only, when another started since", () => {
     const t = new Transcript();
     t.skill("toolu_p", "lint");
     const gate = t.bash("toolu_g", "lunamill gate", "ok");
-    t.skill("toolu_q", "other");
-    t.bash("toolu_m", "lunamill skill end lint", "ended lint");
-    // lint's latest run is toolu_p, ended by rule, and no lint started since.
-    expect(endOf(byRun(runsIn([main(t)], where())).get("toolu_p"))?.ended).toBe(
-      "skill-end",
-    );
-    const u = new Transcript();
-    u.skill("toolu_p", "lint");
-    u.bash("toolu_g", "lunamill gate", "ok");
-    u.skill("toolu_p2", "lint");
-    const gate2 = u.bash("toolu_g2", "lunamill gate", "ok");
-    u.bash("toolu_m", "lunamill skill end lint", "ended lint");
-    const runs = byRun(runsIn([main(u)], where()));
-    expect(endOf(runs.get("toolu_p"))?.ended).toBe("rule");
-    expect(endOf(runs.get("toolu_p2"))?.ended).toBe("skill-end");
-    expect(gate).not.toBe(gate2);
+    t.skill("toolu_p2", "lint");
+    t.bash("toolu_g2", "lunamill gate", "ok");
+    const mark = t.bash("toolu_m", "lunamill skill end lint", "ended lint");
+    const runs = byRun(runsIn([main(t)], where()));
+    expect(runs.get("toolu_p")!.ends).toEqual([{ at: gate, ended: "rule" }]);
+    expect(runs.get("toolu_p2")!.ends).toEqual([
+      { at: mark, ended: "skill-end" },
+    ]);
   });
 
   it("ends every unmarked skill when a person types a skill, and leaves marked ones open", () => {
