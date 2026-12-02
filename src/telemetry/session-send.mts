@@ -13,6 +13,7 @@ import type { Stage } from "@lunamill-ai/telemetry";
 import { stretchesIn } from "../lib/active-time.mts";
 import {
   clockPath,
+  costStart,
   readClockAt,
   writeClockAt,
   type Clock,
@@ -363,7 +364,7 @@ function lastEntry(files: TranscriptFile[]): string | null {
  * everything it holds, each transcript's newest request and the end of
  * each skill still open included. Holds the session's lock while it
  * closes. With telemetry off or no key it reads nothing and leaves the
- * clock, which then still measures the next cost note whole. */
+ * clock. */
 export async function endSession(
   record: SessionRecord,
   env: Env,
@@ -387,7 +388,11 @@ export async function endSession(
         pr: clock.pr ?? null,
         stage: (clock.stage as Stage | null | undefined) ?? null,
       });
-      writeClockAt(record.clock, { ...clock, start: last } satisfies Clock);
+      writeClockAt(record.clock, {
+        ...clock,
+        start: last,
+        costFrom: costStart(clock),
+      } satisfies Clock);
     },
     { waitMs: deps.waitMs ?? 0 },
   );

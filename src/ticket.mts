@@ -31,7 +31,7 @@
 // The cost clock: `claim` and `refining` start the session's clock on N.
 // `waiting`, `refined`, `stop`, and `cost` post what the session and its
 // subagents spent, as a share of the subscription and at API list prices,
-// since the clock started, or since the
+// since a command last started or restarted the clock, or since the
 // session started when it has none, then restart it. `cost` posts to ticket
 // N; `lunamill pr cost` posts to a pull request. The clock is keyed by
 // CLAUDE_CODE_SESSION_ID, the ID the
@@ -82,6 +82,7 @@ import { labelOf, shownLabels, type Labels } from "./labels.mts";
 import {
   claimPath,
   commonDir,
+  costStart,
   readClock,
   writeClock,
   type Clock,
@@ -267,8 +268,9 @@ const windowOf = (clock: Clock, end: string): Window => ({
   stage: asStage(clock.stage),
 });
 
-/** The cost note for what this session spent since its clock started. `on`
- * is where the note is posted, as written in prose. With `total`, the
+/** The cost note for what this session spent since a command last started
+ * or restarted its clock, whatever a session's end closed since. `on` is
+ * where the note is posted, as written in prose. With `total`, the
  * session's total already recorded on the ticket, the note holds the new
  * total. */
 export function takeCost(on: string, d: CostDeps, total?: number): TakenCost {
@@ -285,7 +287,7 @@ export function takeCost(on: string, d: CostDeps, total?: number): TakenCost {
     };
   const clock = d.clock.read(session);
   const until = d.now().toISOString();
-  const measured = measure(d, session, clock?.start ?? null, until);
+  const measured = measure(d, session, clock ? costStart(clock) : null, until);
   const note = costNote(measured, on, session, total);
   if (!measured.ok && measured.unreadable) {
     const { version } = measured.unreadable;
@@ -304,8 +306,13 @@ export function takeCost(on: string, d: CostDeps, total?: number): TakenCost {
       const closed: Window[] = [];
       await d.sessions.locked(session, () => {
         const now = d.clock.read(session);
-        // Another closer restarted it at or after this end: nothing to close.
-        if (now && Date.parse(now.start) >= Date.parse(until)) return;
+        // Another closer restarted it at or after this end: nothing to
+        // close, and the next note still measures from this one.
+        if (now && Date.parse(now.start) >= Date.parse(until)) {
+          if (Date.parse(costStart(now)) < Date.parse(until))
+            d.clock.write(session, { ...now, costFrom: until });
+          return;
+        }
         const named = name(now);
         const start = now?.start ?? d.sessions.firstSeen(session, repo);
         closed.push({

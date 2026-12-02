@@ -1335,6 +1335,7 @@ describe("what a session worked on", () => {
       pr: 34,
       stage: "answer",
       start: EARLIER,
+      costFrom: FIRST,
     });
 
     expect(await main(["claim", "7"], d)).toBe(0);
@@ -1439,6 +1440,60 @@ describe("what a session worked on", () => {
       expect(wrote).toEqual([true]);
     },
   );
+
+  it("measures the note from where the cost was last noted, after a session's end restarted the clock", async () => {
+    const { d, clocks, measured } = deps([{ number: 9 }]);
+    clocks.set(SESSION, {
+      issue: "9",
+      start: "2026-11-09T12:30:00.000Z",
+      costFrom: EARLIER,
+    });
+
+    await main(["waiting", "9"], d);
+    expect(measured).toEqual([EARLIER]);
+  });
+
+  it("closes the window from the clock's start, not from where the cost was last noted", async () => {
+    const { d, clocks, machine } = deps([{ number: 9 }]);
+    clocks.set(SESSION, {
+      issue: "9",
+      start: "2026-11-09T12:30:00.000Z",
+      costFrom: EARLIER,
+    });
+
+    await main(["waiting", "9"], d);
+    expect(machine.sent[0]!.windows[0]!.start).toBe("2026-11-09T12:30:00.000Z");
+  });
+
+  it("measures the next note from this one", async () => {
+    const { d, clocks } = deps([{ number: 9 }]);
+    clocks.set(SESSION, {
+      issue: "9",
+      start: "2026-11-09T12:30:00.000Z",
+      costFrom: EARLIER,
+    });
+
+    await main(["waiting", "9"], d);
+    expect(clocks.get(SESSION)).toEqual({
+      issue: "9",
+      pr: null,
+      stage: "refine",
+      start: NOW.toISOString(),
+    });
+  });
+
+  it("measures the next note from this one when the clock was already restarted at or after the end", async () => {
+    const { d, clocks, machine } = deps([{ number: 9 }]);
+    const later = { issue: "9", start: "2026-11-09T13:00:00.000Z" };
+    clocks.set(SESSION, { ...later, costFrom: EARLIER });
+
+    await main(["waiting", "9"], d);
+    expect(machine.sent).toEqual([]);
+    expect(clocks.get(SESSION)).toEqual({
+      ...later,
+      costFrom: NOW.toISOString(),
+    });
+  });
 
   it("closes nothing when the clock was already restarted at or after the end", async () => {
     const { d, clocks, machine } = deps([{ number: 9 }]);

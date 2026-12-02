@@ -12,13 +12,20 @@ import { join } from "node:path";
  * claimed or refined an issue: its spend is counted once, but its reviewer
  * runs belong to no issue. `pr` and `stage` are what the session works on
  * since `start`, none when left out, as in a clock an older Lunamill
- * wrote. */
+ * wrote. `costFrom` is where the next cost note measures from, kept when a
+ * session's end restarts `start` with no note posted; left out, it is
+ * `start`. */
 export type Clock = {
   issue: string | null;
   start: string;
   pr?: number | null;
   stage?: string | null;
+  costFrom?: string;
 };
+
+/** Where the next cost note measures from. */
+export const costStart = (clock: Clock): string =>
+  clock.costFrom ?? clock.start;
 
 /** The repository's shared git directory, so a session that moves to
  * another worktree of the same clone keeps its claims and its clock. */
@@ -80,11 +87,16 @@ export function parseClock(text: string): Clock | null {
       start: string;
       pr?: unknown;
       stage?: unknown;
+      costFrom?: unknown;
     };
     if (Number.isNaN(Date.parse(clock.start))) return null;
     const rest = {
       ...(Number.isInteger(clock.pr) ? { pr: clock.pr as number } : {}),
       ...(typeof clock.stage === "string" ? { stage: clock.stage } : {}),
+      ...(typeof clock.costFrom === "string" &&
+      !Number.isNaN(Date.parse(clock.costFrom))
+        ? { costFrom: clock.costFrom }
+        : {}),
     };
     // A clock written before tickets had keys holds the issue's number.
     if (typeof clock.issue === "number" && Number.isInteger(clock.issue))

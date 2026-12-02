@@ -225,6 +225,32 @@ describe("lunamill session-end", () => {
     expect(err).not.toHaveBeenCalled();
   });
 
+  it.each([
+    ["the clock's start, with no note's start kept", {}],
+    [
+      "the start it already kept",
+      {
+        costFrom: "2026-11-29T12:10:00.000Z",
+        start: "2026-11-29T12:20:00.000Z",
+      },
+    ],
+  ])(
+    "keeps where the next cost note measures from: %s",
+    async (_what, held) => {
+      transcript("s1", "2026-11-29T12:30:00.000Z");
+      record("s1");
+      clock("s1", { issue: "12", start: "2026-11-29T12:10:00.000Z", ...held });
+
+      await main(deps());
+
+      expect(readClock("s1")).toEqual({
+        issue: "12",
+        start: "2026-11-29T12:30:00.000Z",
+        costFrom: "2026-11-29T12:10:00.000Z",
+      });
+    },
+  );
+
   it("names the pull request the clock held on the window, and no ticket", async () => {
     transcript("s1", "2026-11-29T12:30:00.000Z");
     record("s1");

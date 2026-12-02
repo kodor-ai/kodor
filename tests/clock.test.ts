@@ -36,6 +36,19 @@ describe("the cost clock's file", () => {
     });
   });
 
+  it("reads where the next cost note measures from, and none when it is no time", () => {
+    expect(
+      parseClock(
+        JSON.stringify({ issue: "12", start: START, costFrom: START }),
+      ),
+    ).toEqual({ issue: "12", start: START, costFrom: START });
+    expect(
+      parseClock(
+        JSON.stringify({ issue: "12", start: START, costFrom: "soon" }),
+      ),
+    ).toEqual({ issue: "12", start: START });
+  });
+
   it.each([
     ["a start that is no time", JSON.stringify({ issue: "12", start: "soon" })],
     ["a ticket that is neither", JSON.stringify({ issue: [12], start: START })],
