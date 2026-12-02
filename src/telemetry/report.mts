@@ -4,10 +4,10 @@
 // with an ID made from its fact, so the app stores each once, and a failed
 // run, a dropped schedule, or an app too old to know an event needs nothing
 // more than the next run.
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import type { EventType } from "@lunamill-ai/telemetry";
+import type { EventType, TelemetryEvent } from "@lunamill-ai/telemetry";
 import type {
   CodeHost,
   PullHistory,
@@ -16,6 +16,7 @@ import type {
 import { installedVersion } from "../lib/docs-page.mts";
 import type { Tickets } from "../tickets/types.mts";
 import { loadTelemetry, type Emitted } from "./emit.mts";
+import { UNSENT_KINDS } from "./publish.mts";
 import { pullEvents, readRuns } from "./pulls.mts";
 import { send } from "./send.mts";
 import { apiUrl, telemetryKey, turnedOff } from "./settings.mts";
@@ -144,14 +145,27 @@ function listed(items: string[]): string {
   return `${items.slice(0, -1).join(", ")}, and ${items.at(-1)}`;
 }
 
-/** `Sent N events: ...`, each kind with any events, in a fixed order. */
-function sentLine(events: Emitted[], accepted: number, rejected: number) {
+type Kept = { events: TelemetryEvent[]; runs: number };
+
+/** `Sent N events: ...`, each kind with any events, in a fixed order, and
+ * what cloud runs kept last. */
+function sentLine(
+  events: Emitted[],
+  kept: Kept,
+  accepted: number,
+  rejected: number,
+) {
   const kinds = KINDS.flatMap(([type, one, many]) => {
     const n = events.filter((e) => e.type === type).length;
     return n > 0 ? [counted(n, one, many)] : [];
   });
+  if (kept.events.length > 0)
+    kinds.push(
+      `${kept.events.length.toLocaleString("en-US")} kept from ${counted(kept.runs, "cloud run", "cloud runs")}`,
+    );
+  const total = events.length + kept.events.length;
   return (
-    `Sent ${counted(events.length, "event", "events")}: ${listed(kinds)}. ` +
+    `Sent ${counted(total, "event", "events")}: ${listed(kinds)}. ` +
     `${accepted.toLocaleString("en-US")} ${accepted === 1 ? "was" : "were"} new to app.lunamill.ai.` +
     (rejected > 0 ? ` It rejected ${rejected.toLocaleString("en-US")}.` : "")
   );
@@ -239,19 +253,51 @@ export async function report(argv: string[], d: ReportDeps): Promise<number> {
       );
   }
 
-  for (const line of failed) d.err(line);
-  const code = failed.length > 0 ? 1 : 0;
-  if (events.length === 0) {
-    d.out("No events to send.");
-    return code;
-  }
-  const version = installedVersion();
   const cloud = d.env.GITHUB_ACTIONS === "true";
   // A spool of its own, removed after, so nothing is left for a later run
   // and nothing waiting on the machine goes with it.
   const dir = mkdtempSync(join(tmpdir(), "lunamill-report-"));
+  const kept: Kept = { events: [], runs: 0 };
+  if (cloud && pr === undefined)
+    try {
+      const folders = await o.codeHost.keptFiles({
+        names: UNSENT_KINDS.map((kind) => `lunamill-unsent-${kind}`),
+        since: pullsSince.toISOString(),
+        dir: join(dir, "kept"),
+      });
+      const unread: string[] = [];
+      for (const folder of folders)
+        try {
+          const read = JSON.parse(
+            readFileSync(join(folder.dir, "events.json"), "utf8"),
+          ) as unknown;
+          if (!Array.isArray(read)) throw new Error("not a list of events");
+          // One the schema no longer takes is left out: the app would
+          // refuse it, every day the file lasts.
+          const valid = read.flatMap((e) => {
+            const checked = t.validateEvent(e);
+            return checked.ok ? [checked.event] : [];
+          });
+          if (valid.length > 0) kept.runs++;
+          kept.events.push(...valid);
+        } catch (error) {
+          unread.push(`run ${folder.run}: ${reasonOf(error)}`);
+        }
+      if (unread.length > 0) fail("the kept cloud runs", unread.join("; "));
+    } catch (error) {
+      fail("the kept cloud runs", reasonOf(error));
+    }
+
+  for (const line of failed) d.err(line);
+  const code = failed.length > 0 ? 1 : 0;
+  if (events.length + kept.events.length === 0) {
+    rmSync(dir, { recursive: true, force: true });
+    d.out("No events to send.");
+    return code;
+  }
+  const version = installedVersion();
   try {
-    const spool = new Spool(dir);
+    const spool = new Spool(join(dir, "spool"));
     for (const e of events) {
       const checked = t.validateEvent({
         v: t.SCHEMA_VERSION,
@@ -263,6 +309,7 @@ export async function report(argv: string[], d: ReportDeps): Promise<number> {
       if (!checked.ok) throw new Error(`${e.type}: ${checked.reason}`);
       spool.add(checked.event, d.now());
     }
+    for (const e of kept.events) spool.add(e, d.now());
     const sent = await send(
       {
         spool,
@@ -282,7 +329,7 @@ export async function report(argv: string[], d: ReportDeps): Promise<number> {
       return 1;
     }
     if (sent.state === "sent")
-      d.out(sentLine(events, sent.accepted, sent.rejected));
+      d.out(sentLine(events, kept, sent.accepted, sent.rejected));
     return code;
   } finally {
     rmSync(dir, { recursive: true, force: true });

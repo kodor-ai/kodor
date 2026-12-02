@@ -124,6 +124,7 @@ type Given = {
   ticketOptions?: MemoryOptions;
   histories?: (PullHistory & { updatedAt?: string })[];
   runs?: ReturnType<typeof ciRun>[];
+  kept?: { run: number; name: string; createdAt: string; file: string }[];
   fail?: Partial<Record<keyof CodeHost, Error>>;
   board?: number | null;
 };
@@ -138,6 +139,7 @@ async function report(given: Given = {}) {
   const { codeHost, log } = memoryCodeHost([], {
     histories: given.histories ?? [],
     runs: given.runs ?? [],
+    kept: given.kept ?? [],
     fail: given.fail,
   });
   const open = vi.fn(async () => ({
@@ -540,5 +542,124 @@ describe("lunamill telemetry report: moves to Ready", () => {
       ticketOptions: { fail: { board: new Error("no board") } },
     });
     expect([code, err]).toEqual([0, []]);
+  });
+});
+
+describe("lunamill telemetry report: cloud runs whose send failed", () => {
+  const actions = { ...env, GITHUB_ACTIONS: "true" };
+  const event = (id: string, over: Partial<TelemetryEvent> = {}) =>
+    JSON.stringify({
+      id,
+      v: ids.SCHEMA_VERSION,
+      type: "session.work",
+      at: daysAgo(3),
+      where: "cloud",
+      repo: "acme/widgets",
+      ticket: "12",
+      pr: null,
+      stage: "build",
+      session: "s1",
+      lunamill: "0.9.0",
+      skills: "abc123abc123",
+      data: { start: daysAgo(4) },
+      ...over,
+    });
+  const A1 = "11111111-1111-5111-8111-111111111111";
+  const A2 = "22222222-2222-5222-8222-222222222222";
+  const A3 = "33333333-3333-5333-8333-333333333333";
+  const kept = (run: number, days: number, ...events: string[]) => ({
+    run,
+    name: "lunamill-unsent-build",
+    createdAt: daysAgo(days),
+    file: `[${events.join(",")}]`,
+  });
+
+  it("sends the events each run of the last 14 days kept, as they were made, and counts them last", async () => {
+    const { f, calls } = fakeFetch();
+    const { code, out, log } = await report({
+      fetch: f,
+      tickets: [],
+      env: actions,
+      kept: [
+        kept(9001, 3, event(A1), event(A2)),
+        kept(9002, 13, event(A3)),
+        kept(9003, 15, event(A3)),
+      ],
+    });
+
+    expect(code).toBe(0);
+    expect(sentEvents(calls).map((e) => e.id)).toEqual([A1, A2, A3]);
+    expect(sentEvents(calls)[0]).toMatchObject({
+      type: "session.work",
+      lunamill: "0.9.0",
+      skills: "abc123abc123",
+      session: "s1",
+      ticket: "12",
+    });
+    expect(out).toEqual([
+      "Sent 3 events: 3 kept from 2 cloud runs. 0 were new to app.lunamill.ai.",
+    ]);
+    expect(log.filter((l) => l.startsWith("keptFiles"))).toHaveLength(1);
+  });
+
+  it("reads the runs of the last D days with --days D, and writes one event from one run so", async () => {
+    const { out } = await report({
+      argv: ["--days", "2"],
+      tickets: [labeled({ number: 4, state: "closed", closedAt: daysAgo(3) })],
+      env: actions,
+      kept: [kept(9001, 1, event(A1)), kept(9002, 3, event(A2))],
+    });
+
+    expect(out).toEqual([
+      "Sent 2 events: 1 ticket state and 1 kept from 1 cloud run. 0 were new to app.lunamill.ai.",
+    ]);
+  });
+
+  it.each([
+    ["with --pr N", ["--pr", "31"], actions],
+    ["outside GitHub Actions", [], env],
+  ])("reads none %s", async (_, argv, given) => {
+    const { log, err } = await report({
+      argv,
+      env: given,
+      tickets: [],
+      histories: [history(31)],
+      kept: [kept(9001, 1, event(A1))],
+      fail: { keptFiles: new Error("HTTP 403") },
+    });
+
+    expect(log.filter((l) => l.startsWith("keptFiles"))).toEqual([]);
+    expect(err).toEqual([]);
+  });
+
+  it("says the kept runs could not be read, and goes on", async () => {
+    const { code, err, out } = await report({
+      env: actions,
+      fail: { keptFiles: new Error("HTTP 403: Resource not accessible.") },
+    });
+
+    expect(code).toBe(1);
+    expect(err).toEqual([
+      "✗ Could not read the kept cloud runs: HTTP 403: Resource not accessible.",
+    ]);
+    expect(out).toEqual([
+      "Sent 3 events: 3 ticket states. 0 were new to app.lunamill.ai.",
+    ]);
+  });
+
+  it("says so of a kept file that is not a list of events, and sends the rest", async () => {
+    const { f, calls } = fakeFetch();
+    const { code, err } = await report({
+      fetch: f,
+      tickets: [],
+      env: actions,
+      kept: [kept(9001, 1, event(A1)), { ...kept(9002, 1), file: "{" }],
+    });
+
+    expect(code).toBe(1);
+    expect(err).toEqual([
+      expect.stringMatching(/^✗ Could not read the kept cloud runs: .+\.$/),
+    ]);
+    expect(sentEvents(calls).map((e) => e.id)).toEqual([A1]);
   });
 });

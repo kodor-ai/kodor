@@ -47,8 +47,16 @@ export type CloudUsage = {
   }[];
 };
 
-/** The folder of a run whose send failed, which the workflow keeps. */
+/** The folder of a run whose send failed, which the workflow keeps as
+ * `lunamill-unsent-KIND`. */
 export const UNSENT = "unsent";
+export const UNSENT_KINDS: RunFile["kind"][] = [
+  "build",
+  "answer",
+  "conflict",
+  "dependency",
+  "review",
+];
 
 const tokens = (n: number) => n.toLocaleString("en-US");
 

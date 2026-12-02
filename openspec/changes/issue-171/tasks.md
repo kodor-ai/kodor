@@ -33,7 +33,7 @@
 - [x] 6.1 The Session job writes `clean/usage.json`, tested in `tests/session-run.test.ts` with a transcript laid out under a temporary `HOME`. Line 51.
 - [x] 6.2 Publish sends from it. Tests in `tests/session-publish.test.ts` for lines 11 and 57 to 60.
 - [x] 6.3 The upload step in `.github/workflows/session.yml`, with a test in `tests/workflows.test.ts` that reads the YAML (line 60).
-- [ ] 6.4 The report command sends the kept files. Tests for lines 61 and 62 beside #175's tests of the command.
+- [x] 6.4 The report command sends the kept files. Tests for lines 61 and 62 beside #175's tests of the command.
 
 ## 7. The check
 

@@ -197,6 +197,14 @@ export type CodeHost = {
   workflowRuns(
     of: { since: string } | { branch: string },
   ): Promise<WorkflowRun[]>;
+  /** Downloads each file a workflow run since `since` kept under one of
+   * `names`, a run's into a folder of its own under `dir`, and gives each
+   * folder with its run. */
+  keptFiles(o: {
+    names: string[];
+    since: string;
+    dir: string;
+  }): Promise<{ run: number; dir: string }[]>;
   /** One earlier attempt of a run. */
   runAttempt(run: number, attempt: number): Promise<WorkflowRun>;
   /** Whether an organization owns the repository, rather than a person. */

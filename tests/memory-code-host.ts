@@ -3,6 +3,8 @@
 // that works here works on any code host that keeps the interface. A test
 // that needs `fake-gh` for a pull request is a sign the command went around
 // the interface.
+import { mkdirSync, writeFileSync } from "node:fs";
+import { join } from "node:path";
 import type {
   CheckRun,
   CodeHost,
@@ -65,6 +67,8 @@ export type MemoryCodeHostOptions = {
   histories?: (PullHistory & { updatedAt?: string })[];
   /** Every attempt of every workflow run, with the branch it ran on. */
   runs?: (WorkflowRun & { branch?: string })[];
+  /** The files runs kept, each as its `events.json`. */
+  kept?: { run: number; name: string; createdAt: string; file: string }[];
   /** What each operation fails with, to test a command's failure path. */
   fail?: Partial<Record<keyof CodeHost, Error>>;
   /** Every operation called, in order, as its name and arguments. Shared
@@ -334,6 +338,21 @@ export function memoryCodeHost(
       return (options.histories ?? [])
         .filter((h) => Date.parse(h.updatedAt ?? since) >= Date.parse(since))
         .map(({ updatedAt: _, ...history }) => history);
+    },
+    async keptFiles(o) {
+      called("keptFiles", o.names.join(","), o.since);
+      return (options.kept ?? [])
+        .filter(
+          (k) =>
+            o.names.includes(k.name) &&
+            Date.parse(k.createdAt) >= Date.parse(o.since),
+        )
+        .map((k) => {
+          const dir = join(o.dir, `${k.run}-${k.name}`);
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(join(dir, "events.json"), k.file);
+          return { run: k.run, dir };
+        });
     },
     async workflowRuns(of) {
       called("workflowRuns", JSON.stringify(of));

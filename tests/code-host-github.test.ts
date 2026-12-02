@@ -2213,6 +2213,40 @@ describe("a pull request's history", () => {
     );
   });
 
+  it("downloads each file a run since then kept under a name, a run's into its own folder, and skips one that expired", async () => {
+    const artifact = (run: number, created_at: string, expired = false) => ({
+      name: "lunamill-unsent-build",
+      expired,
+      created_at,
+      workflow_run: { id: run },
+    });
+    const { p, calls } = pulls([
+      [
+        /actions\/artifacts\?name=lunamill-unsent-build&per_page=100&page=1$/,
+        {
+          artifacts: [
+            artifact(9001, "2026-11-10T12:00:00Z"),
+            artifact(9002, "2026-11-10T12:00:00Z", true),
+            artifact(9003, "2026-10-01T12:00:00Z"),
+          ],
+        },
+      ],
+      [/actions\/artifacts\?name=lunamill-unsent-review&/, { artifacts: [] }],
+      [/^run download /, ""],
+    ]);
+
+    expect(
+      await p.keptFiles({
+        names: ["lunamill-unsent-build", "lunamill-unsent-review"],
+        since: "2026-11-01T00:00:00Z",
+        dir: "/tmp/kept",
+      }),
+    ).toEqual([{ run: 9001, dir: "/tmp/kept/9001-lunamill-unsent-build" }]);
+    expect(calls.filter((c) => c.startsWith("run download"))).toEqual([
+      `run download 9001 --repo ${REPO} --name lunamill-unsent-build --dir /tmp/kept/9001-lunamill-unsent-build`,
+    ]);
+  });
+
   it("reads one earlier attempt of a run", async () => {
     const { p } = pulls([
       [
