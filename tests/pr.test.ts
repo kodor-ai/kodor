@@ -1,3 +1,5 @@
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
@@ -18,7 +20,12 @@ import {
 } from "./memory-code-host";
 import { memoryRunner, type MemoryRunnerOptions } from "./memory-runner";
 import { memoryTickets } from "./memory-tickets";
-import { record, recording, recordUsage } from "../src/telemetry/record.mts";
+import {
+  record,
+  recording,
+  recordPull,
+  recordUsage,
+} from "../src/telemetry/record.mts";
 import { readClock } from "../src/lib/clock.mts";
 
 // Passes through, so a test can see what `pr cost` and the other commands
@@ -30,6 +37,7 @@ vi.mock("../src/telemetry/record.mts", async (original) => {
     record: vi.fn(real.record),
     recording: vi.fn(real.recording),
     recordUsage: vi.fn(real.recordUsage),
+    recordPull: vi.fn(real.recordPull),
   };
 });
 // So a test can put the session's cost clock on a ticket.
@@ -1873,8 +1881,12 @@ describe("which ticket a pull request's events name", () => {
       .mockImplementation((line: unknown) => void errors.push(String(line)));
   const recorded = () => vi.mocked(record).mock.calls.map(([event]) => event);
 
+  const read = () =>
+    vi.mocked(recordPull).mock.calls.map(([host, repo, n]) => [host, repo, n]);
+
   beforeEach(() => {
     vi.mocked(record).mockReset().mockResolvedValue(undefined);
+    vi.mocked(recordPull).mockReset().mockResolvedValue(undefined);
     vi.mocked(recording).mockReset().mockReturnValue(true);
     // The session's clock is on another ticket, as it was when #31 and #33
     // were charged to #23.
@@ -1912,20 +1924,15 @@ describe("which ticket a pull request's events name", () => {
   const OPEN = ["open", "--title", "Fix it", "--body-file", "b.md"];
 
   describe("open", () => {
-    it("states the ticket --ticket names for the new pull request, and its pr.state names none", async () => {
-      const { d, out } = session();
+    it("states the ticket --ticket names for the new pull request, then reads the pull request as GitHub records it", async () => {
+      const { d, out, host } = session();
 
       expect(await main([...OPEN, "--ticket", "9"], d)).toBe(0);
       expect(out).toEqual(["8"]);
       expect(recorded()).toEqual([
         expect.objectContaining({ type: "pr.ticket", pr: 8, ticket: "9" }),
-        expect.objectContaining({
-          type: "pr.state",
-          pr: 8,
-          ticket: null,
-          data: { state: "opened" },
-        }),
       ]);
+      expect(read()).toEqual([[host.codeHost, "acme/widgets", 8]]);
     });
 
     it("states no ticket without --ticket", async () => {
@@ -2031,7 +2038,7 @@ describe("which ticket a pull request's events name", () => {
     });
   });
 
-  it("names no ticket on what wait-checks records", async () => {
+  it("reads the pull request as GitHub records it when wait-checks ends with success, and builds no ci.result", async () => {
     const passed: Run = {
       id: 1,
       jobs: 1,
@@ -2051,19 +2058,67 @@ describe("which ticket a pull request's events name", () => {
     );
 
     expect(await main(["wait-checks", "9"], d)).toBe(0);
-    expect(recorded()).toEqual([
-      expect.objectContaining({ type: "ci.result", pr: 9, ticket: null }),
-    ]);
+    expect(recorded()).toEqual([]);
+    expect(read()).toEqual([[d.codeHost, "acme/widgets", 9]]);
   });
 
-  it("names no ticket on what ready records", async () => {
+  it("reads the pull request as GitHub records it when wait-checks ends with a failed check", async () => {
+    const failed: Run = {
+      id: 1,
+      jobs: 1,
+      event: "pull_request",
+      status: "completed",
+      conclusion: "failure",
+      checksId: 10,
+    };
+    const { d } = session(
+      [
+        {
+          number: 9,
+          head: { sha: "deadbeef", branch: "b", repository: "acme/widgets" },
+        },
+      ],
+      { runner: { runs: { deadbeef: [failed] } } },
+    );
+
+    expect(await main(["wait-checks", "9"], d)).toBe(3);
+    expect(read()).toEqual([[d.codeHost, "acme/widgets", 9]]);
+  });
+
+  it("reads the pull request as GitHub records it once ready marks it, and builds no pr.state", async () => {
     const { d } = session([{ number: 7, isDraft: true }]);
     const signs = { ...d, git: () => "false\n" };
 
     expect(await main(["ready", "7"], signs)).toBe(0);
-    expect(recorded()).toEqual([
-      expect.objectContaining({ type: "pr.state", pr: 7, ticket: null }),
-    ]);
+    expect(recorded()).toEqual([]);
+    expect(read()).toEqual([[d.codeHost, "acme/widgets", 7]]);
+  });
+
+  it("prints and exits as without telemetry when its read of the pull request fails", async () => {
+    const real = await vi.importActual<
+      typeof import("../src/telemetry/record.mts")
+    >("../src/telemetry/record.mts");
+    vi.mocked(recordPull).mockImplementation(real.recordPull);
+    const dir = mkdtempSync(join(tmpdir(), "pr-read-"));
+    try {
+      const { d, out } = session([{ number: 7, isDraft: true }], {
+        fail: { pullHistory: new Error("Resource not accessible") },
+      });
+      const signs = {
+        ...d,
+        git: () => "false\n",
+        env: {
+          LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
+          LUNAMILL_TELEMETRY_SPOOL: join(dir, "spool"),
+          XDG_CONFIG_HOME: dir,
+        },
+      };
+
+      expect(await main(["ready", "7"], signs)).toBe(0);
+      expect(out).toEqual(["ready"]);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("passes no ticket to the usage cost records", async () => {

@@ -1,5 +1,7 @@
-import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { mkdtempSync, readFileSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as ids from "@lunamill-ai/telemetry";
 import { githubCodeHost } from "../src/code-host/github.mts";
 import type { PullHistory, WorkflowRun } from "../src/code-host/types.mts";
@@ -10,7 +12,11 @@ import {
   readPulls,
   readRuns,
 } from "../src/telemetry/pulls.mts";
+import { sendPull } from "../src/telemetry/publish.mts";
+import { recordPull, recordReadyMoves } from "../src/telemetry/record.mts";
+import { Spool } from "../src/telemetry/spool.mts";
 import { fakeGh } from "./fake-gh";
+import { memoryTickets } from "./memory-tickets";
 import { memoryCodeHost } from "./memory-code-host";
 
 const REPO = "acme/widgets";
@@ -296,4 +302,143 @@ describe("the recorded pull requests both repositories test from", () => {
       expect(pullEvents(read, { repo: f.repo, ids })).toEqual(f.events);
     },
   );
+});
+
+describe("a command's read of its own pull request or ticket", () => {
+  let dir: string;
+  let env: Record<string, string | undefined>;
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "record-pull-"));
+    env = {
+      XDG_CONFIG_HOME: join(dir, "config"),
+      LUNAMILL_TELEMETRY_SPOOL: join(dir, "spool"),
+      LUNAMILL_TELEMETRY_URL: "http://api.test",
+      LUNAMILL_TELEMETRY_TOKEN: "lmk_secret_1",
+    };
+    vi.stubEnv("LUNAMILL_TELEMETRY", "");
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+  const queued = () => new Spool(join(dir, "spool")).list().map((q) => q.event);
+  const deps = () => ({ send: false, cwd: dir });
+
+  it("queues the pull request's states and CI runs as GitHub records them", async () => {
+    const { codeHost } = memoryCodeHost([], {
+      histories: [history()],
+      runs: [{ ...run(), branch: "fix" }],
+    });
+    await recordPull(codeHost, REPO, 31, env, deps());
+    expect(queued().map((e) => [e.id, e.type, e.at])).toEqual([
+      [
+        ids.pullStateId(REPO, 31, "opened", "2026-11-01T09:00:00Z"),
+        "pr.state",
+        "2026-11-01T09:00:00.000Z",
+      ],
+      [ids.ciRunId(REPO, 9001, 1), "ci.run", "2026-11-01T09:05:00.000Z"],
+    ]);
+  });
+
+  it("queues nothing, throws nothing, and keeps why when the read fails", async () => {
+    const { codeHost } = memoryCodeHost([], {
+      fail: {
+        pullHistory: new Error("Resource not accessible by integration"),
+      },
+    });
+    await expect(
+      recordPull(codeHost, REPO, 31, env, deps()),
+    ).resolves.toBeUndefined();
+    expect(queued()).toEqual([]);
+    expect(new Spool(join(dir, "spool")).state().notRecorded).toBe(
+      "Resource not accessible by integration",
+    );
+  });
+
+  it("reads nothing with telemetry off", async () => {
+    const { codeHost, log } = memoryCodeHost([], { histories: [history()] });
+    await recordPull(
+      codeHost,
+      REPO,
+      31,
+      { ...env, LUNAMILL_TELEMETRY: "off" },
+      deps(),
+    );
+    expect(log).toEqual([]);
+  });
+
+  it("queues each of a ticket's moves to Ready, with the move's own ID", async () => {
+    const { tickets } = memoryTickets([{ number: 12, labels: ["lunamill"] }], {
+      readyMoves: [
+        { key: "12", at: "2026-11-01T09:00:00Z", column: "Ready" },
+        { key: "12", at: "2026-11-02T09:00:00Z", column: "In progress" },
+      ],
+    });
+    const o = {
+      repo: REPO,
+      key: "12",
+      label: "lunamill",
+      columns: ["Ready"],
+      since: new Date("2026-06-01T00:00:00Z"),
+      env,
+    };
+    expect(await recordReadyMoves(tickets, o, deps())).toBe(true);
+    expect(
+      queued().map((e) => [e.id, e.type, e.ticket, e.stage, e.data]),
+    ).toEqual([
+      [
+        ids.readyId(REPO, "12", "2026-11-01T09:00:00Z"),
+        "ticket.status",
+        "12",
+        "refine",
+        { from: null, to: "ready" },
+      ],
+    ]);
+  });
+
+  it("from Publish, sends the read's events and says nothing went wrong", async () => {
+    const { codeHost } = memoryCodeHost([], { histories: [history()] });
+    expect(await sendPull(codeHost, REPO, 31, env, deps())).toBeNull();
+    expect(queued().map((e) => e.type)).toEqual(["pr.state"]);
+  });
+
+  it("from Publish, says why when the read fails", async () => {
+    const { codeHost } = memoryCodeHost([], {
+      fail: {
+        pullHistory: new Error("Resource not accessible by integration"),
+      },
+    });
+    expect(await sendPull(codeHost, REPO, 31, env, deps())).toBe(
+      "Resource not accessible by integration",
+    );
+  });
+
+  it("from Publish, reads nothing with no key", async () => {
+    const { codeHost, log } = memoryCodeHost([], { histories: [history()] });
+    expect(
+      await sendPull(
+        codeHost,
+        REPO,
+        31,
+        { ...env, LUNAMILL_TELEMETRY_TOKEN: "" },
+        deps(),
+      ),
+    ).toBeNull();
+    expect(log).toEqual([]);
+  });
+
+  it("says when the ticket system keeps no record of board moves", async () => {
+    const { tickets } = memoryTickets([], { readyMoves: null });
+    expect(
+      await recordReadyMoves(
+        tickets,
+        {
+          repo: REPO,
+          key: "12",
+          label: "lunamill",
+          columns: ["Ready"],
+          since: new Date(0),
+          env,
+        },
+        deps(),
+      ),
+    ).toBe(false);
+  });
 });

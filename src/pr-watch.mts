@@ -9,7 +9,7 @@
 // "merged" or "closed". While it runs, the pull request's body carries a mark
 // that the `lunamill-address-review` skill reads, so a workflow does not answer the owner's
 // review alongside this session.
-import { record } from "./telemetry/record.mts";
+import { recordPull } from "./telemetry/record.mts";
 import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { existsSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -277,24 +277,15 @@ async function readSnapshot(
   };
 }
 
-/** Records that pull request `n` merged or closed. It names no ticket, as
- * only a `pr.ticket` does. */
+/** Reads pull request `n` as the code host records it, once it merged or
+ * closed, and queues its states and CI runs. */
 export async function recordEnded(
+  host: CodeHost,
   repository: string,
   n: number,
-  merged: boolean,
   env: Record<string, string | undefined>,
 ): Promise<void> {
-  await record(
-    {
-      type: "pr.state",
-      repo: repository,
-      ticket: null,
-      pr: n,
-      data: { state: merged ? "merged" : "closed" },
-    },
-    env,
-  );
+  await recordPull(host, repository, n, env);
 }
 
 const POLL_MS = 30_000;
@@ -348,7 +339,7 @@ async function main(argv: string[]) {
       const events = newEvents({ ...snapshot, reviewOn }, seen, branch);
       if (snapshot.state !== "open") {
         rmSync(seenFile, { force: true });
-        await recordEnded(repository, n, snapshot.merged, process.env);
+        await recordEnded(p, repository, n, process.env);
         for (const event of events) out(say.text(event.line));
         return;
       }

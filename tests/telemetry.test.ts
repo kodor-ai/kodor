@@ -772,7 +772,7 @@ describe("a cost note's events", () => {
 });
 
 describe("a cloud run's events", () => {
-  it("records usage by model, the pull request it opened, and how it ended", () => {
+  it("records usage by model, the ticket of the pull request it opened, and how it ended", () => {
     const events = runEvents(
       { kind: "build", repository: "acme/app", ticket: "12" },
       {
@@ -796,7 +796,6 @@ describe("a cloud run's events", () => {
       "session.usage",
       "session.active",
       "pr.ticket",
-      "pr.state",
       "stage.ended",
     ]);
     for (const e of events)
@@ -806,7 +805,7 @@ describe("a cloud run's events", () => {
         stage: "build",
         session: "s1",
       });
-    expect(events.map((e) => e.ticket)).toEqual([null, null, "12", null, null]);
+    expect(events.map((e) => e.ticket)).toEqual([null, null, "12", null]);
     expect(events[0]!.data).toEqual({
       model: "claude-opus-5-5",
       input: 1,
@@ -818,7 +817,7 @@ describe("a cloud run's events", () => {
     });
     expect(events[1]!.data).toEqual({ ms: 60000 });
     expect(events[2]!.data).toEqual({});
-    expect(events[4]!.data).toEqual({ outcome: "pr", ms: 60000 });
+    expect(events[3]!.data).toEqual({ outcome: "pr", ms: 60000 });
   });
 
   it("names the run's ticket on every event of a run with no pull request", () => {
