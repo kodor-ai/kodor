@@ -48,6 +48,7 @@ import { LUNAMILL_FILE, POLLER_FILE } from "./workflow-files.mts";
 import { PROPERTY } from "./init-org.mts";
 import { inUse, secretSteps, TOOLS, type Registry } from "./tools.mts";
 import { fieldChecks } from "./ticket-fields.mts";
+import { KEY_NAME, telemetryKey } from "./telemetry/settings.mts";
 import {
   keptDays,
   machineState,
@@ -382,6 +383,19 @@ export async function checks(d: DoctorDeps): Promise<Check[]> {
       })),
     );
   }
+
+  // Asked only of a machine signed in to lunamill.ai, which has chosen to
+  // send: anyone else would read it as a setting Lunamill needs.
+  if (secrets !== null && telemetryKey(d.env ?? process.env))
+    out.push({
+      ...(secrets.includes(KEY_NAME)
+        ? { state: "pass", text: "Telemetry key in GitHub Actions" }
+        : {
+            state: "unknown",
+            text: "No telemetry key in GitHub Actions: a merge nobody watches is not sent. Run lunamill init, or lunamill init --org for an organization.",
+          }),
+      group: runner!.label,
+    });
 
   out.push(
     ...under(
