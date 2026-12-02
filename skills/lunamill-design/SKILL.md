@@ -33,7 +33,12 @@ is `lunamill site compare` on the branch, whose
 measurements and the site's own `checks` say whether anything got worse,
 and, for a change to a state such as an open menu or keyboard focus, that
 state measured as section 3 step 4 says. Say so in the report, so the
-issue's acceptance criteria can name it.
+issue's acceptance criteria can name it. Then mark where this skill's
+work ends, which prints `ended lunamill-design`:
+
+```bash
+lunamill skill end lunamill-design
+```
 
 ## 1. Know the site before drawing
 
@@ -162,7 +167,11 @@ together, with the recommendation first and a short "what changed and
 why". In a session with the owner, send the pictures rendered; in a
 comment round, attach them. Every option offered to the owner is mocked;
 an option with no picture is not offered. Ask only the question that
-changes direction.
+changes direction. Once the round is sent, this skill's work is done:
+
+```bash
+lunamill skill end lunamill-design
+```
 
 Once approved, the build makes it in code, and its pull request carries
 `lunamill-ui-reviewer`'s pictures of the real page.

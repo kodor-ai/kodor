@@ -1,3 +1,5 @@
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { commandsIn, runsIn, type Run, type Where } from "../src/lib/runs.mts";
 import type { AgentMeta, TranscriptFile } from "../src/lib/usage.mts";
@@ -602,6 +604,56 @@ describe("commandsIn", () => {
       ["f"],
       ["g"],
       ["h"],
+    ]);
+  });
+});
+
+describe("the end mark in each skill's text", () => {
+  const ROOT = join(import.meta.dirname, "..");
+  const skills = [
+    ...readdirSync(join(ROOT, "skills")).map((n) => join("skills", n)),
+    ".claude/skills/dx-first",
+    ".claude/skills/ticket-order",
+  ].filter((dir) => existsSync(join(ROOT, dir, "SKILL.md")));
+  /** Each command the skill's text shows, in a code block or a code span. */
+  const shown = (text: string) =>
+    [...text.matchAll(/```(?:bash|sh)\n([\s\S]*?)```|`([^`\n]+)`/g)].flatMap(
+      (m) => commandsIn((m[1] ?? m[2]!).replace(/^\s+/gm, "")),
+    );
+
+  it("finds Lunamill's nine skills and this repository's two", () => {
+    expect(skills).toHaveLength(11);
+  });
+
+  it.each(skills)("%s runs lunamill skill end with its own name", (dir) => {
+    const text = readFileSync(join(ROOT, dir, "SKILL.md"), "utf8");
+    const name = /^name: (.+)$/m.exec(text)![1]!.trim();
+
+    expect(
+      shown(text).filter(
+        (c) => c.slice(0, 3).join(" ") === "lunamill skill end",
+      ),
+    ).toContainEqual(["lunamill", "skill", "end", name]);
+  });
+
+  it("notes a build's cost behind its end mark, once the pull request is marked ready", () => {
+    const text = readFileSync(
+      join(ROOT, "skills/lunamill-build/SKILL.md"),
+      "utf8",
+    );
+    const block = [...text.matchAll(/```bash\n([\s\S]*?)```/g)]
+      .map((m) => m[1]!)
+      .find((b) => b.includes("lunamill pr ready PR"))!;
+
+    expect(
+      block
+        .trim()
+        .split("\n")
+        .map((l) => l.split("#")[0]!.trim()),
+    ).toEqual([
+      "lunamill pr wait-checks PR",
+      "lunamill pr ready PR",
+      "lunamill skill end lunamill-build && lunamill pr cost PR",
     ]);
   });
 });

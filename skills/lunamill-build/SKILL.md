@@ -81,12 +81,19 @@ changes nothing here. The outcome is one of:
   the script has tried to post the stopped comment; if that failed too,
   the nightly sync clears the start. Say so in the report, with the error.
 
+Each stop above ends with this line, which marks where this skill's work
+ends and prints `ended lunamill-build`:
+
+```bash
+lunamill skill end lunamill-build
+```
+
 **Every stop after `claimed` and before a pull request** releases the
 issue, whatever the reason: a question only the owner can answer, a
 missing owner step, "already done", or a gate that would not pass.
 
 ```bash
-lunamill ticket stop N "one-line reason"
+lunamill skill end lunamill-build && lunamill ticket stop N "one-line reason"
 ```
 
 It posts the stopped comment only while this session's claim is still
@@ -111,8 +118,9 @@ lunamill ticket still-live N
 ```
 
 `not live` means something ended the claim, such as the nightly sync
-clearing it. Push the branch, open no pull request, post no comment, and
-say so in the report.
+clearing it. Push the branch with
+`lunamill skill end lunamill-build && lunamill pr push`, open no pull
+request, post no comment, and say so in the report.
 
 A build that opened its pull request leaves the claim in place through
 the review and the merge: the pull request puts the card In review.
@@ -157,6 +165,9 @@ the settings name a gate in each, as "Right after `claimed`" above says.
 - **Watch each one** with `lunamill pr watch` in its own folder, and work
   each review there. One that waits for another repository's pull request
   to merge is not waited for: it waits for a person.
+- **Step 6's `lunamill skill end lunamill-build &&`** goes ahead of
+  `lunamill pr cost PR` in the last repository only. The others run
+  `lunamill pr cost PR` alone.
 
 When every pull request has merged or closed, run
 `lunamill workspace N --remove`. It keeps a clone with work to lose, and the
@@ -193,10 +204,21 @@ which anyone with write access can do and whose claim names who did. Each
 counts only for an issue that has a "Spec" or "Acceptance criteria" section
 in its body.
 
-Without one, run the refiner, the skill
-`lunamill plugins refiner` prints, and stop: no claim, and
+Without one, end this skill's run, run the refiner, the skill
+`lunamill plugins refiner` prints, REFINER below, and once it returns,
+end its run too and stop: no claim, and
 nothing to release. Do not guess at what content should say or how a page
 should behave.
+
+```bash
+lunamill skill end lunamill-build
+```
+
+Then, once REFINER has returned:
+
+```bash
+lunamill skill end REFINER
+```
 
 Otherwise, claim it now ("The claim"), then read on.
 
@@ -215,15 +237,15 @@ Otherwise, claim it now ("The claim"), then read on.
   Approval means the round's defaults stand, along with the replies
   `lunamill ticket answers N` prints: any approver's, as
   refinement reads them. After the claim, first invoke the refiner, the skill
-  `lunamill plugins refiner` prints, with the Skill tool,
+  `lunamill plugins refiner` prints, REFINER below, with the Skill tool,
   giving it the issue's key and the words "approved while
   waiting: fold the approvers' replies into the body, post no marker". For
   `lunamill-refine` that is its steps 4 and 5: it folds the replies in and
-  reads the result for readiness. Then check that the body is one a build
-  can read:
+  reads the result for readiness. Then end REFINER's run and check that
+  the body is one a build can read:
 
   ```bash
-  lunamill ticket refined N --check
+  lunamill skill end REFINER && lunamill ticket refined N --check
   ```
 
   It prints `sound` and posts nothing. When it prints what the body is
@@ -327,7 +349,10 @@ Read the `CLAUDE.md` for the area first ("Rules by area" in `CLAUDE.md`).
 `lunamill plugins builder`, which prints each one's
 labels. When the issue carries one of a builder's labels, invoke that skill
 with the Skill tool to build it, in place of the steps below up to the
-reviewers. The reviewers still run on what it built, the test reviewers
+reviewers. Once it returns, end its run with the reviewers' first command,
+with BUILDER the name `lunamill plugins builder` printed:
+`lunamill skill end BUILDER && lunamill plugins reviewer`.
+The reviewers still run on what it built, the test reviewers
 and the repository's own, and so does everything after them. Which
 reviewers those are is decided by the change's own path: a small change's
 by "Small changes" in `.claude/lunamill/rules.md`, content the repository
@@ -355,10 +380,11 @@ content follows that path.
 - A small change takes the path in "Small changes" in
   `.claude/lunamill/rules.md` instead of the next two items.
 - Prove each new test can fail, by its red run or the prover, the skill
-  `lunamill plugins prover` prints, and have each test
+  `lunamill plugins prover` prints, PROVER below, and have each test
   reviewer, the agents `lunamill plugins test-reviewer`
   prints, read them: one listed with `files` only when the change touches
-  a file that matches them.
+  a file that matches them. After PROVER, list them with
+  `lunamill skill end PROVER && lunamill plugins test-reviewer`.
 - **The repository's own reviewers** are listed by
   `lunamill plugins reviewer`, each with its
   `files`. A reviewer is considered when a file the branch changed matches
@@ -468,22 +494,14 @@ That has to print N, unless the pull request builds only part of a
 ticket across repositories, which it does not close. If it does not, the link did
 not register; fix the body.
 
-Then list each follow-up ("Follow-ups"), and note what the build cost, on
-the pull request:
-
-```bash
-lunamill pr cost PR
-```
-
-The claim started the session's cost clock; this posts what the session
-and its reviewers spent at API list prices since then, and restarts it.
-The board sync adds it to the issue's Cost. `lunamill-address-review` notes each later
-round the same way. It exits 0 even when the cost cannot be measured.
+Then list each follow-up ("Follow-ups").
 
 Two cases change the body. When the build made a layout or style choice
 in a small change, the UI reviewer's screenshots go in the body and the
 pull request stays a draft: the owner marks it ready once they have seen
-it ("Small changes" in `.claude/lunamill/rules.md`), so skip the ready step below. The
+it ("Small changes" in `.claude/lunamill/rules.md`), so in the ready step
+below, `lunamill skill end lunamill-build && lunamill pr cost PR` runs in
+place of `lunamill pr ready PR`. The
 same holds when the owner has said they want to see the pull request
 before it is marked ready. Someone
 still works the review that click starts. A local session starts the
@@ -505,12 +523,20 @@ the draft first, where a push costs no review.
 ```bash
 lunamill pr wait-checks PR   # prints the conclusion
 lunamill pr ready PR         # only after success or no checks
+lunamill skill end lunamill-build && lunamill pr cost PR
 ```
 
 `lunamill pr ready` enforces commit signatures: when git is set to sign, it
 refuses while GitHub shows a commit on the pull request as not verified.
 
-That triggers the review. In a local session, start the watcher "Branching,
+The last line marks where this skill's work ends, and notes what the
+build cost on the pull request. The claim started the session's cost
+clock; `pr cost` posts what the session and its reviewers spent at API
+list prices since then, and restarts it. The board sync adds it to the
+issue's Cost. `lunamill-address-review` notes each later round the same
+way. It exits 0 even when the cost cannot be measured.
+
+Marking it ready triggers the review. In a local session, start the watcher "Branching,
 pushing, and review" in `.claude/lunamill/rules.md` describes, and work the
 review with the `lunamill-address-review` skill. A session in the cloud ends
 before this step: its run waits for CI, and then marks the pull request

@@ -90,3 +90,10 @@ still modified, restore it before doing anything else.
 
 Never weaken a mutation to get a RED. If the honest mutation stays green, the
 test is what needs work.
+
+Once every mutation is RED, or what stayed green is said, mark where this
+skill's work ends. It prints `ended lunamill-mutate`:
+
+```bash
+lunamill skill end lunamill-mutate
+```

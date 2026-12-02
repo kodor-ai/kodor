@@ -34,6 +34,13 @@ Each kind names a change the repository really gets, and each example is
 one that happened. The file lists kinds and nothing more: each kind's
 path is read from the rules, so the file never restates them.
 
+Then stop. This line marks where this skill's work ends, and prints
+`ended lunamill-trace`:
+
+```bash
+lunamill skill end lunamill-trace
+```
+
 ## 2. Start one fresh agent
 
 The branch is the current one, and its base is the default branch on
@@ -78,3 +85,9 @@ Otherwise give it in the session.
 
 Then fix what holds up, and say in the pull request which findings were
 fixed and why any were not. A change of wording alone needs no trace.
+
+Once that is said, the trace is done:
+
+```bash
+lunamill skill end lunamill-trace
+```

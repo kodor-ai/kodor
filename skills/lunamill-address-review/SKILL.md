@@ -73,7 +73,12 @@ lunamill pr state N --wait
 
 `no open pull request for this branch` means no review exists and none is
 coming. Say that in one line and stop; do not open one, because a PR is
-the user's call.
+the user's call. This line marks where this skill's work ends, and prints
+`ended lunamill-address-review`:
+
+```bash
+lunamill skill end lunamill-address-review
+```
 
 **Then check for a conflict with the default branch,** before anything else, from the
 report's first lines. If `mergeable` is `dirty` and the pull request is based on the default branch, not a draft, not
@@ -134,7 +139,12 @@ A run started by a person's review is given the review's ID, and ran
 `lunamill session ready answer N REVIEW_ID` first, which is steps 1 to 3
 below without the hand-off to a watching local session.
 
-1. **Closed or merged:** stop.
+1. **Closed or merged:** stop:
+
+   ```bash
+   lunamill skill end lunamill-address-review
+   ```
+
 2. **Read that review** and its comments:
 
    ```bash
@@ -148,14 +158,21 @@ below without the hand-off to a watching local session.
    is a review by someone who is not an approver, or one of this skill's
    own replies: GitHub records each thread reply as a review under the
    account that posted it, with an
-   empty body and one comment carrying the marker. Otherwise work the
+   empty body and one comment carrying the marker:
+
+   ```bash
+   lunamill skill end lunamill-address-review
+   ```
+
+   Otherwise work the
    comments without the marker, and the body if it is non-empty and lacks
    the marker.
    **A local session is watching:** the pull request's body has a
    `<!-- session-watching: TIME -->` mark less than an hour old. That session
    has the build context and answers the review, so change nothing else. This
    run is the only one this review gets, so post one comment before stopping,
-   so a session that has gone does not lose the review silently:
+   so a session that has gone does not lose the review silently, with
+   `lunamill skill end lunamill-address-review && lunamill pr comment N --body-file handoff.md`:
 
    > A local session was watching this pull request at TIME and should answer
    > this review. If it has not within an hour, submit the review again.
@@ -376,7 +393,9 @@ A test written for a coverage line follows the same rules as any other. It
 asserts behavior, not that the line ran, and it fails when the code it covers
 is broken, which the prover, the skill
 `lunamill plugins prover` prints, proves for a test written
-after the code. A test that only executes a line pads the number and locks nothing
+after the code. Once the prover returns, end its run with the next
+command, the gate, with PROVER the name `lunamill plugins prover` printed:
+`lunamill skill end PROVER && lunamill gate`. A test that only executes a line pads the number and locks nothing
 in.
 
 There are no threads to resolve. Put the verdicts in the end-of-review PR
@@ -550,10 +569,11 @@ again. Add whether the tests are good enough to make a swap verifiable.
 
 ## 8. Report once
 
-First, note what this round of work cost, on the pull request:
+First, note what this round of work cost, on the pull request, which also
+marks where this skill's work ends:
 
 ```bash
-lunamill pr cost PR --stage answer
+lunamill skill end lunamill-address-review && lunamill pr cost PR --stage answer
 ```
 
 It posts what the session spent at API list prices since its last note, or

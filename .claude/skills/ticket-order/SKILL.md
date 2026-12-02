@@ -25,7 +25,13 @@ tickets.
 lunamill ticket supports blockers
 ```
 
-When it prints `no`, say the ticket system records no blockers, and stop.
+When it prints `no`, say the ticket system records no blockers, and stop
+with this line, which marks where this skill's work ends and prints
+`ended ticket-order`:
+
+```bash
+lunamill skill end ticket-order
+```
 
 ## 1. The order as it stands
 
@@ -39,7 +45,11 @@ ticket with an open blocker and what it waits on; and "Problems", each
 cycle and each open blocker that is not an open ticket here. With
 `--json` it prints the same as one object with `startNow`, `waiting`, and
 `problems`. A failed read exits nonzero with the error: report it and
-stop, since an order it could not read is not an order.
+stop, since an order it could not read is not an order:
+
+```bash
+lunamill skill end ticket-order
+```
 
 ## 2. What is missing, and what no longer holds
 
@@ -98,5 +108,12 @@ lunamill ticket comment N --body-file reason.md
 
 ## 4. Report
 
-Run step 1's script again and show its output, then say which links were
-recorded and which removed, each on which ticket.
+Run step 1's script again, behind the line that marks where this skill's
+work ends, and show its output:
+
+```bash
+lunamill skill end ticket-order && node .claude/skills/ticket-order/order.mts
+```
+
+Then say which links were recorded and which removed, each on which
+ticket.

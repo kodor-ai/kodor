@@ -51,7 +51,12 @@ debugged; a 1-in-3 can.
 it fails on the symptom the report describes, gives the same verdict
 every run (or a pinned rate for a flake), and runs unattended. When no
 such command can be built, stop and say what was tried, and ask for what
-would make one: a log, a recording, steps, or access.
+would make one: a log, a recording, steps, or access. Stopping here, mark
+where this skill's work ends; the line prints `ended lunamill-diagnose`:
+
+```bash
+lunamill skill end lunamill-diagnose
+```
 
 ## 2. Shrink it
 
@@ -93,3 +98,9 @@ Then run step 1's loop on the original, unshrunk case.
 - `git grep -n 'DEBUG-xxxx'` finds nothing
 - scratch scripts stay in the scratchpad, not the repository
 - the commit message names the cause the evidence confirmed
+
+Then the diagnosis is done:
+
+```bash
+lunamill skill end lunamill-diagnose
+```

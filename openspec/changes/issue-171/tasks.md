@@ -41,8 +41,8 @@
 
 ## 8. The skills
 
-- [ ] 8.1 End marks in `skills/*/SKILL.md`, and `lunamill-build`'s `pr cost` moved, then `node bin/lunamill.js sync`. A test reads each skill under `skills/` and fails when one has no `lunamill skill end` with its own name.
-- [ ] 8.2 End marks in `.claude/skills/dx-first/SKILL.md` and `.claude/skills/ticket-order/SKILL.md`.
+- [x] 8.1 End marks in `skills/*/SKILL.md`, and `lunamill-build`'s `pr cost` moved, then `node bin/lunamill.js sync`. A test reads each skill under `skills/` and fails when one has no `lunamill skill end` with its own name.
+- [x] 8.2 End marks in `.claude/skills/dx-first/SKILL.md` and `.claude/skills/ticket-order/SKILL.md`.
 - [x] 8.3 Line 53: a test that an event `emit` is stubbed to drop reaches neither the queue nor the file a cloud run keeps.
 
 ## 9. The model and the docs

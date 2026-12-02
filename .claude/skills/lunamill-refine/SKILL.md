@@ -67,15 +67,33 @@ marker is posted: `refined` resets Ready, so a `refined` posted after the
 move puts the card back In refinement before the poller starts it. When
 `lunamill-build` invokes this skill for an approved round, with the words
 "approved while waiting: fold the approvers' replies into the body, post no
-marker", it runs steps 4 and 5 only and posts none of these.
+marker", it runs steps 4 and 5 only, posts none of these, and ends with
+this line, which marks where this skill's work ends and prints
+`ended lunamill-refine`:
+
+```bash
+lunamill skill end lunamill-refine
+```
 
 ## 0. Read
 
 **A refiner plugin replaces this skill.** Before anything else, run
 `lunamill plugins refiner`. When it prints a skill other
-than `lunamill-refine`, invoke that skill with the Skill tool, with the
-same ticket and words this one was given, and stop: the repository
+than `lunamill-refine`, REFINER below, end this skill's run, invoke
+REFINER with the Skill tool, with the
+same ticket and words this one was given, end its run once it returns,
+and stop: the repository
 refines its own way, and what that skill must leave behind is in Lunamill's plugins guide.
+
+```bash
+lunamill skill end lunamill-refine
+```
+
+Then, once REFINER has returned:
+
+```bash
+lunamill skill end REFINER
+```
 
 Post the `refining` marker first ("Labels and markers"), then:
 
@@ -304,7 +322,12 @@ the same at rest, or the change has no Decision on the look, make no
 mockup: the acceptance criteria name the check the mockups skill gives
 for a change with no look to choose, in place of a picture. Every option offered to the
 owner is mocked; an option with no mockup is not offered. How a mockup is
-made is that skill's.
+made is that skill's. Once it returns, end its run, with MOCKUPS the name
+`lunamill plugins mockups` printed:
+
+```bash
+lunamill skill end MOCKUPS
+```
 
 ### In the conversation, when the owner is in the session
 
@@ -473,11 +496,18 @@ rest to the owner, rather than reading a third time.
 
 First confirm `git worktree list` shows what it showed before the
 refinement: a mockup round's scratch worktree is removed before the round
-goes out, and one left behind is a defect in the round. Then post the `refined` marker,
-unless a closing comment already carried it or a comment round now waits
-on the owner.
+goes out, and one left behind is a defect in the round. On a ticket that
+names several repositories, run `lunamill workspace N --remove`. Then post
+the `refined` marker, behind the line that marks where this skill's work
+ends:
 
-On a ticket that names several repositories, run `lunamill workspace N --remove`.
+```bash
+lunamill skill end lunamill-refine && lunamill ticket refined N
+```
+
+When a closing comment already carried the marker, or a comment round now
+waits on the owner, run `lunamill skill end lunamill-refine` alone.
+
 Say which issue, which defaults the owner changed, what the readiness
 check found, each blocked-by relationship recorded and on which issue, and
 that it now waits on the owner, its card staying In refinement until it
