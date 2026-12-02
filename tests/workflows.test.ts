@@ -1495,7 +1495,7 @@ describe("the job that publishes what a session left", () => {
     ]);
   });
 
-  it("keeps the events of a send that failed on the run for 14 days, whatever else happened, and nothing when all were sent", () => {
+  it("keeps the events of a send that failed on the run for 14 days, whatever else happened and on a run again, and nothing when all were sent", () => {
     const keep = step(publishJob, "Keep the usage that was not sent");
     expect(keep.if).toBe("always()");
     expect(keep.uses).toBe(
@@ -1505,6 +1505,7 @@ describe("the job that publishes what a session left", () => {
       name: "lunamill-unsent-${{ inputs.kind }}",
       path: `\${{ runner.temp }}/factory/${UNSENT}`,
       "if-no-files-found": "ignore",
+      overwrite: true,
       "retention-days": 14,
     });
   });
