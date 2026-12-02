@@ -336,7 +336,7 @@ export function memoryCodeHost(
         .map(({ updatedAt: _, ...history }) => history);
     },
     async workflowRuns(of) {
-      called("workflowRuns", of);
+      called("workflowRuns", JSON.stringify(of));
       const newest = new Map<number, WorkflowRun & { branch?: string }>();
       for (const r of options.runs ?? [])
         if ((newest.get(r.id)?.attempt ?? 0) < r.attempt) newest.set(r.id, r);

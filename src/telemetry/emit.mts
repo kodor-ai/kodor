@@ -18,8 +18,11 @@ import { Spool } from "./spool.mts";
 
 type Env = Record<string, string | undefined>;
 
-/** One event, before the envelope's own fields are filled in. */
+/** One event, before the envelope's own fields are filled in. An event
+ * that states a fact GitHub records carries its own ID and time. */
 export type Emitted<T extends EventType = EventType> = {
+  id?: string;
+  at?: string;
   type: T;
   data: EventData[T];
   repo?: string | null;
