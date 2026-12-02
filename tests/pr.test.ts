@@ -1,3 +1,5 @@
+import { memorySessions } from "./memory-sessions.ts";
+import type { Clock } from "../src/lib/clock.mts";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -28,12 +30,7 @@ import {
 } from "./memory-code-host";
 import { memoryRunner, type MemoryRunnerOptions } from "./memory-runner";
 import { memoryTickets } from "./memory-tickets";
-import {
-  record,
-  recording,
-  recordPull,
-  recordUsage,
-} from "../src/telemetry/record.mts";
+import { record, recording, recordPull } from "../src/telemetry/record.mts";
 import { readClock } from "../src/lib/clock.mts";
 import { Spool } from "../src/telemetry/spool.mts";
 
@@ -45,7 +42,6 @@ vi.mock("../src/telemetry/record.mts", async (original) => {
     ...real,
     record: vi.fn(real.record),
     recording: vi.fn(real.recording),
-    recordUsage: vi.fn(real.recordUsage),
     recordPull: vi.fn(real.recordPull),
   };
 });
@@ -819,10 +815,12 @@ describe("the pull-request commands", () => {
   });
 
   describe("cost", () => {
-    const clocks = new Map<string, { issue: string | null; start: string }>();
+    const clocks = new Map<string, Clock>();
+    let machine = memorySessions(() => "2026-11-14T10:00:00.000Z");
     const withCost = (seed: PullSeed[]) => {
       clocks.clear();
       clocks.set("s1", { issue: "7", start: "2026-11-14T11:00:00Z" });
+      machine = memorySessions(() => "2026-11-14T10:00:00.000Z");
       const r = pr(seed);
       const d: Deps = {
         ...r.d,
@@ -837,6 +835,7 @@ describe("the pull-request commands", () => {
             ok: true,
             spend: { dollars: 3.414, priced: 4, unpriced: new Map() },
           }),
+          sessions: machine.sessions,
         },
       };
       return { ...r, d };
@@ -853,21 +852,52 @@ describe("the pull-request commands", () => {
       );
       expect(clocks.get("s1")).toEqual({
         issue: "7",
+        pr: 12,
+        stage: "build",
         start: "2026-11-14T12:00:00.000Z",
       });
     });
 
-    it("records the session's usage under the stage it is given", async () => {
+    it("closes the window under the pull request and the stage it is given, naming no ticket", async () => {
       const { d } = withCost([{ number: 12 }]);
-      const recorded = vi.mocked(recordUsage);
-      recorded.mockClear();
 
       expect(await main(["cost", "12", "--stage", "answer"], d)).toBe(0);
-      expect(await main(["cost", "12"], d)).toBe(0);
-      expect(recorded.mock.calls.map(([o]) => o.stage)).toEqual([
-        "answer",
-        "build",
+      expect(machine.sent).toEqual([
+        {
+          session: "s1",
+          repo: "acme/widgets",
+          windows: [
+            {
+              start: "2026-11-14T11:00:00Z",
+              end: "2026-11-14T12:00:00.000Z",
+              ticket: "7",
+              pr: 12,
+              stage: "answer",
+            },
+          ],
+        },
       ]);
+      expect(clocks.get("s1")).toMatchObject({
+        issue: "7",
+        pr: 12,
+        stage: "answer",
+      });
+    });
+
+    it("says it posted no cost, naming pr cost, when the transcript cannot be read", async () => {
+      const { d, out } = withCost([{ number: 12 }]);
+      d.cost!.measure = () => ({
+        ok: false,
+        reason: "this Lunamill can't read Claude Code's transcript",
+        unreadable: { version: null },
+      });
+
+      expect(await main(["cost", "12"], d)).toBe(0);
+      expect(out).toEqual([
+        "? No cost posted: this Lunamill can't read Claude Code's transcript. Update Lunamill, then run lunamill pr cost 12.",
+        "posted",
+      ]);
+      expect(machine.sent).toEqual([]);
     });
 
     it("refuses a stage it does not know, and posts nothing", async () => {
@@ -2129,51 +2159,5 @@ describe("which ticket a pull request's events name", () => {
     expect(new Spool(join(dir, "spool")).state().notRecorded).toContain(
       "Resource not accessible",
     );
-  });
-
-  it("passes no ticket to the usage cost records", async () => {
-    const { d } = session();
-    const cost: Deps["cost"] = {
-      env: { CLAUDE_CODE_SESSION_ID: "s1" },
-      now: () => new Date("2026-11-14T12:00:00Z"),
-      clock: {
-        read: () => ({ issue: "23", start: "2026-11-14T11:00:00Z" }),
-        write: () => {},
-      },
-      measure: () => ({
-        ok: true,
-        spend: { dollars: 1, priced: 1, unpriced: new Map() },
-      }),
-    };
-    vi.mocked(recordUsage).mockClear();
-
-    expect(await main(["cost", "7"], { ...d, cost })).toBe(0);
-    expect(vi.mocked(recordUsage).mock.calls[0]![0]).toMatchObject({
-      pr: 7,
-      ticket: null,
-    });
-  });
-
-  it("passes the cost note's window to the usage record", async () => {
-    const { d } = session();
-    const cost: Deps["cost"] = {
-      env: { CLAUDE_CODE_SESSION_ID: "s1" },
-      now: () => new Date("2026-11-14T12:00:00Z"),
-      clock: {
-        read: () => ({ issue: "23", start: "2026-11-14T11:00:00Z" }),
-        write: () => {},
-      },
-      measure: () => ({
-        ok: true,
-        spend: { dollars: 1, priced: 1, unpriced: new Map() },
-      }),
-    };
-    vi.mocked(recordUsage).mockClear();
-
-    expect(await main(["cost", "7"], { ...d, cost })).toBe(0);
-    expect(vi.mocked(recordUsage).mock.calls[0]![0]).toMatchObject({
-      since: "2026-11-14T11:00:00Z",
-      until: "2026-11-14T12:00:00.000Z",
-    });
   });
 });

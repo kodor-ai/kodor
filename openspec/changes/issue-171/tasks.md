@@ -15,12 +15,12 @@
 ## 3. The record, the clock, and the windows
 
 - [ ] 3.1 The record and its lock, and `lunamill session-start` making it. Tests for lines 21 and 22.
-- [ ] 3.2 The clock's new fields, and `claim`, `refining`, and the cost-note commands closing windows. Tests in `tests/ticket.test.ts` and `tests/pr.test.ts` for lines 12 to 17, 19, and 63.
-- [ ] 3.3 Line 28, tested on a transcript with `assistant` entries and no readable request.
+- [x] 3.2 The clock's new fields, and `claim`, `refining`, and the cost-note commands closing windows. Tests in `tests/ticket.test.ts` and `tests/pr.test.ts` for lines 12 to 17, 19, and 63.
+- [x] 3.3 Line 28, tested on a transcript with `assistant` entries and no readable request.
 
 ## 4. Sending
 
-- [ ] 4.1 The send, and the marking from the app's answer. Tests in `tests/telemetry.test.ts` with a stubbed `fetch`: one send holds the requests, the stretches, the window, and the runs (lines 1, 8, 16, and 29), nothing is read with telemetry off (line 7), a grown stretch is sent again (line 9), and an event the app rejected, and one the queue dropped, are made again, with none added twice (line 27).
+- [x] 4.1 The send, and the marking from the app's answer. Tests in `tests/telemetry.test.ts` with a stubbed `fetch`: one send holds the requests, the stretches, the window, and the runs (lines 1, 8, 16, and 29), nothing is read with telemetry off (line 7), a grown stretch is sent again (line 9), and an event the app rejected, and one the queue dropped, are made again, with none added twice (line 27).
 - [ ] 4.2 `lunamill session-end` and the sweep. Tests for lines 18, 24 to 26, and 50 in a new `tests/session-end.test.ts`, under a temporary `HOME`.
 - [ ] 4.3 The `SessionEnd` hook in `src/sync.mts`, then `node bin/lunamill.js sync`. A test for line 23 beside the tests of the other hooks.
 

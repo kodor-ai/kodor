@@ -22,8 +22,12 @@ export type Spend = {
   unpriced: Map<string, number>;
 };
 
+/** A failed measure says, with `unreadable`, that the transcript holds
+ * replies in a form this Lunamill does not know, written by Claude Code
+ * `version`. */
 export type Measured =
-  { ok: true; spend: Spend } | { ok: false; reason: string };
+  | { ok: true; spend: Spend }
+  | { ok: false; reason: string; unreadable?: { version: string | null } };
 
 type RawUsage = {
   input_tokens?: number;
@@ -169,6 +173,10 @@ export function requestsOf(files: TranscriptFile[]): Request[] {
   }
   return requests.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
 }
+
+/** "Claude Code 2.2.0's", or "Claude Code's" with no version. */
+export const claudeCode = (version: string | null) =>
+  version ? `Claude Code ${version}'s` : "Claude Code's";
 
 /** The `version` of Claude Code a transcript's entries carry, the last
  * one written. */
@@ -442,10 +450,14 @@ export function measureSession(
   if (!session) return { ok: false, reason: "the session has no ID" };
   const paths = sessionTranscripts(root, session);
   if (!paths) return { ok: false, reason: `no transcript for ${session}` };
-  const spend = spendIn(
-    paths.map((p) => readFileSync(p, "utf8")),
-    since,
-    until,
-  );
-  return { ok: true, spend };
+  const texts = paths.map((p) => readFileSync(p, "utf8"));
+  if (unreadable(texts)) {
+    const version = versionIn(texts);
+    return {
+      ok: false,
+      reason: `this Lunamill can't read ${claudeCode(version)} transcript`,
+      unreadable: { version },
+    };
+  }
+  return { ok: true, spend: spendIn(texts, since, until) };
 }

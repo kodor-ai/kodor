@@ -6,6 +6,7 @@
 // enter at app.lunamill.ai/activate, waits for the sign-in, and keeps the
 // ingest key it is given in the credentials file, which a session cannot
 // read. The key can only send events.
+import { markTaken } from "./sessions.mts";
 import { hostname } from "node:os";
 import * as say from "../lib/output.mts";
 import { removeCredential, writeCredential } from "../lib/credentials.mts";
@@ -156,6 +157,7 @@ export async function telemetry(argv: string[], d: Deps): Promise<number> {
           now: d.now,
           fetch: d.fetch,
           timeoutMs: 30_000,
+          taken: (events) => markTaken(d.env, events),
         },
         true,
       );

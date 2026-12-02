@@ -53,12 +53,8 @@ import { labelOf, PR_LABELS, type Labels } from "./labels.mts";
 
 import type { Tickets } from "./tickets/types.mts";
 import { takeCost, type CostDeps } from "./ticket.mts";
-import {
-  record,
-  recording,
-  recordPull,
-  recordUsage,
-} from "./telemetry/record.mts";
+import { machineSessions } from "./telemetry/session-send.mts";
+import { record, recording, recordPull } from "./telemetry/record.mts";
 import type { Emitted } from "./telemetry/emit.mts";
 import * as say from "./lib/output.mts";
 
@@ -598,18 +594,15 @@ export async function main(argv: string[], d: Deps): Promise<number> {
         await p.get(pr);
         const taken = takeCost(`#${pr}`, d.cost);
         await p.comment(pr, commentBody({ kind: "cost", cost: taken.note }));
-        taken.restart();
-        d.out("posted");
-        await recordUsage({
-          repo: d.repository,
-          ticket: null,
+        // The window names the pull request alone; the clock keeps its
+        // ticket.
+        await taken.close(d.repository, (clock) => ({
+          issue: clock?.issue ?? null,
           pr,
           stage,
-          env: d.cost.env,
-          session: taken.session,
-          since: taken.since,
-          until: taken.until,
-        });
+        }));
+        if (taken.unreadable) d.out(taken.unreadable(`lunamill pr cost ${pr}`));
+        d.out("posted");
         return 0;
       }
       case "wait-checks": {
@@ -951,6 +944,7 @@ export function prDeps(
       clock: { read: readClock, write: writeClock },
       measure: (session, since, until) =>
         measureSession(projectsDir(process.env), session, since, until),
+      sessions: machineSessions(process.env),
     },
   };
 }

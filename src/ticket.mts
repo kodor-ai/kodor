@@ -53,7 +53,7 @@
 // A failed read exits 1 with the error; every other outcome is the one line
 // printed.
 import type { Stage } from "@lunamill-ai/telemetry";
-import { record, recordReadyMoves, recordUsage } from "./telemetry/record.mts";
+import { record, recordReadyMoves } from "./telemetry/record.mts";
 import { TICKET_DAYS } from "./telemetry/report.mts";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -101,7 +101,17 @@ import {
   wordOf,
 } from "./lib/repositories.mts";
 import type { CodeHost } from "./code-host/index.mts";
-import { costNote, measureSession, projectsDir } from "./lib/usage.mts";
+import {
+  claudeCode,
+  costNote,
+  measureSession,
+  projectsDir,
+} from "./lib/usage.mts";
+import {
+  machineSessions,
+  type Sessions,
+  type Window,
+} from "./telemetry/session-send.mts";
 import type { CostNote, Measured } from "./lib/usage.mts";
 import { boardConfigOf, checkFields, type BoardConfig } from "./board.mts";
 import { refuseBareTags, refuseOverride } from "./guard-ticket-text.mts";
@@ -181,6 +191,8 @@ export type Deps = {
     since: string | null,
     until: string | null,
   ) => Measured;
+  /** The machine's record of each session, and the send of what it did. */
+  sessions: Sessions;
   /** Who the code host's CLI is signed in as, for a branch name's
    * `{user}`. */
   signedInAs: (repository: string, codeHost: string) => Promise<string>;
@@ -218,19 +230,42 @@ export async function readComments(
 }
 
 /** What a cost note needs: the session's clock and what it spent. */
-export type CostDeps = Pick<Deps, "env" | "clock" | "now" | "measure">;
+export type CostDeps = Pick<
+  Deps,
+  "env" | "clock" | "now" | "measure" | "sessions"
+>;
 
-/** A cost note, and the clock restart to make once it is posted, so a note
- * that fails to post leaves the clock where it was. */
+/** What a window names: the clock keeps it once the window closes. */
+export type Named = {
+  issue: string | null;
+  pr: number | null;
+  stage: Stage | null;
+};
+
+/** A cost note, and the window to close once it is posted, so a note that
+ * fails to post leaves the clock where it was. */
 export type TakenCost = {
   note: CostNote;
-  restart: () => void;
-  /** The session, when its clock started, and the end time the note
-   * measured up to and the clock restarts at: what telemetry measures. */
-  session: string;
-  since: string | null;
-  until: string | null;
+  /** Closes the window from the clock's start to the note's end time,
+   * naming what `name` gives for the clock it finds, restarts the clock
+   * there, and sends the session's events. */
+  close: (repo: string, name: (clock: Clock | null) => Named) => Promise<void>;
+  /** The line to print before the command's own, when the transcript is in
+   * a form this Lunamill cannot read. */
+  unreadable: ((command: string) => string) | null;
 };
+
+const asStage = (stage: string | null | undefined): Stage | null =>
+  (stage as Stage | null | undefined) ?? null;
+
+/** The window a clock has held since it started, up to `end`. */
+const windowOf = (clock: Clock, end: string): Window => ({
+  start: clock.start,
+  end,
+  ticket: clock.issue,
+  pr: clock.pr ?? null,
+  stage: asStage(clock.stage),
+});
 
 /** The cost note for what this session spent since its clock started. `on`
  * is where the note is posted, as written in prose. With `total`, the
@@ -245,59 +280,86 @@ export function takeCost(on: string, d: CostDeps, total?: number): TakenCost {
         on,
         session,
       ),
-      restart: () => {},
-      session,
-      since: null,
-      until: null,
+      close: async () => {},
+      unreadable: null,
     };
   const clock = d.clock.read(session);
   const until = d.now().toISOString();
-  const note = costNote(
-    measure(d, session, clock?.start ?? null, until),
-    on,
-    session,
-    total,
-  );
+  const measured = measure(d, session, clock?.start ?? null, until);
+  const note = costNote(measured, on, session, total);
+  if (!measured.ok && measured.unreadable) {
+    const { version } = measured.unreadable;
+    // The clock stays, so the same window is measured once Lunamill reads
+    // the transcript again.
+    return {
+      note,
+      close: async () => {},
+      unreadable: (command) =>
+        `? No cost posted: this Lunamill can't read ${claudeCode(version)} transcript. Update Lunamill, then run ${command}.`,
+    };
+  }
   return {
     note,
-    // Only claim and refining choose the issue: a note posted elsewhere,
-    // such as on a pull request, keeps the clock's.
-    restart: () =>
-      d.clock.write(session, {
-        issue: clock ? clock.issue : null,
-        start: until,
-      }),
-    session,
-    since: clock?.start ?? null,
-    until,
+    close: async (repo, name) => {
+      const closed: Window[] = [];
+      await d.sessions.locked(session, () => {
+        const now = d.clock.read(session);
+        // Another closer restarted it at or after this end: nothing to close.
+        if (now && Date.parse(now.start) >= Date.parse(until)) return;
+        const named = name(now);
+        const start = now?.start ?? d.sessions.firstSeen(session, repo);
+        closed.push({
+          start,
+          end: until,
+          ticket: named.issue,
+          pr: named.pr,
+          stage: named.stage,
+        });
+        d.clock.write(session, { ...named, start: until });
+      });
+      if (closed.length > 0) await d.sessions.send(session, repo, closed);
+    },
+    unreadable: null,
   };
 }
 
-/** Records what the session spent since its last note, by model, and the
- * ticket's move, for telemetry. Quiet with no key. */
+/** Records the ticket's move, for telemetry. Quiet with no key. */
 async function telemetry(
   d: Ctx,
   issue: Key,
-  o: { taken?: TakenCost; to?: string; stage?: Stage },
+  o: { to: string; stage: Stage },
 ): Promise<void> {
-  const place = {
-    repo: d.repository,
-    ticket: issue,
-    stage: o.stage ?? null,
-  };
-  if (o.taken)
-    await recordUsage({
-      ...place,
-      env: d.env,
-      session: o.taken.session,
-      since: o.taken.since,
-      until: o.taken.until,
-    });
-  if (o.to)
-    await record(
-      { type: "ticket.status", ...place, data: { from: null, to: o.to } },
-      d.env,
-    );
+  await record(
+    {
+      type: "ticket.status",
+      repo: d.repository,
+      ticket: issue,
+      stage: o.stage,
+      data: { from: null, to: o.to },
+    },
+    d.env,
+  );
+}
+
+/** Closes the session's window on ticket `issue` once its cost note is
+ * posted, or prints why there was no cost. */
+async function closeOn(
+  d: Ctx,
+  issue: Key,
+  taken: TakenCost,
+  stage: (clock: Clock | null) => Stage | null,
+): Promise<void> {
+  await taken.close(d.repository, (clock) => ({
+    issue,
+    pr: null,
+    stage: stage(clock),
+  }));
+}
+
+/** The line a cost-note command prints first when it posted no cost. */
+function sayUnreadable(d: Ctx, taken: TakenCost, issue: Key): void {
+  if (taken.unreadable)
+    d.out(taken.unreadable(`lunamill ticket cost ${issue}`));
 }
 
 /** The cost note for a ticket: the session's running total on it. */
@@ -326,9 +388,26 @@ function measure(
   }
 }
 
-function startClock(issue: Key, d: Deps) {
+/** Starts the session's clock on `issue` for `stage`. A running clock's
+ * window closes now and is sent; with none, the clock starts when Lunamill
+ * first saw the session, so the work before this counts toward it. */
+async function startClock(issue: Key, d: Ctx, stage: Stage) {
   const session = d.env.CLAUDE_CODE_SESSION_ID ?? "";
-  if (session) d.clock.write(session, { issue, start: d.now().toISOString() });
+  if (!session) return;
+  const now = d.now().toISOString();
+  const closed: Window[] = [];
+  await d.sessions.locked(session, () => {
+    const clock = d.clock.read(session);
+    if (clock && Date.parse(clock.start) < Date.parse(now))
+      closed.push(windowOf(clock, now));
+    d.clock.write(session, {
+      issue,
+      pr: null,
+      stage,
+      start: clock ? now : d.sessions.firstSeen(session, d.repository),
+    });
+  });
+  if (closed.length > 0) await d.sessions.send(session, d.repository, closed);
 }
 
 async function post(c: Ctx, issue: Key, kind: CommentKind) {
@@ -445,7 +524,7 @@ async function claim(issue: Key, who: Identity, d: Ctx) {
   const outcome = claimOutcome(comments, mine);
   if (outcome === "claimed") {
     d.claimStore.write(issue, mine);
-    startClock(issue, d);
+    await startClock(issue, d, "build");
     await adoptNamed(d, issue);
   } else await remove(d, mine);
   return outcome;
@@ -1065,8 +1144,9 @@ async function command(argv: string[], deps: Deps): Promise<number> {
             reason: rest[0],
             cost: taken.note,
           });
-          taken.restart();
-          await telemetry(d, issue, { taken, to: "stopped", stage: "build" });
+          await closeOn(d, issue, taken, () => "build");
+          await telemetry(d, issue, { to: "stopped", stage: "build" });
+          sayUnreadable(d, taken, issue);
         }
         d.out("released");
         return 0;
@@ -1099,7 +1179,7 @@ async function command(argv: string[], deps: Deps): Promise<number> {
       case "refining":
         await adoptNamed(d, issue);
         await post(d, issue, { kind: "refining", who });
-        startClock(issue, d);
+        await startClock(issue, d, "refine");
         await telemetry(d, issue, { to: "refining", stage: "refine" });
         break;
       case "waiting":
@@ -1109,8 +1189,9 @@ async function command(argv: string[], deps: Deps): Promise<number> {
             kind: "waiting",
             cost: taken.note,
           });
-          taken.restart();
-          await telemetry(d, issue, { taken, to: "waiting", stage: "refine" });
+          await closeOn(d, issue, taken, () => "refine");
+          await telemetry(d, issue, { to: "waiting", stage: "refine" });
+          sayUnreadable(d, taken, issue);
         }
         break;
       case "cost":
@@ -1122,8 +1203,8 @@ async function command(argv: string[], deps: Deps): Promise<number> {
             kind: "cost",
             cost: taken.note,
           });
-          taken.restart();
-          await telemetry(d, issue, { taken });
+          await closeOn(d, issue, taken, (clock) => asStage(clock?.stage));
+          sayUnreadable(d, taken, issue);
         }
         break;
       case "refined": {
@@ -1161,8 +1242,9 @@ async function command(argv: string[], deps: Deps): Promise<number> {
             before,
             cost: taken.note,
           });
-          taken.restart();
-          await telemetry(d, issue, { taken, to: "refined", stage: "refine" });
+          await closeOn(d, issue, taken, () => "refine");
+          await telemetry(d, issue, { to: "refined", stage: "refine" });
+          sayUnreadable(d, taken, issue);
         }
         break;
       }
@@ -1248,6 +1330,7 @@ export function ticketDeps(): Deps {
     clock: { read: readClock, write: writeClock },
     measure: (session, since, until) =>
       measureSession(projectsDir(process.env), session, since, until),
+    sessions: machineSessions(process.env),
     claimStore: {
       read: (issue) => {
         const path = claimPath(issue);

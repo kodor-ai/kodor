@@ -27,11 +27,21 @@ import {
 } from "../src/telemetry/emit.mts";
 import { requestKey } from "../src/telemetry/device.mts";
 import { recordRun, runEvents } from "../src/telemetry/publish.mts";
+import { recording } from "../src/telemetry/record.mts";
 import {
-  recording,
-  recordUsage,
-  usageEvents,
-} from "../src/telemetry/record.mts";
+  machineSessions,
+  sendSession,
+  sessionEvents,
+  whereFor,
+  workEvent,
+  type Window,
+} from "../src/telemetry/session-send.mts";
+import {
+  readRecord,
+  writeRecord,
+  type SessionRecord,
+} from "../src/telemetry/sessions.mts";
+import * as telemetryIds from "@lunamill-ai/telemetry";
 import { backoff, send } from "../src/telemetry/send.mts";
 import { apiHost, turnedOff } from "../src/telemetry/settings.mts";
 import { Spool } from "../src/telemetry/spool.mts";
@@ -645,9 +655,6 @@ describe("usage by model", () => {
     );
     expect(rows[0]!.dollars).toBeCloseTo(0.008, 9);
     expect(rows[2]!.dollars).toBeNull();
-    expect(usageEvents(rows, { repo: "acme/app" })[2]!.data).not.toHaveProperty(
-      "usd",
-    );
   });
 });
 
@@ -793,127 +800,303 @@ describe("active time", () => {
   });
 });
 
-describe("a cost note's events", () => {
-  const transcript = (...lines: object[]) => {
-    const config = join(dir, "claude");
-    fs.mkdirSync(join(config, "projects", "p"), { recursive: true });
+describe("a session's send", () => {
+  const SESSION = "s1";
+  const FIRST = "2026-11-29T12:00:00.000Z";
+  const at = (m: number, sec = 0) =>
+    `2026-11-29T12:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}.000Z`;
+  const config = () => join(dir, "claude");
+  const write = (name: string, lines: object[]) => {
+    fs.mkdirSync(join(config(), "projects", "p", SESSION, "subagents"), {
+      recursive: true,
+    });
     fs.writeFileSync(
-      join(config, "projects", "p", "s1.jsonl"),
+      join(config(), "projects", "p", name),
       lines.map((l) => JSON.stringify(l)).join("\n"),
     );
-    return config;
   };
-  const reply = (time: string, usage: boolean) => ({
+  const reply = (time: string, id: string, extra: object = {}) => ({
     type: "assistant",
-    timestamp: `2026-11-29T${time}:00Z`,
-    requestId: time,
+    timestamp: time,
+    requestId: id,
     message: {
       model: "claude-opus-5-5",
-      ...(usage ? { usage: { input_tokens: 10, output_tokens: 1 } } : {}),
+      usage: { input_tokens: 10, output_tokens: 1 },
+      ...extra,
     },
   });
-  const noted = async (
-    config: string,
-    read?: (path: string) => string,
-    window: { since: string | null; until: string | null } = {
-      since: null,
-      until: null,
+  const user = (time: string) => ({
+    type: "user",
+    timestamp: time,
+    message: {
+      content: [{ type: "tool_result", tool_use_id: "t", content: "ok" }],
     },
-  ) => {
-    const { f, calls } = fakeFetch();
-    await recordUsage(
-      {
-        env: {
-          ...env,
-          LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
-          CLAUDE_CONFIG_DIR: config,
-        },
-        session: "s1",
-        ...window,
-        repo: "acme/app",
-        ticket: "12",
-        pr: 7,
-        stage: "answer",
+  });
+  const skill = (time: string, id: string) => [
+    {
+      type: "assistant",
+      timestamp: time,
+      requestId: `r-${id}`,
+      message: {
+        model: "claude-opus-5-5",
+        usage: { input_tokens: 1, output_tokens: 1 },
+        content: [
+          { type: "tool_use", id, name: "Skill", input: { skill: "deploy" } },
+        ],
       },
-      { fetch: f, cwd: dir, ...(read ? { read } : {}) },
+    },
+    {
+      type: "user",
+      timestamp: time,
+      isMeta: true,
+      sourceToolUseID: id,
+      message: {
+        content: [
+          {
+            type: "text",
+            text: "Base directory for this skill: /home/x/skills/deploy\n\nGo.",
+          },
+        ],
+      },
+    },
+  ];
+  const on = () => ({
+    ...env,
+    LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
+    CLAUDE_CONFIG_DIR: config(),
+  });
+  const record = (over: Partial<SessionRecord> = {}): SessionRecord => {
+    const r: SessionRecord = {
+      session: SESSION,
+      transcript: join(config(), "projects", "p", `${SESSION}.jsonl`),
+      root: dir,
+      repo: "acme/app",
+      clock: join(dir, "clock"),
+      firstSeen: FIRST,
+      taken: [],
+      ...over,
+    };
+    writeRecord(on(), r);
+    return r;
+  };
+  const sendWith = async (
+    r: SessionRecord,
+    o: { windows?: Window[]; final?: boolean; answer?: Response } = {},
+  ) => {
+    const { f, calls } = fakeFetch(...(o.answer ? [o.answer] : []));
+    await sendSession(
+      r,
+      { env: on(), windows: o.windows ?? [], final: o.final ?? false },
+      { fetch: f, cwd: dir },
     );
     return calls.flatMap((c) => sentEvents(c.init));
   };
 
-  it("sends the session's active time with its usage, in the same place", async () => {
-    const events = await noted(
-      transcript(reply("12:00", true), reply("12:03", true)),
-    );
-    const active = events.find((e) => e.type === "session.active");
-    expect(active).toMatchObject({
-      repo: "acme/app",
+  it("sends each request, stretch, run, and the window it closed, from first seen on, with no ticket on any but the window", async () => {
+    write(`${SESSION}.jsonl`, [
+      reply("2026-11-29T11:59:00.000Z", "old"),
+      user(at(0)),
+      ...skill(at(0, 30), "toolu_s"),
+      reply(at(1), "req_1"),
+      user(at(2)),
+      reply(at(3), "req_2"),
+      user(at(4)),
+    ]);
+    const window: Window = {
+      start: "2026-11-29T11:00:00.000Z",
+      end: at(4),
       ticket: "12",
-      pr: 7,
-      stage: "answer",
-      session: "s1",
-      data: { ms: 180_000 },
-    });
-    expect(events.filter((e) => e.type === "session.usage")).toHaveLength(1);
+      pr: null,
+      stage: "refine",
+    };
+    const events = await sendWith(record(), { windows: [window] });
+    const byType = (t: string) => events.filter((e) => e.type === t);
+
+    expect(byType("session.request").map((e) => e.data)).toEqual([
+      expect.objectContaining({
+        model: "claude-opus-5-5",
+        input: 1,
+        agent: null,
+      }),
+      expect.objectContaining({ input: 10, output: 1, agent: null }),
+      expect.objectContaining({ input: 10, agent: null }),
+    ]);
+    expect(
+      byType("session.request").every(
+        (e) => e.ticket === null && e.stage === null,
+      ),
+    ).toBe(true);
+    expect(byType("session.working")).toEqual([
+      expect.objectContaining({
+        at: at(4),
+        data: { start: FIRST },
+        ticket: null,
+      }),
+    ]);
+    expect(byType("run.started").map((e) => e.data)).toEqual([
+      { run: "toolu_s", kind: "skill", source: "personal", parent: null },
+    ]);
+    // The window starts at first seen, not the clock's start before it.
+    expect(byType("session.work")).toEqual([
+      expect.objectContaining({
+        at: at(4),
+        ticket: "12",
+        stage: "refine",
+        session: SESSION,
+        repo: "acme/app",
+        data: { start: FIRST },
+      }),
+    ]);
   });
 
-  it("sends active time even when the session's replies carry no usage", async () => {
-    const events = await noted(
-      transcript(reply("12:00", false), reply("12:02", false)),
+  it("names a window's pull request and no ticket", () => {
+    const e = workEvent(
+      { start: at(0), end: at(5), ticket: "12", pr: 31, stage: "build" },
+      {
+        session: SESSION,
+        firstSeen: FIRST,
+        repo: "acme/app",
+        ids: telemetryIds,
+      },
     );
-    expect(events.map((e) => [e.type, e.data])).toEqual([
-      ["session.active", { ms: 120_000 }],
-    ]);
+    expect(e).toMatchObject({ ticket: null, pr: 31 });
+    expect(
+      workEvent(
+        { start: at(5), end: at(5), ticket: "12", pr: null, stage: "build" },
+        {
+          session: SESSION,
+          firstSeen: FIRST,
+          repo: "acme/app",
+          ids: telemetryIds,
+        },
+      ),
+    ).toBeNull();
   });
 
-  it("sends usage and active time from its start up to its end time, and the rest from there", async () => {
-    const config = transcript(
-      reply("12:00", true),
-      reply("12:03", true),
-      reply("12:05", true),
-    );
-    const sent = async (since: string | null, until: string | null) =>
-      (await noted(config, undefined, { since, until })).map((e) => {
-        const data = e.data as { input?: number; ms?: number };
-        return [e.type, data.input ?? data.ms];
-      });
-    const end = "2026-11-29T12:04:00Z";
-
-    expect(await sent(null, end)).toEqual([
-      ["session.usage", 20],
-      ["session.active", 240_000],
+  it("leaves out a transcript's newest request at a command's send, and sends it at the session's end", async () => {
+    write(`${SESSION}.jsonl`, [
+      reply(at(1), "req_1"),
+      user(at(2)),
+      reply(at(3), "req_2"),
     ]);
-    expect(await sent(end, null)).toEqual([
-      ["session.usage", 10],
-      ["session.active", 60_000],
-    ]);
+    const r = record();
+    const ids = (events: TelemetryEvent[]) =>
+      events.filter((e) => e.type === "session.request").length;
+    expect(ids(await sendWith(r))).toBe(1);
+    expect(ids(await sendWith(r, { final: true }))).toBe(2);
   });
 
-  it("sends no active time when the session did no work", async () => {
-    const events = await noted(transcript(reply("12:00", true)));
-    expect(events.map((e) => e.type)).toEqual(["session.usage"]);
-  });
-
-  it("reads no transcript with telemetry off", async () => {
+  it("reads no transcript, and sends nothing, with telemetry off", async () => {
+    write(`${SESSION}.jsonl`, [reply(at(1), "req_1"), user(at(2))]);
     const read = vi.fn(() => {
       throw new Error("read");
     });
-    const config = transcript(reply("12:00", true), reply("12:03", true));
-    await recordUsage(
+    const { f, calls } = fakeFetch();
+    await sendSession(
+      record(),
       {
-        env: {
-          ...env,
-          LUNAMILL_TELEMETRY: "off",
-          LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
-          CLAUDE_CONFIG_DIR: config,
-        },
-        session: "s1",
-        since: null,
-        until: null,
-        repo: "acme/app",
+        env: { ...on(), LUNAMILL_TELEMETRY: "off" },
+        windows: [],
+        final: true,
       },
-      { read },
+      { fetch: f, read },
     );
     expect(read).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+
+  it("sends a stretch again, under a new ID, once it has grown", async () => {
+    const lines = [user(at(0)), reply(at(1), "req_1"), user(at(2))];
+    write(`${SESSION}.jsonl`, lines);
+    const r = record();
+    const first = (await sendWith(r)).filter(
+      (e) => e.type === "session.working",
+    );
+    write(`${SESSION}.jsonl`, [...lines, reply(at(3), "req_2"), user(at(4))]);
+    const second = (await sendWith(readRecord(on(), SESSION)!)).filter(
+      (e) => e.type === "session.working",
+    );
+    expect(first.map((e) => e.at)).toEqual([at(2)]);
+    expect(second.map((e) => e.at)).toEqual([at(4)]);
+    expect(second[0]!.id).not.toBe(first[0]!.id);
+  });
+
+  it("marks taken what the app took, and makes again what it rejected or the queue dropped, never twice", async () => {
+    write(`${SESSION}.jsonl`, [
+      user(at(0)),
+      reply(at(1), "req_1"),
+      user(at(2)),
+      reply(at(3), "req_2"),
+      user(at(4)),
+    ]);
+    const r = record();
+    // The app rejects the second event of the batch.
+    const first = await sendWith(r, {
+      answer: Response.json(
+        { accepted: 2, duplicates: 0, rejected: [{ index: 1, reason: "x" }] },
+        { status: 202 },
+      ),
+    });
+    const rejected = first[1]!.id;
+    const taken = readRecord(on(), SESSION)!.taken;
+    expect(taken).toHaveLength(first.length - 1);
+    expect(taken).not.toContain(rejected);
+
+    // A send that cannot reach the app leaves its events in the queue; the
+    // next send adds none of them again.
+    const down = vi.fn(async () => {
+      throw new Error("down");
+    }) as unknown as typeof fetch;
+    await sendSession(
+      readRecord(on(), SESSION)!,
+      { env: on(), windows: [], final: false },
+      { fetch: down },
+    );
+    const spool = new Spool(join(dir, "spool"));
+    const queued = spool.list().map((q) => q.event.id);
+    expect(queued).toEqual([rejected]);
+    await sendSession(
+      readRecord(on(), SESSION)!,
+      { env: on(), windows: [], final: false },
+      { fetch: down, send: false },
+    );
+    expect(spool.list().map((q) => q.event.id)).toEqual([rejected]);
+
+    // The queue drops it: the next send makes it again.
+    spool.remove(spool.list().map((q) => q.file));
+    spool.saveState({ ...spool.state(), next: 0 });
+    const again = await sendWith(readRecord(on(), SESSION)!);
+    expect(again.map((e) => e.id)).toEqual([rejected]);
+  });
+
+  it("sends the requests and stretches when the runs cannot be read, and says why", () => {
+    const text = [
+      user(at(0)),
+      ...skill(at(0, 30), "toolu_s"),
+      reply(at(1), "req_1"),
+      user(at(2)),
+    ]
+      .map((l) => JSON.stringify(l))
+      .join("\n");
+    const failed = vi.fn();
+    const events = sessionEvents(
+      [{ path: "x", text, agent: null, meta: null }],
+      {
+        session: SESSION,
+        repo: null,
+        firstSeen: FIRST,
+        final: true,
+        where: { ...whereFor(dir, on()), plugins: null as never },
+        ids: telemetryIds,
+        failed,
+      },
+    );
+    expect(failed).toHaveBeenCalled();
+    expect(events.map((e) => e.type)).toEqual([
+      "session.request",
+      "session.request",
+      "session.working",
+    ]);
   });
 });
 
@@ -1262,13 +1445,11 @@ describe("an event that is not recorded", () => {
     fs.mkdirSync(join(config, "projects", "p", "s1.jsonl"), {
       recursive: true,
     });
-    await recordUsage({
-      env: { ...on(), CLAUDE_CONFIG_DIR: config },
-      session: "s1",
-      since: null,
-      until: null,
-      repo: "acme/app",
-    });
+    await machineSessions({ ...on(), CLAUDE_CONFIG_DIR: config }).send(
+      "s1",
+      "acme/app",
+      [],
+    );
     expect((await status())[0]).toMatch(
       /^On, but the last event was not recorded: EISDIR: .*\.$/,
     );

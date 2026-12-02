@@ -1,3 +1,4 @@
+import { memorySessions } from "./memory-sessions.ts";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 afterEach(() => vi.restoreAllMocks());
@@ -810,6 +811,7 @@ describe("lunamill ticket ready", () => {
       startOrder: async () => {},
       runner: () => ({ thisRun: () => null }),
       startSync: async () => {},
+      sessions: memorySessions(() => "2026-11-09T12:00:00Z").sessions,
       settings: async () => settings,
       env: { CLAUDE_CODE_SESSION_ID: "s" },
       sleep: async () => {},

@@ -13,6 +13,7 @@ import type {
 } from "@lunamill-ai/telemetry";
 import { installedVersion } from "../lib/docs-page.mts";
 import { send, type Sent } from "./send.mts";
+import { markTaken } from "./sessions.mts";
 import { apiUrl, spoolDir, telemetryKey, turnedOff } from "./settings.mts";
 import { Spool } from "./spool.mts";
 
@@ -174,6 +175,7 @@ export async function emit(
       version,
       now: d.now,
       fetch: d.fetch,
+      taken: (events) => markTaken(d.env, events),
     });
     return refused !== null && sent.state !== "failed"
       ? {
