@@ -167,7 +167,7 @@ export const COMMANDS: Command[] = [
   },
   ...(["login", "logout", "telemetry"] as const).map((word): Command => ({
     words: [word],
-    args: word === "telemetry" ? "status|show|flush|tickets" : "",
+    args: word === "telemetry" ? "status|show|flush|report" : "",
     reads: "person",
     hidden: true,
     run: async (argv) =>

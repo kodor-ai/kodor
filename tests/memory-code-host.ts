@@ -325,7 +325,7 @@ export function memoryCodeHost(
     async pullHistory(n) {
       called("pullHistory", n);
       const found = options.histories?.find((h) => h.number === n);
-      if (!found) throw new NotFoundError(`No pull request #${n}`);
+      if (!found) throw new NotFoundError(`pull request #${n}`);
       const { updatedAt: _, ...history } = found;
       return history;
     },
@@ -353,7 +353,7 @@ export function memoryCodeHost(
       const found = options.runs?.find(
         (r) => r.id === run && r.attempt === attempt,
       );
-      if (!found) throw new NotFoundError(`No attempt ${attempt} of ${run}`);
+      if (!found) throw new NotFoundError(`attempt ${attempt} of run ${run}`);
       const { branch: _, ...rest } = found;
       return rest;
     },

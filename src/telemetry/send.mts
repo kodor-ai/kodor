@@ -22,7 +22,7 @@ export type SendDeps = {
 };
 
 export type Sent =
-  | { state: "sent"; events: number; rejected: number }
+  | { state: "sent"; events: number; rejected: number; accepted: number }
   | { state: "nothing" }
   | { state: "waiting"; until: number }
   | { state: "failed"; reason: string; sent: number };
@@ -43,6 +43,7 @@ export async function send(d: SendDeps, force = false): Promise<Sent> {
   const budget = d.timeoutMs ?? TIMEOUT_MS;
   let sent = 0;
   let rejected = 0;
+  let accepted = 0;
   for (let i = 0; i < queued.length;) {
     const batch = [];
     let bytes = 0;
@@ -98,7 +99,9 @@ export async function send(d: SendDeps, force = false): Promise<Sent> {
     }
     d.spool.remove(batch.map((q) => q.file));
     sent += batch.length;
-    rejected += await rejectedIn(response);
+    const answer = await answerOf(response);
+    rejected += answer.rejected;
+    accepted += answer.accepted;
   }
   const done: SendState = {
     ...state,
@@ -108,16 +111,25 @@ export async function send(d: SendDeps, force = false): Promise<Sent> {
     lastSent: new Date(d.now()).toISOString(),
   };
   d.spool.saveState(done);
-  return { state: "sent", events: sent, rejected };
+  return { state: "sent", events: sent, rejected, accepted };
 }
 
-/** How many events the answer lists as rejected: those the API does not
- * know, such as a type newer than itself. */
-async function rejectedIn(response: Response): Promise<number> {
+/** How many events the answer lists as rejected, those the API does not
+ * know, such as a type newer than itself, and how many it stored that it
+ * did not already have. */
+async function answerOf(
+  response: Response,
+): Promise<{ rejected: number; accepted: number }> {
   try {
-    const body = (await response.json()) as { rejected?: unknown };
-    return Array.isArray(body.rejected) ? body.rejected.length : 0;
+    const body = (await response.json()) as {
+      rejected?: unknown;
+      accepted?: unknown;
+    };
+    return {
+      rejected: Array.isArray(body.rejected) ? body.rejected.length : 0,
+      accepted: typeof body.accepted === "number" ? body.accepted : 0,
+    };
   } catch {
-    return 0;
+    return { rejected: 0, accepted: 0 };
   }
 }

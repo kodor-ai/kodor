@@ -1,42 +1,22 @@
-// `lunamill telemetry tickets`: sends lunamill.ai whether each ticket is
-// done, as its ticket system says. Every run sends every state from the last
-// 180 days again, each with an ID made from the fact, so the app stores each
-// once, and a failed send, an app too old to know the event, and the first
-// run's backfill need nothing more.
-import { createHash } from "node:crypto";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import type { TelemetryEvent } from "@lunamill-ai/telemetry";
-import { installedVersion } from "../lib/docs-page.mts";
-import type { Key, Tickets, TicketState } from "../tickets/types.mts";
-import { loadTelemetry } from "./emit.mts";
-import { send } from "./send.mts";
-import { apiUrl, telemetryKey, turnedOff } from "./settings.mts";
-import { Spool } from "./spool.mts";
+// Whether each ticket is done, as its ticket system says, and when each card
+// moved to Ready, as `lunamill telemetry report` and `lunamill ticket ready`
+// send them. Each event's ID is made from its fact, so the app stores each
+// once however often it is sent.
+import type { Emitted } from "./emit.mts";
+import type { Key, TicketState } from "../tickets/types.mts";
 
-type Env = Record<string, string | undefined>;
+type Ids = Pick<
+  typeof import("@lunamill-ai/telemetry"),
+  "ticketStateId" | "readyId"
+>;
 
-const WINDOW_MS = 180 * 24 * 60 * 60 * 1000;
+/** A move to Ready, as the board records it. */
+export type Move = { key: Key; at: string };
 
-/** The namespace of every ticket state's ID. Never changed: a new one
- * would store every state again. */
-const NAMESPACE = "3f1c8a52-7d4e-4b9a-a6c2-5e0d9b7f2c14";
+const iso = (at: string) => new Date(at).toISOString();
 
-/** A name-based UUID, version 5 (SHA-1), as RFC 9562 makes it. */
-export function uuidV5(namespace: string, name: string): string {
-  const hash = createHash("sha1")
-    .update(Buffer.from(namespace.replaceAll("-", ""), "hex"))
-    .update(name, "utf8")
-    .digest();
-  hash[6] = (hash[6]! & 0x0f) | 0x50;
-  hash[8] = (hash[8]! & 0x3f) | 0x80;
-  const hex = hash.subarray(0, 16).toString("hex");
-  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20)}`;
-}
-
-/** One event for each state, each with its fact's ID: the same ticket,
- * state, and start give the same ID whichever repository sends it. */
+/** One event for each state: the same ticket, state, and start give the
+ * same ID whichever repository sends it. */
 export function stateEvents(
   states: TicketState[],
   o: {
@@ -45,125 +25,60 @@ export function stateEvents(
     /** The repository the command runs in. */
     repo: string;
     home: (key: Key) => string | null;
-    where?: "local" | "cloud";
-    version?: string | null;
+    ids: Ids;
   },
-): TelemetryEvent<"ticket.state">[] {
-  return states.map((s) => {
-    const at = new Date(s.at).toISOString();
-    return {
-      id: uuidV5(
-        NAMESPACE,
-        `${o.type}:${o.home(s.key) ?? ""}#${s.key}|${s.state}|${at}`,
-      ),
-      v: 1,
-      type: "ticket.state",
-      at,
-      where: o.where ?? "local",
-      repo: o.repo,
-      ticket: s.key,
-      pr: null,
-      stage: null,
-      session: null,
-      lunamill: o.version ?? null,
-      skills: null,
-      data: { state: s.state },
-    };
-  });
+): Emitted<"ticket.state">[] {
+  return states.map((s) => ({
+    id: o.ids.ticketStateId(o.type, o.home(s.key), s.key, s.state, s.at),
+    at: iso(s.at),
+    type: "ticket.state",
+    repo: o.repo,
+    ticket: s.key,
+    pr: null,
+    stage: null,
+    session: null,
+    data: { state: s.state },
+  }));
 }
 
-export type Opened = {
-  tickets: Tickets;
-  repository: string;
-  type: string;
-  /** The lunamill label's name in this repository. */
-  label: string;
-};
-
-export type StatesDeps = {
-  env: Env;
-  fetch: typeof fetch;
-  now: () => number;
-  out: (line: string) => void;
-  err: (line: string) => void;
-  tickets: () => Promise<Opened>;
-};
-
-/** The repository's ticket system, as its settings name it. */
-export async function openFromSettings(): Promise<Opened> {
-  const { loadSettings } = await import("../config.mts");
-  const { openTickets } = await import("../tickets/index.mts");
-  const settings = await loadSettings();
-  const { tickets } = await openTickets(settings, {
-    repository: settings.repository,
-    board: null,
-  });
-  return {
-    tickets,
-    repository: settings.repository,
-    type: settings.tickets.type,
-    label: settings.tickets.labels.lunamill,
-  };
+/** One `ticket.status` `ready` for each move, with the ID every run and
+ * command gives that move. */
+export function readyEvents(
+  moves: Move[],
+  o: { repo: string; ids: Ids },
+): Emitted<"ticket.status">[] {
+  return moves.map((m) => ({
+    id: o.ids.readyId(o.repo, m.key, m.at),
+    at: iso(m.at),
+    type: "ticket.status",
+    repo: o.repo,
+    ticket: m.key,
+    pr: null,
+    stage: "refine",
+    session: null,
+    data: { from: null, to: "ready" },
+  }));
 }
 
-export async function reportStates(d: StatesDeps): Promise<number> {
-  const key = telemetryKey(d.env);
-  if (turnedOff(process.env) || turnedOff(d.env) || !key) {
-    d.out("Telemetry is off: sent nothing.");
-    return 0;
-  }
-  const { SCHEMA_VERSION, validateEvent } = await loadTelemetry();
-  const opened = await d.tickets();
-  const states = await opened.tickets.states({
-    label: opened.label,
-    since: new Date(d.now() - WINDOW_MS),
-  });
-  const version = installedVersion();
-  const events = stateEvents(states, {
-    type: opened.type,
-    repo: opened.repository,
-    home: (k) => opened.tickets.home(k),
-    where: d.env.GITHUB_ACTIONS === "true" ? "cloud" : "local",
-    version,
-  });
-  // A spool of its own, removed after, so nothing is left for a later
-  // command and nothing waiting on the machine goes with it.
-  const dir = mkdtempSync(join(tmpdir(), "lunamill-ticket-states-"));
+/** The moves the board sync's job handed over, as `lunamill board
+ * ready-moves` writes them, or null when the text is not that list. */
+export function movesOf(text: string | undefined): Move[] | null {
+  if (text === undefined) return null;
+  let moves: unknown;
   try {
-    const spool = new Spool(dir);
-    for (const e of events) {
-      const checked = validateEvent({ ...e, v: SCHEMA_VERSION });
-      if (!checked.ok) throw new Error(`ticket.state: ${checked.reason}`);
-      spool.add(checked.event, d.now());
-    }
-    const sent = await send(
-      {
-        spool,
-        url: apiUrl(d.env),
-        key: key.key,
-        version,
-        now: d.now,
-        fetch: d.fetch,
-        timeoutMs: 30_000,
-      },
-      true,
-    );
-    switch (sent.state) {
-      case "failed":
-        d.err(`✗ ${sent.reason}. Sent ${sent.sent} ticket states before it.`);
-        return 1;
-      case "sent":
-        d.out(
-          sent.rejected > 0
-            ? `Sent ${sent.events} ticket states; the app rejected ${sent.rejected}.`
-            : `Sent ${sent.events} ticket states.`,
-        );
-        return 0;
-      default:
-        d.out("No ticket states to send.");
-        return 0;
-    }
-  } finally {
-    rmSync(dir, { recursive: true, force: true });
+    moves = JSON.parse(text);
+  } catch {
+    return null;
   }
+  if (
+    !Array.isArray(moves) ||
+    !moves.every(
+      (m) =>
+        typeof m?.key === "string" &&
+        typeof m?.at === "string" &&
+        !Number.isNaN(Date.parse(m.at)),
+    )
+  )
+    return null;
+  return moves.map((m: Move) => ({ key: m.key, at: m.at }));
 }

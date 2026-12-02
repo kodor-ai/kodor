@@ -771,7 +771,7 @@ export function githubCodeHost(o: {
         data: { repository: { pullRequest: GraphHistory | null } };
       }>(PULL_HISTORY_QUERY, { owner, name, number: n });
       const pull = read.data.repository.pullRequest;
-      if (!pull) throw new NotFoundError(`No pull request #${n}`);
+      if (!pull) throw new NotFoundError(`pull request #${n}`);
       return historyOf(pull);
     },
     async pullHistories(since) {
