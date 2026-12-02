@@ -150,6 +150,26 @@ describe("pull request reads", () => {
     ]);
   });
 
+  it("reads every page of a commit's check runs, each run once", async () => {
+    const runs = (from: number, to: number) => ({
+      total_count: 104,
+      check_runs: Array.from({ length: to - from + 1 }, (_, at) => ({
+        id: from + at,
+        name: `check ${from + at}`,
+        status: "completed",
+        conclusion: "skipped",
+      })),
+    });
+    const { p } = pulls([
+      [/commits\/h\/check-runs.*page=2/, runs(100, 104)],
+      [/commits\/h\/check-runs/, runs(1, 100)],
+    ]);
+
+    expect((await p.checkRuns("h")).map((c) => c.id)).toEqual(
+      Array.from({ length: 104 }, (_, at) => at + 1),
+    );
+  });
+
   it("reads what a check wrote about its own result, its title and its summary", async () => {
     const run = (id: number, output?: object) => ({
       id,

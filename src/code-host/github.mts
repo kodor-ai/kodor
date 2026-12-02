@@ -435,6 +435,20 @@ export function githubClosesIn(text: string, repository: string): string[] {
   return [...new Set(found)];
 }
 
+/** Every item of a list GitHub wraps in an object, page by page. */
+async function paged<T>(t: Transport, path: string, key: string): Promise<T[]> {
+  const all: T[] = [];
+  for (let page = 1; ; page++) {
+    const listed = await t.rest<Record<string, T[]>>(
+      "GET",
+      `${path}?per_page=100&page=${page}`,
+    );
+    const items = listed[key] ?? [];
+    all.push(...items);
+    if (items.length < 100) return all;
+  }
+}
+
 export function githubCodeHost(o: {
   transport: Transport;
   repository: string;
@@ -618,12 +632,16 @@ export function githubCodeHost(o: {
       return repo.owner.type === "Organization";
     },
     canWrite: (login) => writeAccess(t, o.repository, login),
+    // A run that lands between two pages' reads pushes one already read
+    // onto the next page.
     async checkRuns(sha) {
-      const answer = await t.rest<{ check_runs: RestCheckRun[] }>(
-        "GET",
-        `${API}/commits/${sha}/check-runs?per_page=100`,
+      const runs = await paged<RestCheckRun>(
+        t,
+        `${API}/commits/${sha}/check-runs`,
+        "check_runs",
       );
-      return answer.check_runs.map((c): CheckRun => ({
+      const once = [...new Map(runs.map((c) => [c.id, c])).values()];
+      return once.map((c): CheckRun => ({
         id: c.id,
         name: c.name,
         status: c.status,
@@ -1206,19 +1224,6 @@ export function githubOrganization(o: {
       throw error;
     }
   };
-  /** Every item of a list GitHub wraps in an object, page by page. */
-  const paged = async <T,>(path: string, key: string): Promise<T[]> => {
-    const all: T[] = [];
-    for (let page = 1; ; page++) {
-      const listed = await t.rest<Record<string, T[]>>(
-        "GET",
-        `${path}?per_page=100&page=${page}`,
-      );
-      const items = listed[key] ?? [];
-      all.push(...items);
-      if (items.length < 100) return all;
-    }
-  };
   const store = async (
     kind: "secret" | "variable",
     name: string,
@@ -1247,7 +1252,7 @@ export function githubOrganization(o: {
         app_slug: string;
         repository_selection: string;
         html_url: string;
-      }>(`${ORG}/installations`, "installations")
+      }>(t, `${ORG}/installations`, "installations")
     ).find((i) => i.client_id === clientId);
     if (!found) return null;
     const app = await t
@@ -1352,12 +1357,13 @@ export function githubOrganization(o: {
     },
 
     secretNames: async () =>
-      (await paged<{ name: string }>(`${ORG}/actions/secrets`, "secrets")).map(
-        (x) => x.name,
-      ),
+      (
+        await paged<{ name: string }>(t, `${ORG}/actions/secrets`, "secrets")
+      ).map((x) => x.name),
     secrets: async () =>
       (
         await paged<{ name: string; updated_at?: string }>(
+          t,
           `${ORG}/actions/secrets`,
           "secrets",
         )
