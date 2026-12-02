@@ -4,8 +4,13 @@ import {
   homeOf,
   pullStateId,
   readyId,
+  requestId,
+  runEndedId,
+  runStartedId,
   ticketStateId,
   uuidV5,
+  workId,
+  workingId,
 } from "@lunamill-ai/telemetry";
 import { stateEvents } from "../src/telemetry/ticket-states.mts";
 
@@ -64,6 +69,51 @@ describe("an ID made from a fact", () => {
       readyId("acme/app", "12", "2026-11-02T09:00:01Z"),
     ])
       expect(other).not.toBe(id);
+  });
+
+  it("gives a request one ID for its own ID, and another for another", () => {
+    const id = requestId({ requestId: "req_011CXa" });
+    expect(requestId({ requestId: "req_011CXa", message: "msg_1" })).toBe(id);
+    expect(requestId({ requestId: "req_011CXb" })).not.toBe(id);
+  });
+
+  it("makes a request's ID from the message's ID, then the entry's, when it has no request ID", () => {
+    const byMessage = requestId({ message: "msg_1", entry: "e1" });
+    expect(requestId({ message: "msg_1", entry: "e2" })).toBe(byMessage);
+    expect(requestId({ entry: "e1" })).not.toBe(byMessage);
+    expect(requestId({ entry: "e1" })).toBe(requestId({ entry: "e1" }));
+    // "request:msg_1" and "message:msg_1" are two names.
+    expect(requestId({ requestId: "msg_1" })).not.toBe(byMessage);
+  });
+
+  it("gives a stretch of working time one ID for its session, start, and end, and another when any differs", () => {
+    const [s, a, b] = ["s1", "2026-12-02T22:00:00Z", "2026-12-02T22:10:00Z"];
+    const id = workingId(s, a, b);
+    expect(workingId(s, "2026-12-02T22:00:00.000Z", b)).toBe(id);
+    for (const other of [
+      workingId("s2", a, b),
+      workingId(s, "2026-12-02T22:00:01Z", b),
+      workingId(s, a, "2026-12-02T22:10:01Z"),
+    ])
+      expect(other).not.toBe(id);
+  });
+
+  it("gives a window one ID for its session and start, and another when either differs", () => {
+    const id = workId("s1", "2026-12-02T22:00:00Z");
+    expect(workId("s1", "2026-12-02T22:00:00.000Z")).toBe(id);
+    expect(workId("s2", "2026-12-02T22:00:00Z")).not.toBe(id);
+    expect(workId("s1", "2026-12-02T22:00:01Z")).not.toBe(id);
+  });
+
+  it("gives a run's start one ID for its run, and its end one for its run and time", () => {
+    expect(runStartedId("toolu_1")).toBe(runStartedId("toolu_1"));
+    expect(runStartedId("toolu_2")).not.toBe(runStartedId("toolu_1"));
+    const at = "2026-12-02T22:00:00Z";
+    const id = runEndedId("toolu_1", at);
+    expect(runEndedId("toolu_1", "2026-12-02T22:00:00.000Z")).toBe(id);
+    expect(runEndedId("toolu_2", at)).not.toBe(id);
+    expect(runEndedId("toolu_1", "2026-12-02T22:00:01Z")).not.toBe(id);
+    expect(runEndedId("toolu_1", at)).not.toBe(runStartedId("toolu_1"));
   });
 
   it("reads a ticket's home from its repository and key", () => {

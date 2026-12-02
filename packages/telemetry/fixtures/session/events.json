@@ -1,0 +1,223 @@
+[
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "4086228d-99ec-576b-be4c-da1f61f0ce03",
+    "at": "2026-12-02T21:53:45.450Z",
+    "type": "session.request",
+    "data": {
+      "model": "claude-haiku-5-5",
+      "input": 2,
+      "cacheWrite5m": 0,
+      "cacheWrite1h": 14528,
+      "cacheRead": 23909,
+      "output": 105,
+      "usd": 0.003197,
+      "agent": null
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "dfb16177-0947-5805-994e-44e8152546f4",
+    "at": "2026-12-02T21:53:46.550Z",
+    "type": "session.request",
+    "data": {
+      "model": "claude-haiku-5-5",
+      "input": 2,
+      "cacheWrite5m": 0,
+      "cacheWrite1h": 3070,
+      "cacheRead": 38437,
+      "output": 183,
+      "usd": 0.00109,
+      "agent": null
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "4f4f1d9f-bd5c-5105-a8db-ea575839d149",
+    "at": "2026-12-02T21:53:47.496Z",
+    "type": "session.request",
+    "data": {
+      "model": "claude-haiku-5-5",
+      "input": 2,
+      "cacheWrite5m": 30824,
+      "cacheWrite1h": 0,
+      "cacheRead": 0,
+      "output": 3,
+      "usd": 0.003855,
+      "agent": "toolu_014WZ7hdBuYgQtqp5Hoh3HVh"
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "34d03aae-6822-5cf3-8719-5f0225675535",
+    "at": "2026-12-02T21:53:48.112Z",
+    "type": "session.request",
+    "data": {
+      "model": "claude-haiku-5-5",
+      "input": 2,
+      "cacheWrite5m": 0,
+      "cacheWrite1h": 712,
+      "cacheRead": 41507,
+      "output": 170,
+      "usd": 0.000643,
+      "agent": null
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "48e8dd40-728d-570a-a924-d8a340c5dfaf",
+    "at": "2026-12-02T21:53:50.146Z",
+    "type": "session.request",
+    "data": {
+      "model": "claude-haiku-5-5",
+      "input": 4,
+      "cacheWrite5m": 0,
+      "cacheWrite1h": 727,
+      "cacheRead": 42219,
+      "output": 88,
+      "usd": 0.000612,
+      "agent": null
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "7fe3db83-abe4-5b4f-a24a-9d70d80c6b1b",
+    "at": "2026-12-02T21:53:51.600Z",
+    "type": "session.request",
+    "data": {
+      "model": "claude-haiku-5-5",
+      "input": 2,
+      "cacheWrite5m": 0,
+      "cacheWrite1h": 125,
+      "cacheRead": 42946,
+      "output": 12,
+      "usd": 0.000461,
+      "agent": null
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "f343b32f-78a5-5d79-b1e1-4667f8d84ea1",
+    "at": "2026-12-02T21:53:45.450Z",
+    "type": "session.working",
+    "data": {
+      "start": "2026-12-02T21:53:44.340Z"
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "b8705bbe-5435-5ba6-96de-c7a34a61c25d",
+    "at": "2026-12-02T21:53:48.112Z",
+    "type": "session.working",
+    "data": {
+      "start": "2026-12-02T21:53:45.466Z"
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "44a18266-dd48-5ef1-bfda-0690d4a49f66",
+    "at": "2026-12-02T21:53:51.600Z",
+    "type": "session.working",
+    "data": {
+      "start": "2026-12-02T21:53:49.205Z"
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "2887914a-fe8c-544a-a083-3de15949c803",
+    "at": "2026-12-02T21:53:45.450Z",
+    "type": "run.started",
+    "data": {
+      "run": "toolu_01PU7NrUvbw52jQMtwEG7hVR",
+      "kind": "skill",
+      "name": "greet",
+      "source": "repository",
+      "parent": null
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "523d1dec-833f-5810-a161-4b424aeeaaf9",
+    "at": "2026-12-02T21:53:50.146Z",
+    "type": "run.ended",
+    "data": {
+      "run": "toolu_01PU7NrUvbw52jQMtwEG7hVR",
+      "ended": "skill-end"
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "eb6697fb-69b5-589c-aeca-87fff4bb40ad",
+    "at": "2026-12-02T21:53:46.558Z",
+    "type": "run.started",
+    "data": {
+      "run": "toolu_014WZ7hdBuYgQtqp5Hoh3HVh",
+      "kind": "agent",
+      "name": "general-purpose",
+      "source": "built-in",
+      "parent": "toolu_01PU7NrUvbw52jQMtwEG7hVR"
+    }
+  },
+  {
+    "repo": "acme/widgets",
+    "session": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+    "ticket": null,
+    "pr": null,
+    "stage": null,
+    "id": "9bf00143-9e9a-5e91-92db-b2be533ae1b6",
+    "at": "2026-12-02T21:53:47.519Z",
+    "type": "run.ended",
+    "data": {
+      "run": "toolu_014WZ7hdBuYgQtqp5Hoh3HVh",
+      "ended": "exact"
+    }
+  }
+]

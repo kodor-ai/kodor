@@ -17,7 +17,8 @@ wrong. On #29, picturing `lunamill preset add` and a preset update changed
 how presets combine, what the user is asked, and where their choices are
 saved, after requirements had settled some of these differently.
 
-The ticket is N throughout.
+The ticket is N throughout. `lunamill skill end dx-first` marks where
+this skill's work ends, and prints `ended dx-first`.
 
 ## 0. Where the draft lives
 
@@ -156,7 +157,7 @@ When the owner says to save:
 ```bash
 lunamill ticket view N --field body > .dx-first/N/body.md
 # edit body.md, then
-lunamill ticket edit N --body-file .dx-first/N/body.md
+lunamill skill end dx-first && lunamill ticket edit N --body-file .dx-first/N/body.md
 ```
 
 Add a `## Proposed docs` section to the body, after the owner's text and
@@ -201,7 +202,7 @@ and the draft goes out as one comment on the ticket instead of a page:
 
 ```bash
 lunamill ticket comment N --body-file .dx-first/N/comment.md
-lunamill ticket waiting N
+lunamill skill end dx-first && lunamill ticket waiting N
 ```
 
 Then stop: refinement stops with it.
@@ -220,11 +221,16 @@ are answers.
 - **Any other reply** gets the next round as a new comment, never an edit
   of the last one, since the owner may already have read it.
 - **No reply and no approval:** say the draft still waits on the owner,
-  and stop.
+  and stop:
+
+  ```bash
+  lunamill skill end dx-first
+  ```
+
 - **After two comment rounds,** ask in the conversation instead of a
-  third. With nobody in the session, post nothing more, and say the draft
-  waits for a session the owner is in. These rounds count apart from
-  refinement's own two.
+  third. With nobody in the session, post nothing more, say the draft
+  waits for a session the owner is in, and stop as above. These rounds
+  count apart from refinement's own two.
 
 Step 5 asks here rather than acts: put each ticket it would open in the
 comment as a numbered question, and open it once a reply agrees.

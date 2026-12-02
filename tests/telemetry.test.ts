@@ -26,12 +26,26 @@ import {
   telemetryModule,
 } from "../src/telemetry/emit.mts";
 import { requestKey } from "../src/telemetry/device.mts";
-import { recordRun, runEvents } from "../src/telemetry/publish.mts";
 import {
-  recording,
-  recordUsage,
-  usageEvents,
-} from "../src/telemetry/record.mts";
+  recordRun,
+  runEvents,
+  type CloudUsage,
+} from "../src/telemetry/publish.mts";
+import { recording } from "../src/telemetry/record.mts";
+import {
+  machineSessions,
+  sendSession,
+  sessionEvents,
+  whereFor,
+  workEvent,
+  type Window,
+} from "../src/telemetry/session-send.mts";
+import {
+  readRecord,
+  writeRecord,
+  type SessionRecord,
+} from "../src/telemetry/sessions.mts";
+import * as telemetryIds from "@lunamill-ai/telemetry";
 import { backoff, send } from "../src/telemetry/send.mts";
 import { apiHost, turnedOff } from "../src/telemetry/settings.mts";
 import { Spool } from "../src/telemetry/spool.mts";
@@ -227,6 +241,141 @@ describe("the event schema", () => {
       }).ok,
     ).toBe(true);
   });
+
+  const request = {
+    model: "claude-opus-5-5",
+    input: 2,
+    cacheWrite5m: 0,
+    cacheWrite1h: 33892,
+    cacheRead: 35513,
+    output: 484,
+  };
+
+  it.each([
+    ["no agent", { agent: null }],
+    [
+      "an agent and a price",
+      { agent: "toolu_01NcY5aPq8eLw2Zr6tDv0Hm9", usd: 0.24 },
+    ],
+    ["no price", { agent: null }],
+  ])("keeps a request with %s", (_, over) => {
+    const r = { ...event(), type: "session.request" as const, ticket: null };
+    const data = { ...request, ...over };
+    expect(validateEvent({ ...r, data })).toEqual({
+      ok: true,
+      event: { ...r, data },
+    });
+  });
+
+  it.each([
+    ["no model", { model: undefined }],
+    ["a fractional count", { output: 1.5 }],
+    ["a negative count", { cacheRead: -1 }],
+    ["a negative price", { usd: -0.01 }],
+    ["an agent that is a number", { agent: 7 }],
+  ])("refuses a request with %s", (_, over) => {
+    expect(
+      validateEvent({
+        ...event(),
+        type: "session.request",
+        data: { ...request, agent: null, ...over },
+      }).ok,
+    ).toBe(false);
+  });
+
+  it.each(["session.working", "session.work"] as const)(
+    "keeps a %s whose start is not after its time, and refuses one whose start is",
+    (type) => {
+      const at = "2026-11-29T12:00:00.000Z";
+      for (const start of [at, "2026-11-29T11:00:00.000Z"])
+        expect(
+          validateEvent({ ...event(), type, at, data: { start } }),
+        ).toEqual({
+          ok: true,
+          event: { ...event(), type, at, data: { start } },
+        });
+      for (const data of [
+        { start: "2026-11-29T12:00:01.000Z" },
+        { start: "soon" },
+        {},
+      ])
+        expect(validateEvent({ ...event(), type, at, data }).ok).toBe(false);
+    },
+  );
+
+  const started = {
+    run: "toolu_01Hx7qR2mVd9KpT4sWc8bN3e",
+    kind: "skill",
+    name: "lunamill-refine",
+    source: "lunamill",
+    parent: null,
+  };
+
+  it.each<[string, Record<string, unknown>]>([
+    ["a named skill", started],
+    [
+      "a personal agent with no name",
+      { run: "toolu_1", kind: "agent", source: "personal", parent: "toolu_0" },
+    ],
+    ...["repository", "plugin", "built-in"].map(
+      (source): [string, Record<string, unknown>] => [
+        `a ${source} skill`,
+        { ...started, source },
+      ],
+    ),
+  ])("keeps the start of %s", (_, data) => {
+    const r = { ...event(), type: "run.started" as const };
+    expect(validateEvent({ ...r, data })).toEqual({
+      ok: true,
+      event: { ...r, data },
+    });
+  });
+
+  it.each([
+    ["no run", { run: undefined }],
+    ["a kind it does not know", { kind: "hook" }],
+    ["a source it does not know", { source: "home" }],
+    ["a parent that is a number", { parent: 3 }],
+  ])("refuses a run's start with %s", (_, over) => {
+    expect(
+      validateEvent({
+        ...event(),
+        type: "run.started",
+        data: { ...started, ...over },
+      }).ok,
+    ).toBe(false);
+  });
+
+  it.each(["exact", "skill-end", "rule"])(
+    "keeps a run that ended by %s",
+    (ended) => {
+      const r = { ...event(), type: "run.ended" as const };
+      const data = { run: "toolu_1", ended };
+      expect(validateEvent({ ...r, data })).toEqual({
+        ok: true,
+        event: { ...r, data },
+      });
+    },
+  );
+
+  it.each([
+    ["no run", { ended: "exact" }],
+    ["an end it does not know", { run: "toolu_1", ended: "turn" }],
+  ])("refuses a run's end with %s", (_, data) => {
+    expect(validateEvent({ ...event(), type: "run.ended", data }).ok).toBe(
+      false,
+    );
+  });
+
+  it.each(["reviewer.run", "review.round"])(
+    "refuses a %s as a type that is not valid",
+    (type) => {
+      expect(validateEvent({ ...event(), type, data: {} })).toEqual({
+        ok: false,
+        reason: "type is not valid",
+      });
+    },
+  );
 
   it("refuses data a type requires and lacks", () => {
     expect(validateEvent({ ...event(), data: {} })).toEqual({
@@ -510,9 +659,6 @@ describe("usage by model", () => {
     );
     expect(rows[0]!.dollars).toBeCloseTo(0.008, 9);
     expect(rows[2]!.dollars).toBeNull();
-    expect(usageEvents(rows, { repo: "acme/app" })[2]!.data).not.toHaveProperty(
-      "usd",
-    );
   });
 });
 
@@ -658,215 +804,648 @@ describe("active time", () => {
   });
 });
 
-describe("a cost note's events", () => {
-  const transcript = (...lines: object[]) => {
-    const config = join(dir, "claude");
-    fs.mkdirSync(join(config, "projects", "p"), { recursive: true });
+describe("a session's send", () => {
+  const SESSION = "s1";
+  const FIRST = "2026-11-29T12:00:00.000Z";
+  const at = (m: number, sec = 0) =>
+    `2026-11-29T12:${String(m).padStart(2, "0")}:${String(sec).padStart(2, "0")}.000Z`;
+  const config = () => join(dir, "claude");
+  const write = (name: string, lines: object[]) => {
+    fs.mkdirSync(join(config(), "projects", "p", SESSION, "subagents"), {
+      recursive: true,
+    });
     fs.writeFileSync(
-      join(config, "projects", "p", "s1.jsonl"),
+      join(config(), "projects", "p", name),
       lines.map((l) => JSON.stringify(l)).join("\n"),
     );
-    return config;
   };
-  const reply = (time: string, usage: boolean) => ({
+  const reply = (time: string, id: string, extra: object = {}) => ({
     type: "assistant",
-    timestamp: `2026-11-29T${time}:00Z`,
-    requestId: time,
+    timestamp: time,
+    requestId: id,
     message: {
       model: "claude-opus-5-5",
-      ...(usage ? { usage: { input_tokens: 10, output_tokens: 1 } } : {}),
+      usage: { input_tokens: 10, output_tokens: 1 },
+      ...extra,
     },
   });
-  const noted = async (
-    config: string,
-    read?: (path: string) => string,
-    window: { since: string | null; until: string | null } = {
-      since: null,
-      until: null,
+  const user = (time: string) => ({
+    type: "user",
+    timestamp: time,
+    message: {
+      content: [{ type: "tool_result", tool_use_id: "t", content: "ok" }],
     },
-  ) => {
-    const { f, calls } = fakeFetch();
-    await recordUsage(
-      {
-        env: {
-          ...env,
-          LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
-          CLAUDE_CONFIG_DIR: config,
-        },
-        session: "s1",
-        ...window,
-        repo: "acme/app",
-        ticket: "12",
-        pr: 7,
-        stage: "answer",
+  });
+  const skill = (time: string, id: string) => [
+    {
+      type: "assistant",
+      timestamp: time,
+      requestId: `r-${id}`,
+      message: {
+        model: "claude-opus-5-5",
+        usage: { input_tokens: 1, output_tokens: 1 },
+        content: [
+          { type: "tool_use", id, name: "Skill", input: { skill: "deploy" } },
+        ],
       },
-      { fetch: f, cwd: dir, ...(read ? { read } : {}) },
+    },
+    {
+      type: "user",
+      timestamp: time,
+      isMeta: true,
+      sourceToolUseID: id,
+      message: {
+        content: [
+          {
+            type: "text",
+            text: "Base directory for this skill: /home/x/skills/deploy\n\nGo.",
+          },
+        ],
+      },
+    },
+  ];
+  const on = () => ({
+    ...env,
+    LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
+    CLAUDE_CONFIG_DIR: config(),
+  });
+  const record = (over: Partial<SessionRecord> = {}): SessionRecord => {
+    const r: SessionRecord = {
+      session: SESSION,
+      transcript: join(config(), "projects", "p", `${SESSION}.jsonl`),
+      root: dir,
+      repo: "acme/app",
+      clock: join(dir, "clock"),
+      firstSeen: FIRST,
+      taken: [],
+      ...over,
+    };
+    writeRecord(on(), r);
+    return r;
+  };
+  const sendWith = async (
+    r: SessionRecord,
+    o: { windows?: Window[]; final?: boolean; answer?: Response } = {},
+  ) => {
+    const { f, calls } = fakeFetch(...(o.answer ? [o.answer] : []));
+    await sendSession(
+      r,
+      { env: on(), windows: o.windows ?? [], final: o.final ?? false },
+      { fetch: f, cwd: dir },
     );
     return calls.flatMap((c) => sentEvents(c.init));
   };
 
-  it("sends the session's active time with its usage, in the same place", async () => {
-    const events = await noted(
-      transcript(reply("12:00", true), reply("12:03", true)),
-    );
-    const active = events.find((e) => e.type === "session.active");
-    expect(active).toMatchObject({
-      repo: "acme/app",
+  it("sends each request, stretch, run, and the window it closed, from first seen on, with no ticket on any but the window", async () => {
+    write(`${SESSION}.jsonl`, [
+      reply("2026-11-29T11:59:00.000Z", "old"),
+      user(at(0)),
+      ...skill(at(0, 30), "toolu_s"),
+      reply(at(1), "req_1"),
+      user(at(2)),
+      reply(at(3), "req_2"),
+      user(at(4)),
+    ]);
+    const window: Window = {
+      start: "2026-11-29T11:00:00.000Z",
+      end: at(4),
       ticket: "12",
-      pr: 7,
-      stage: "answer",
-      session: "s1",
-      data: { ms: 180_000 },
-    });
-    expect(events.filter((e) => e.type === "session.usage")).toHaveLength(1);
+      pr: null,
+      stage: "refine",
+    };
+    const events = await sendWith(record(), { windows: [window] });
+    const byType = (t: string) => events.filter((e) => e.type === t);
+
+    expect(byType("session.request").map((e) => e.data)).toEqual([
+      expect.objectContaining({
+        model: "claude-opus-5-5",
+        input: 1,
+        agent: null,
+      }),
+      expect.objectContaining({ input: 10, output: 1, agent: null }),
+      expect.objectContaining({ input: 10, agent: null }),
+    ]);
+    expect(
+      byType("session.request").every(
+        (e) => e.ticket === null && e.stage === null,
+      ),
+    ).toBe(true);
+    expect(byType("session.working")).toEqual([
+      expect.objectContaining({
+        at: at(4),
+        data: { start: FIRST },
+        ticket: null,
+      }),
+    ]);
+    expect(byType("run.started").map((e) => e.data)).toEqual([
+      { run: "toolu_s", kind: "skill", source: "personal", parent: null },
+    ]);
+    // The window starts at first seen, not the clock's start before it.
+    expect(byType("session.work")).toEqual([
+      expect.objectContaining({
+        at: at(4),
+        ticket: "12",
+        stage: "refine",
+        session: SESSION,
+        repo: "acme/app",
+        data: { start: FIRST },
+      }),
+    ]);
   });
 
-  it("sends active time even when the session's replies carry no usage", async () => {
-    const events = await noted(
-      transcript(reply("12:00", false), reply("12:02", false)),
+  it("names a window's pull request and no ticket", () => {
+    const e = workEvent(
+      { start: at(0), end: at(5), ticket: "12", pr: 31, stage: "build" },
+      {
+        session: SESSION,
+        firstSeen: FIRST,
+        repo: "acme/app",
+        ids: telemetryIds,
+      },
     );
-    expect(events.map((e) => [e.type, e.data])).toEqual([
-      ["session.active", { ms: 120_000 }],
-    ]);
+    expect(e).toMatchObject({ ticket: null, pr: 31 });
+    expect(
+      workEvent(
+        { start: at(5), end: at(5), ticket: "12", pr: null, stage: "build" },
+        {
+          session: SESSION,
+          firstSeen: FIRST,
+          repo: "acme/app",
+          ids: telemetryIds,
+        },
+      ),
+    ).toBeNull();
   });
 
-  it("sends usage and active time from its start up to its end time, and the rest from there", async () => {
-    const config = transcript(
-      reply("12:00", true),
-      reply("12:03", true),
-      reply("12:05", true),
-    );
-    const sent = async (since: string | null, until: string | null) =>
-      (await noted(config, undefined, { since, until })).map((e) => {
-        const data = e.data as { input?: number; ms?: number };
-        return [e.type, data.input ?? data.ms];
-      });
-    const end = "2026-11-29T12:04:00Z";
-
-    expect(await sent(null, end)).toEqual([
-      ["session.usage", 20],
-      ["session.active", 240_000],
+  it("leaves out a transcript's newest request at a command's send, and sends it at the session's end", async () => {
+    write(`${SESSION}.jsonl`, [
+      reply(at(1), "req_1"),
+      user(at(2)),
+      reply(at(3), "req_2"),
     ]);
-    expect(await sent(end, null)).toEqual([
-      ["session.usage", 10],
-      ["session.active", 60_000],
-    ]);
+    const r = record();
+    const ids = (events: TelemetryEvent[]) =>
+      events.filter((e) => e.type === "session.request").length;
+    expect(ids(await sendWith(r))).toBe(1);
+    expect(ids(await sendWith(r, { final: true }))).toBe(2);
   });
 
-  it("sends no active time when the session did no work", async () => {
-    const events = await noted(transcript(reply("12:00", true)));
-    expect(events.map((e) => e.type)).toEqual(["session.usage"]);
-  });
-
-  it("reads no transcript with telemetry off", async () => {
+  it("reads no transcript, and sends nothing, with telemetry off", async () => {
+    write(`${SESSION}.jsonl`, [reply(at(1), "req_1"), user(at(2))]);
     const read = vi.fn(() => {
       throw new Error("read");
     });
-    const config = transcript(reply("12:00", true), reply("12:03", true));
-    await recordUsage(
+    const { f, calls } = fakeFetch();
+    await sendSession(
+      record(),
       {
-        env: {
-          ...env,
-          LUNAMILL_TELEMETRY: "off",
-          LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
-          CLAUDE_CONFIG_DIR: config,
-        },
-        session: "s1",
-        since: null,
-        until: null,
-        repo: "acme/app",
+        env: { ...on(), LUNAMILL_TELEMETRY: "off" },
+        windows: [],
+        final: true,
       },
-      { read },
+      { fetch: f, read },
     );
     expect(read).not.toHaveBeenCalled();
+    expect(calls).toEqual([]);
+  });
+
+  it("sends a stretch again, under a new ID, once it has grown", async () => {
+    const lines = [user(at(0)), reply(at(1), "req_1"), user(at(2))];
+    write(`${SESSION}.jsonl`, lines);
+    const r = record();
+    const first = (await sendWith(r)).filter(
+      (e) => e.type === "session.working",
+    );
+    write(`${SESSION}.jsonl`, [...lines, reply(at(3), "req_2"), user(at(4))]);
+    const second = (await sendWith(readRecord(on(), SESSION)!)).filter(
+      (e) => e.type === "session.working",
+    );
+    expect(first.map((e) => e.at)).toEqual([at(2)]);
+    expect(second.map((e) => e.at)).toEqual([at(4)]);
+    expect(second[0]!.id).not.toBe(first[0]!.id);
+  });
+
+  it("marks taken what the app took, and makes again what it rejected or the queue dropped, never twice", async () => {
+    write(`${SESSION}.jsonl`, [
+      user(at(0)),
+      reply(at(1), "req_1"),
+      user(at(2)),
+      reply(at(3), "req_2"),
+      user(at(4)),
+    ]);
+    const r = record();
+    // The app rejects the second event of the batch.
+    const first = await sendWith(r, {
+      answer: Response.json(
+        { accepted: 2, duplicates: 0, rejected: [{ index: 1, reason: "x" }] },
+        { status: 202 },
+      ),
+    });
+    const rejected = first[1]!.id;
+    const taken = readRecord(on(), SESSION)!.taken;
+    expect(taken).toHaveLength(first.length - 1);
+    expect(taken).not.toContain(rejected);
+
+    // A send that cannot reach the app leaves its events in the queue; the
+    // next send adds none of them again.
+    const down = vi.fn(async () => {
+      throw new Error("down");
+    }) as unknown as typeof fetch;
+    await sendSession(
+      readRecord(on(), SESSION)!,
+      { env: on(), windows: [], final: false },
+      { fetch: down },
+    );
+    const spool = new Spool(join(dir, "spool"));
+    const queued = spool.list().map((q) => q.event.id);
+    expect(queued).toEqual([rejected]);
+    await sendSession(
+      readRecord(on(), SESSION)!,
+      { env: on(), windows: [], final: false },
+      { fetch: down, send: false },
+    );
+    expect(spool.list().map((q) => q.event.id)).toEqual([rejected]);
+
+    // The queue drops it: the next send makes it again.
+    spool.remove(spool.list().map((q) => q.file));
+    spool.saveState({ ...spool.state(), next: 0 });
+    const again = await sendWith(readRecord(on(), SESSION)!);
+    expect(again.map((e) => e.id)).toEqual([rejected]);
+  });
+
+  it("marks nothing taken when the app's answer does not say what it rejected", async () => {
+    write(`${SESSION}.jsonl`, [
+      user(at(0)),
+      reply(at(1), "req_1"),
+      user(at(2)),
+    ]);
+
+    await sendWith(record(), {
+      answer: new Response("accepted", { status: 202 }),
+    });
+
+    expect(readRecord(on(), SESSION)!.taken).toEqual([]);
+  });
+
+  it("marks taken what lunamill telemetry flush sends from the queue", async () => {
+    write(`${SESSION}.jsonl`, [
+      user(at(0)),
+      reply(at(1), "req_1"),
+      user(at(2)),
+    ]);
+    const down = (async () => {
+      throw new Error("down");
+    }) as unknown as typeof fetch;
+    const queued = await sendSession(
+      record(),
+      { env: on(), windows: [], final: false },
+      { fetch: down },
+    );
+    expect(readRecord(on(), SESSION)!.taken).toEqual([]);
+
+    const { f } = fakeFetch(
+      Response.json(
+        { accepted: queued.length, duplicates: 0, rejected: [] },
+        { status: 202 },
+      ),
+    );
+    await run("telemetry", ["flush"], { env: on(), fetch: f, out: () => {} });
+
+    expect(readRecord(on(), SESSION)!.taken.sort()).toEqual(queued.sort());
+  });
+
+  it("sends no run that started before first seen", async () => {
+    write(`${SESSION}.jsonl`, [
+      ...skill("2026-11-29T11:58:00.000Z", "toolu_before"),
+      user(at(0)),
+      ...skill(at(1), "toolu_after"),
+      user(at(2)),
+    ]);
+
+    const events = await sendWith(record());
+
+    expect(
+      events
+        .filter((e) => e.type === "run.started")
+        .map((e) => (e.data as { run: string }).run),
+    ).toEqual(["toolu_after"]);
+  });
+
+  it("counts the working time in an agent's transcript, and no stretch that ended before first seen", async () => {
+    write(`${SESSION}.jsonl`, [
+      user("2026-11-29T11:00:00.000Z"),
+      reply("2026-11-29T11:01:00.000Z", "old"),
+      user("2026-11-29T11:02:00.000Z"),
+      user(at(10)),
+      reply(at(11), "req_1"),
+      user(at(12)),
+    ]);
+    write(`${SESSION}/subagents/agent-a.jsonl`, [
+      user(at(30)),
+      reply(at(31), "req_a"),
+      user(at(32)),
+    ]);
+
+    const events = await sendWith(record());
+
+    expect(
+      events
+        .filter((e) => e.type === "session.working")
+        .map((e) => [(e.data as { start: string }).start, e.at]),
+    ).toEqual([
+      [at(10), at(12)],
+      [at(30), at(32)],
+    ]);
+  });
+
+  it("puts in the queue no event emit drops", async () => {
+    write(`${SESSION}.jsonl`, [
+      user(at(0)),
+      ...skill(at(0, 30), "toolu_s"),
+      user(at(2)),
+    ]);
+    const real = await import("@lunamill-ai/telemetry");
+    // As a setting that leaves runs out would have emit do.
+    const load = async () => ({
+      ...real,
+      validateEvent: (e: unknown) =>
+        (e as TelemetryEvent).type === "run.started"
+          ? ({ ok: false, reason: "left out" } as const)
+          : real.validateEvent(e),
+    });
+    const down = (async () => {
+      throw new Error("down");
+    }) as unknown as typeof fetch;
+
+    await sendSession(
+      record(),
+      { env: on(), windows: [], final: false },
+      { fetch: down, load },
+    );
+
+    const queued = new Spool(join(dir, "spool"))
+      .list()
+      .map((q) => q.event.type);
+    expect(queued).toContain("session.request");
+    expect(queued).not.toContain("run.started");
+  });
+
+  it("sends the requests and stretches when the runs cannot be read, and says why", () => {
+    const text = [
+      user(at(0)),
+      ...skill(at(0, 30), "toolu_s"),
+      reply(at(1), "req_1"),
+      user(at(2)),
+    ]
+      .map((l) => JSON.stringify(l))
+      .join("\n");
+    const failed = vi.fn();
+    const events = sessionEvents(
+      [{ path: "x", text, agent: null, meta: null }],
+      {
+        session: SESSION,
+        repo: null,
+        firstSeen: FIRST,
+        final: true,
+        where: { ...whereFor(dir, on()), plugins: null as never },
+        ids: telemetryIds,
+        failed,
+      },
+    );
+    expect(failed).toHaveBeenCalled();
+    expect(events.map((e) => e.type)).toEqual([
+      "session.request",
+      "session.request",
+      "session.working",
+    ]);
   });
 });
 
 describe("a cloud run's events", () => {
-  it("records usage by model, the ticket of the pull request it opened, and how it ended", () => {
-    const events = runEvents(
-      { kind: "build", repository: "acme/app", ticket: "12" },
+  const STARTED = "2026-11-29T12:00:00.000Z";
+  const ENDED = "2026-11-29T12:10:00.000Z";
+  const request = (id: string, input: number) => ({
+    id,
+    at: "2026-11-29T12:05:00.000Z",
+    agent: null,
+    model: "claude-opus-5-5",
+    input,
+    output: 2,
+    cacheRead: 3,
+    cacheWrite5m: 4,
+    cacheWrite1h: 5,
+    usd: 0.5,
+  });
+  const usage = (over: Partial<CloudUsage> = {}): CloudUsage => ({
+    session: "s1",
+    started: STARTED,
+    ended: ENDED,
+    requests: [request("11111111-1111-5111-8111-111111111111", 1)],
+    runs: [
       {
-        session: "s1",
-        ms: 60000,
-        models: [
-          {
-            model: "claude-opus-5-5",
-            input: 1,
-            output: 2,
-            cacheRead: 3,
-            cacheWrite5m: 4,
-            cacheWrite1h: 5,
-            usd: 0.5,
-          },
-        ],
+        run: "toolu_b",
+        kind: "skill",
+        name: "lunamill-build",
+        source: "lunamill",
+        parent: null,
+        at: "2026-11-29T12:01:00.000Z",
+        ends: [{ at: "2026-11-29T12:09:00.000Z", ended: "exact" }],
       },
-      { pull: 7, opened: true, outcome: "pr" },
+    ],
+    claude: [
+      {
+        model: "claude-opus-5-5",
+        input: 1,
+        output: 2,
+        cacheRead: 3,
+        cacheWrite: 9,
+      },
+    ],
+    ...over,
+  });
+  const BUILD = {
+    kind: "build",
+    repository: "acme/app",
+    ticket: "12",
+  } as const;
+  const made = (
+    left: CloudUsage | null,
+    o: { pull: number | null; opened: boolean } = { pull: 7, opened: true },
+    run: Parameters<typeof runEvents>[0] = BUILD,
+  ) =>
+    runEvents(
+      run,
+      { cost: { session: "s1", ms: 60000 }, usage: left },
+      { ...o, outcome: "pr" },
+      telemetryIds,
     );
+
+  it("records each request, the run's working time and window, each skill's run, the ticket of the pull request it opened, and how it ended", () => {
+    const { events, notes } = made(usage());
+
+    expect(notes).toEqual([]);
     expect(events.map((e) => e.type)).toEqual([
-      "session.usage",
-      "session.active",
+      "session.request",
+      "session.working",
+      "session.work",
+      "run.started",
+      "run.ended",
       "pr.ticket",
       "stage.ended",
     ]);
     for (const e of events)
-      expect(e).toMatchObject({
-        repo: "acme/app",
-        pr: 7,
-        stage: "build",
-        session: "s1",
-      });
-    expect(events.map((e) => e.ticket)).toEqual([null, null, "12", null]);
-    expect(events[0]!.data).toEqual({
-      model: "claude-opus-5-5",
-      input: 1,
-      cacheWrite5m: 4,
-      cacheWrite1h: 5,
-      cacheRead: 3,
-      output: 2,
-      usd: 0.5,
+      expect(e).toMatchObject({ repo: "acme/app", session: "s1" });
+    // Only the window, and what is sent as today, says what the run was for.
+    expect(events.map((e) => [e.ticket, e.pr, e.stage])).toEqual([
+      [null, null, null],
+      [null, null, null],
+      [null, 7, "build"],
+      [null, null, null],
+      [null, null, null],
+      ["12", 7, "build"],
+      [null, 7, "build"],
+    ]);
+    expect(events[0]).toMatchObject({
+      id: "11111111-1111-5111-8111-111111111111",
+      at: "2026-11-29T12:05:00.000Z",
+      data: {
+        model: "claude-opus-5-5",
+        input: 1,
+        output: 2,
+        cacheRead: 3,
+        cacheWrite5m: 4,
+        cacheWrite1h: 5,
+        usd: 0.5,
+        agent: null,
+      },
     });
-    expect(events[1]!.data).toEqual({ ms: 60000 });
-    expect(events[2]!.data).toEqual({});
-    expect(events[3]!.data).toEqual({ outcome: "pr", ms: 60000 });
+    expect(events[1]).toMatchObject({
+      id: telemetryIds.workingId("s1", STARTED, ENDED),
+      at: ENDED,
+      data: { start: STARTED },
+    });
+    expect(events[2]).toMatchObject({
+      id: telemetryIds.workId("s1", STARTED),
+      at: ENDED,
+      data: { start: STARTED },
+    });
+    expect(events[3]!.data).toEqual({
+      run: "toolu_b",
+      kind: "skill",
+      name: "lunamill-build",
+      source: "lunamill",
+      parent: null,
+    });
+    expect(events[4]).toMatchObject({
+      at: "2026-11-29T12:09:00.000Z",
+      data: { run: "toolu_b", ended: "exact" },
+    });
+    expect(events[6]!.data).toEqual({ outcome: "pr", ms: 60000 });
   });
 
-  it("names the run's ticket on every event of a run with no pull request", () => {
-    const events = runEvents(
-      { kind: "build", repository: "acme/app", ticket: "12" },
-      { session: "s1", ms: 60000, models: [] },
-      { pull: null, opened: false, outcome: "stopped" },
+  it("names the run's ticket on the window of a run with no pull request, and its kind as the stage", () => {
+    const { events } = made(
+      usage(),
+      { pull: null, opened: false },
+      { kind: "answer", repository: "acme/app", ticket: "12" },
     );
-    expect(events.map((e) => [e.type, e.ticket, e.pr])).toEqual([
-      ["session.active", "12", null],
-      ["stage.ended", "12", null],
+    expect(
+      events
+        .filter((e) => e.type === "session.work" || e.type === "stage.ended")
+        .map((e) => [e.type, e.ticket, e.pr, e.stage]),
+    ).toEqual([
+      ["session.work", "12", null, "answer"],
+      ["stage.ended", "12", null, "answer"],
     ]);
   });
 
   it("states no ticket for a pull request the run answers and did not open", () => {
-    const events = runEvents(
-      { kind: "answer", repository: "acme/app", ticket: "12" },
-      { session: "s1", ms: 60000, models: [] },
-      { pull: 7, opened: false, outcome: "pr" },
-    );
-    expect(events.map((e) => [e.type, e.ticket, e.pr])).toEqual([
-      ["session.active", null, 7],
-      ["stage.ended", null, 7],
+    const { events } = made(usage(), { pull: 7, opened: false });
+    expect(events.filter((e) => e.type === "pr.ticket")).toEqual([]);
+  });
+
+  it("sends one total for each model from Claude Code's own, and says so, when the transcripts gave no request", () => {
+    const { events, notes } = made(usage({ requests: [], runs: [] }));
+
+    expect(notes).toEqual([
+      "? This run's transcripts could not be read: its usage is sent as one total for each model.",
+    ]);
+    expect(events.filter((e) => e.type === "session.request")).toEqual([]);
+    expect(events.filter((e) => e.type === "session.usage")).toEqual([
+      expect.objectContaining({
+        pr: 7,
+        stage: "build",
+        data: {
+          model: "claude-opus-5-5",
+          input: 1,
+          cacheWrite5m: 9,
+          cacheWrite1h: 0,
+          cacheRead: 3,
+          output: 2,
+        },
+      }),
     ]);
   });
 
-  it("records a review run's active time under review, and none without a time", () => {
-    const review = (ms?: number) =>
-      runEvents(
-        { kind: "review", repository: "acme/app", ticket: "12" },
-        { session: "s1", ...(ms === undefined ? {} : { ms }), models: [] },
-        { pull: 7, opened: false, outcome: "nothing" },
-      );
+  it("says when the transcripts' tokens and Claude Code's own totals differ, and sends the transcripts' usage", () => {
+    const { events, notes } = made(
+      usage({
+        requests: [request("11111111-1111-5111-8111-111111111111", 1_204_317)],
+        claude: [
+          {
+            model: "claude-opus-5-5",
+            input: 1_310_863,
+            output: 2,
+            cacheRead: 3,
+            cacheWrite: 9,
+          },
+        ],
+      }),
+    );
+
+    expect(notes).toEqual([
+      "? This run's transcripts and Claude Code's own totals differ: 1,204,331 tokens against 1,310,877. Its usage on app.lunamill.ai may be wrong.",
+    ]);
+    expect(events.filter((e) => e.type === "session.usage")).toEqual([]);
     expect(
-      review(30000).find((e) => e.type === "session.active"),
-    ).toMatchObject({ stage: "review", data: { ms: 30000 } });
-    expect(review().map((e) => e.type)).toEqual(["stage.ended"]);
-    expect(review(0).map((e) => e.type)).toEqual(["stage.ended"]);
+      events.find((e) => e.type === "session.request")!.data,
+    ).toMatchObject({ input: 1_204_317 });
+  });
+
+  it("adds every model's totals up before it compares, and sends a total for each when no request was read", () => {
+    const haiku = {
+      model: "claude-haiku-5-5",
+      input: 100,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+    };
+    const opus = usage().claude[0]!;
+    // One request of 115 tokens, against 15 on one model and 100 on another.
+    const whole = made(
+      usage({
+        requests: [request("11111111-1111-5111-8111-111111111111", 101)],
+        claude: [opus, haiku],
+      }),
+    );
+    expect(whole.notes).toEqual([]);
+
+    const none = made(usage({ requests: [], claude: [opus, haiku] }));
+    expect(
+      none.events
+        .filter((e) => e.type === "session.usage")
+        .map((e) => (e.data as { model: string }).model),
+    ).toEqual(["claude-opus-5-5", "claude-haiku-5-5"]);
+  });
+
+  it("compares nothing when the session left no last word", () => {
+    expect(made(usage({ claude: [] })).notes).toEqual([]);
+  });
+
+  it("sends the run's end alone when the Session job left nothing", () => {
+    const { events, notes } = made(null, { pull: null, opened: false });
+    expect(events.map((e) => e.type)).toEqual(["stage.ended"]);
+    expect(notes).toEqual([]);
   });
 });
 
@@ -1127,13 +1706,11 @@ describe("an event that is not recorded", () => {
     fs.mkdirSync(join(config, "projects", "p", "s1.jsonl"), {
       recursive: true,
     });
-    await recordUsage({
-      env: { ...on(), CLAUDE_CONFIG_DIR: config },
-      session: "s1",
-      since: null,
-      until: null,
-      repo: "acme/app",
-    });
+    await machineSessions({ ...on(), CLAUDE_CONFIG_DIR: config }).send(
+      "s1",
+      "acme/app",
+      [],
+    );
     expect((await status())[0]).toMatch(
       /^On, but the last event was not recorded: EISDIR: .*\.$/,
     );
@@ -1288,9 +1865,9 @@ describe("an event that is not recorded", () => {
         on(),
         { load: failing() },
       ),
-    ).toBe(
-      "Cannot find package '@lunamill-ai/telemetry' imported from /x/emit.mts",
-    );
+    ).toEqual([
+      "Usage not sent: Cannot find package '@lunamill-ai/telemetry' imported from /x/emit.mts.",
+    ]);
   });
 
   it("sends and saves nothing for a cloud run whose secret is set to nothing, as GitHub passes one that is not set", async () => {
@@ -1303,7 +1880,7 @@ describe("an event that is not recorded", () => {
         { ...env, LUNAMILL_TELEMETRY_TOKEN: "" },
         { fetch: f },
       ),
-    ).toBeNull();
+    ).toEqual([]);
     expect(calls).toEqual([]);
     expect(fs.existsSync(join(dir, "spool"))).toBe(false);
   });
@@ -1319,7 +1896,7 @@ describe("an event that is not recorded", () => {
         on(),
         { fetch: fakeFetch().f },
       ),
-    ).toMatch(/JSON/);
+    ).toEqual([expect.stringMatching(/^Usage not sent: .*JSON.*\.$/)]);
   });
 
   it("gives Publish nothing when the run's events were sent", async () => {
@@ -1331,6 +1908,130 @@ describe("an event that is not recorded", () => {
         on(),
         { fetch: fakeFetch().f },
       ),
-    ).toBeNull();
+    ).toEqual([]);
+  });
+
+  describe("a cloud run whose send fails", () => {
+    const BUILD = {
+      kind: "build",
+      repository: "acme/app",
+      ticket: "12",
+    } as const;
+    const left = () => {
+      fs.mkdirSync(join(dir, "out"), { recursive: true });
+      fs.writeFileSync(
+        join(dir, "out/usage.json"),
+        JSON.stringify({
+          session: "s1",
+          started: "2026-11-29T12:00:00.000Z",
+          ended: "2026-11-29T12:10:00.000Z",
+          requests: [],
+          runs: [
+            {
+              run: "toolu_b",
+              kind: "skill",
+              name: "lunamill-build",
+              source: "lunamill",
+              parent: null,
+              at: "2026-11-29T12:01:00.000Z",
+              ends: [],
+            },
+          ],
+          claude: [],
+        }),
+      );
+    };
+    const kept = () =>
+      JSON.parse(
+        fs.readFileSync(join(dir, "unsent/events.json"), "utf8"),
+      ) as TelemetryEvent[];
+    const record = (deps: Parameters<typeof recordRun>[4]) =>
+      recordRun(
+        dir,
+        BUILD,
+        { pull: null, opened: false, outcome: "nothing" },
+        on(),
+        deps,
+      );
+
+    it("says why, and keeps the events as they were made, IDs included, for the run to hold", async () => {
+      left();
+      expect(
+        await record({
+          fetch: fakeFetch(new Response(null, { status: 503 })).f,
+        }),
+      ).toEqual(["Usage not sent: http://api.test answered 503."]);
+
+      const events = kept();
+      expect(events.map((e) => e.type).sort()).toEqual([
+        "run.started",
+        "session.work",
+        "session.working",
+        "stage.ended",
+      ]);
+      expect(events.find((e) => e.type === "session.work")).toMatchObject({
+        id: telemetryIds.workId("s1", "2026-11-29T12:00:00.000Z"),
+        v: SCHEMA_VERSION,
+        where: "local",
+        ticket: "12",
+      });
+    });
+
+    it("still says what the transcripts did not give", async () => {
+      left();
+      const file = join(dir, "out/usage.json");
+      fs.writeFileSync(
+        file,
+        JSON.stringify({
+          ...JSON.parse(fs.readFileSync(file, "utf8")),
+          claude: [
+            {
+              model: "claude-opus-5-5",
+              input: 1,
+              output: 2,
+              cacheRead: 3,
+              cacheWrite: 4,
+            },
+          ],
+        }),
+      );
+      expect(
+        await record({
+          fetch: fakeFetch(new Response(null, { status: 503 })).f,
+        }),
+      ).toEqual([
+        "? This run's transcripts could not be read: its usage is sent as one total for each model.",
+        "Usage not sent: http://api.test answered 503.",
+      ]);
+    });
+
+    it("keeps no file when the send is taken", async () => {
+      left();
+      expect(await record({ fetch: fakeFetch().f })).toEqual([]);
+      expect(fs.existsSync(join(dir, "unsent"))).toBe(false);
+    });
+
+    it("keeps an event emit dropped out of the queue and the kept file alike", async () => {
+      left();
+      const real = await import("@lunamill-ai/telemetry");
+      // As a setting that leaves runs out would have emit do.
+      const load = async () => ({
+        ...real,
+        validateEvent: (e: unknown) =>
+          (e as TelemetryEvent).type === "run.started"
+            ? ({ ok: false, reason: "left out" } as const)
+            : real.validateEvent(e),
+      });
+      await record({
+        fetch: fakeFetch(new Response(null, { status: 503 })).f,
+        load,
+      });
+
+      expect(kept().map((e) => e.type)).not.toContain("run.started");
+      expect(
+        new Spool(join(dir, "spool")).list().map((q) => q.event.type),
+      ).not.toContain("run.started");
+      expect(kept()).toHaveLength(3);
+    });
   });
 });

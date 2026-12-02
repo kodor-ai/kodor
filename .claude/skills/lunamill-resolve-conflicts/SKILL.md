@@ -24,6 +24,13 @@ Asked to resolve the conflicts on one pull request N, as every run in the
 cloud is ("A session in the cloud" in `.claude/lunamill/rules.md`), a session
 skips the sweep: it checks the stop marker and that the sweep's queue admits the pull
 request, as "A conflict with the default branch" says, and runs that section for N.
+However that section ends, this line then marks where this skill's work
+ends, and prints `ended lunamill-resolve-conflicts`:
+
+```bash
+lunamill skill end lunamill-resolve-conflicts
+```
+
 On a person's machine it then works the review of its push as
 `lunamill-address-review` section 0 says. In the cloud it ends.
 
@@ -41,8 +48,12 @@ lunamill config get commands.gate
 ```
 
 When it prints nothing, `commands.gate` is not set, and no fix could be
-checked: do nothing for any pull request, open no issue, and say so once
-in the report.
+checked: do nothing for any pull request, open no issue, say so once
+in the report, and stop:
+
+```bash
+lunamill skill end lunamill-resolve-conflicts
+```
 
 1. **List the queue**, oldest first. Drafts, Dependabot's (the
    `lunamill-deps` skill keeps those), forks, and pull requests
@@ -86,8 +97,14 @@ in the report.
    account's (section 0a), so the marker, not who posted it, is what makes
    it a stop comment.
 
-4. **Nothing `dirty` without a stop comment:** stop, with no comment, no
-   push. Otherwise go on. Before
+4. **Nothing `dirty` without a stop comment:** stop, with no comment and
+   no push:
+
+   ```bash
+   lunamill skill end lunamill-resolve-conflicts
+   ```
+
+   Otherwise go on. Before
    switching to any pull request's branch, list the resolvers, the
    repository's own skills that rebuild a file after a conflict, and read
    each one's text from the default branch's copy:
@@ -109,7 +126,12 @@ in the report.
    "changes" verdict does not stall an auto-merge pull request. If it
    ended `stopped`, go on to the next.
 6. **Report** each pull request as `skip` (with why), `fixed`, or
-   `stopped`, as `lunamill-address-review` section 8 lays out.
+   `stopped`, as `lunamill-address-review` section 8 lays out. Then the
+   sweep is done:
+
+   ```bash
+   lunamill skill end lunamill-resolve-conflicts
+   ```
 
 ## A conflict with the default branch
 
@@ -171,7 +193,11 @@ area" in `CLAUDE.md`).
   `lunamill plugins resolver` lists each resolver with its
   `files`. Invoke its skill with the Skill tool, handing it the conflicted
   files that match. It leaves each resolved and staged, or says it cannot,
-  which is a stop. In the sweep, the list and each skill's text are the
+  which is a stop. Either way, once it returns, end its run and list what
+  is still conflicted, with NAME the resolver's name
+  `lunamill plugins resolver` printed:
+  `lunamill skill end NAME && git diff --name-only --diff-filter=U`.
+  In the sweep, the list and each skill's text are the
   ones step 4 read from the default branch's copy: follow that text, and
   do not invoke the branch's copy of the skill.
 - **What a fix never does:** skip or loosen a test, lower a coverage

@@ -18,6 +18,7 @@ import { START } from "../src/follow-ups.mts";
 import { manifestOf } from "../src/code-host/github-app.mts";
 import { SESSION_MINUTES } from "../src/config.mts";
 import { answerName, REVIEW_JOBS } from "../src/runner/github-actions.mts";
+import { UNSENT } from "../src/telemetry/publish.mts";
 import {
   LUNAMILL_FILE,
   factoryWorkflow,
@@ -1490,7 +1491,23 @@ describe("the job that publishes what a session left", () => {
       "Start the next answer",
       "Publish what the session left",
       "Release the ticket",
+      "Keep the usage that was not sent",
     ]);
+  });
+
+  it("keeps the events of a send that failed on the run for 14 days, whatever else happened and on a run again, and nothing when all were sent", () => {
+    const keep = step(publishJob, "Keep the usage that was not sent");
+    expect(keep.if).toBe("always()");
+    expect(keep.uses).toBe(
+      step(sessionJob, "Hand on what the session left").uses,
+    );
+    expect(keep.with).toEqual({
+      name: "lunamill-unsent-${{ inputs.kind }}",
+      path: `\${{ runner.temp }}/factory/${UNSENT}`,
+      "if-no-files-found": "ignore",
+      overwrite: true,
+      "retention-days": 14,
+    });
   });
 
   it("looks again for what the session left, as the session's job does", () => {
@@ -2489,17 +2506,23 @@ describe("the AI and a sign-in to the code host, which are never in the same job
     expect(startsAi({ name: "s", run: script })).toBe(false);
   });
 
-  it("starts an AI in one job of every workflow there is: the session's", () => {
-    expect(AI.map(([name]) => name)).toEqual(["session.yml session"]);
+  it("starts an AI in two jobs of every workflow there is: the session's, and this repository's own check of Claude Code's totals", () => {
+    expect(AI.map(([name]) => name)).toEqual([
+      "session.yml session",
+      "usage-check.yml check",
+    ]);
+  });
+
+  it("gives the session's install the workflow's own token, which reads packages", () => {
+    expect(
+      step(sessionJob, "Install the repository's dependencies").env,
+    ).toEqual({ GITHUB_TOKEN: "${{ github.token }}" });
   });
 
   it.each(AI)(
-    "names no sign-in in any step or value of %s but the install's, which reads packages",
+    "names no sign-in in any step or value of %s but the session's install",
     (_, job) => {
       const { steps, ...own } = job;
-      expect(step(job, "Install the repository's dependencies").env).toEqual({
-        GITHUB_TOKEN: "${{ github.token }}",
-      });
       const found = [
         ...steps!
           .filter((s) => s.name !== "Install the repository's dependencies")
@@ -2692,6 +2715,8 @@ describe("the two jobs around a session, which have a sign-in", () => {
           job === prepareJob
             ? "actions/upload-artifact"
             : "actions/download-artifact",
+          // Publish keeps the events of a send that failed.
+          ...(job === publishJob ? ["actions/upload-artifact"] : []),
         ]),
       );
     },

@@ -89,21 +89,12 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 
 ### Requirement: A run's usage sent from Publish
 
-Lunamill SHALL behave as this line says: When `LUNAMILL_TELEMETRY_TOKEN` is set and a build, answer, conflict, or dependency run's Publish ends, it sends that run's `session.usage`, one per model, one `pr.ticket` naming the run's ticket when the run opened a pull request, and `stage.ended` with the run's outcome, each with the run's kind as its stage. It builds no `pr.state` from its own clock.
+Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 
 #### Scenario: A run's usage sent from Publish
 
-- **WHEN** `LUNAMILL_TELEMETRY_TOKEN` is set and a build, answer, conflict, or dependency run's Publish ends
-- **THEN** it sends that run's `session.usage`, one per model, one `pr.ticket` naming the run's ticket when the run opened a pull request, and `stage.ended` with the run's outcome, each with the run's kind as its stage. It builds no `pr.state` from its own clock.
-
-### Requirement: A review's usage sent from Publish
-
-Lunamill SHALL behave as this line says: When `LUNAMILL_TELEMETRY_TOKEN` is set and a review run's Publish records the review, it sends that run's `session.usage`, one per model, and `stage.ended`, each with stage `review` and the pull request's number. The outcome is `failed` when the session job did not succeed, and `nothing` otherwise.
-
-#### Scenario: A review's usage sent from Publish
-
-- **WHEN** `LUNAMILL_TELEMETRY_TOKEN` is set and a review run's Publish records the review
-- **THEN** it sends that run's `session.usage`, one per model, and `stage.ended`, each with stage `review` and the pull request's number. The outcome is `failed` when the session job did not succeed, and `nothing` otherwise.
+- **WHEN** `LUNAMILL_TELEMETRY_TOKEN` is set and a build, answer, conflict, dependency, or review run's Publish sends the run's events
+- **THEN** It sends one `session.request` for each request the Session job read from the session's transcripts (lines 1 to 4, for the whole session), the `session.working` of line 11, one `session.work` from when the Session job started the agent to when it ended, with the run's kind as its stage, its pull request when it has one, and otherwise its ticket, and the run's `run.started` and `run.ended` events. `stage.ended`, and `pr.ticket` when the run opened a pull request, are sent as today.
 
 ### Requirement: Publish with no telemetry key
 
@@ -185,3 +176,30 @@ Lunamill SHALL behave as this line says: When the run opened a pull request, Pub
 
 - **WHEN** the run opened a pull request
 - **THEN** Publish still sends one `pr.ticket` naming the run's ticket, with the run's usage, as before.
+
+### Requirement: Transcripts that could not be read
+
+Lunamill SHALL behave as this line says: When the Session job read no request from the transcripts, Publish sends one `session.usage` for each model from Claude Code's own totals for the run, as today, sends no `session.request`, and prints `? This run's transcripts could not be read: its usage is sent as one total for each model.`
+
+#### Scenario: Transcripts that could not be read
+
+- **WHEN** the Session job read no request from the transcripts
+- **THEN** Publish sends one `session.usage` for each model from Claude Code's own totals for the run, as today, sends no `session.request`, and prints `? This run's transcripts could not be read: its usage is sent as one total for each model.`
+
+### Requirement: Transcripts that differ from Claude Code's totals
+
+Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
+
+#### Scenario: Transcripts that differ from Claude Code's totals
+
+- **WHEN** the transcripts' token counts, added up, differ from Claude Code's own totals for the run
+- **THEN** Publish prints `? This run's transcripts and Claude Code's own totals differ: A tokens against B. Its usage on app.lunamill.ai may be wrong.`, and sends the usage as the transcripts have it. A is every token of the transcripts' requests, in, out, read from the cache, and written to it, and B is the same four counts of Claude Code's totals, over every model.
+
+### Requirement: A failed send is kept
+
+Lunamill SHALL behave as this line says: When Publish's send fails, it prints `Usage not sent: REASON.` as today, and the run keeps the events, exactly as Publish made them, as a file on the run for 14 days.
+
+#### Scenario: A failed send is kept
+
+- **WHEN** Publish's send fails
+- **THEN** It prints `Usage not sent: REASON.` as today, and the run keeps the events, exactly as Publish made them, as a file on the run for 14 days.

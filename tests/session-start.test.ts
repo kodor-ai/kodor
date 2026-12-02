@@ -1,8 +1,14 @@
-import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { execFileSync, spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import {
   gitIn,
   installBehind,
@@ -185,6 +191,45 @@ describe("the session-start hook", () => {
     return { status, text: printed.join("\n") };
   };
 
+  it("records the session before it prints, and prints the same when the record fails", async () => {
+    const order: string[] = [];
+    const printed: string[] = [];
+    const run = (record: () => Promise<void>) =>
+      main({
+        dir: onDevelop,
+        branch: {
+          ...branchDeps(onDevelop, {}),
+          host: async () => {
+            throw new Error("no code host");
+          },
+          repository: async () => null,
+          repositoryOf: async () => null,
+        },
+        out: (text) => {
+          order.push("printed");
+          printed.push(text);
+        },
+        tickets: async () => 0,
+        record,
+      });
+
+    expect(
+      await run(async () => {
+        order.push("recorded");
+      }),
+    ).toBe(0);
+    expect(order[0]).toBe("recorded");
+    const first = printed.join("\n");
+    printed.length = 0;
+
+    expect(
+      await run(async () => {
+        throw new Error("read-only state folder");
+      }),
+    ).toBe(0);
+    expect(printed.join("\n")).toBe(first);
+  });
+
   it("prints why the lock is stale, and the session starts", async () => {
     const message =
       ".claude/lunamill.yaml changed since the last sync. Run: lunamill sync";
@@ -306,5 +351,44 @@ describe("installBehind", () => {
 
   it("says nothing without a lockfile", () => {
     expect(installBehind(project({}))).toBeNull();
+  });
+});
+
+describe("lunamill session-start, run as the hook runs it", () => {
+  const LAUNCHER = join(import.meta.dirname, "..", "bin", "lunamill.js");
+  let box = "";
+  afterEach(() => rmSync(box, { recursive: true, force: true }));
+
+  it("makes the session's record from the hook's input, with telemetry off too", () => {
+    box = mkdtempSync(join(tmpdir(), "session-start-"));
+    execFileSync("git", ["init", "-q"], { cwd: box });
+    const spool = join(box, "spool");
+    const r = spawnSync("node", [LAUNCHER, "session-start"], {
+      cwd: box,
+      encoding: "utf8",
+      input: JSON.stringify({
+        session_id: "s1",
+        transcript_path: "/p/s1.jsonl",
+      }),
+      env: {
+        PATH: process.env.PATH,
+        HOME: box,
+        XDG_CONFIG_HOME: join(box, "config"),
+        XDG_STATE_HOME: join(box, "state"),
+        XDG_CACHE_HOME: join(box, "cache"),
+        LUNAMILL_TELEMETRY: "0",
+        LUNAMILL_TELEMETRY_SPOOL: spool,
+      },
+    });
+
+    expect(r.status).toBe(0);
+    expect(
+      JSON.parse(readFileSync(join(spool, "sessions", "s1.json"), "utf8")),
+    ).toMatchObject({
+      session: "s1",
+      transcript: "/p/s1.jsonl",
+      firstSeen: expect.stringMatching(/^\d{4}-\d\d-\d\dT/),
+      taken: [],
+    });
   });
 });

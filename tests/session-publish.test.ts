@@ -194,7 +194,7 @@ function world(
     commits: (clone, tip) =>
       commitsIn(git(clone, "log", "-z", COMMITS, `${base}..${tip}`)),
     signIn: async () => {},
-    recordRun: async () => o.notSent ?? null,
+    recordRun: async () => (o.notSent ? [`Usage not sent: ${o.notSent}.`] : []),
     sendPull: async () => null,
     out: (line) => out.push(line),
   };
@@ -1112,14 +1112,19 @@ describe("what a run sends with the telemetry key", () => {
     ]);
   });
 
-  it("is a review's usage by model and its end, tagged review and its pull request", async () => {
+  /** What the Session job left of a session that ran for ten minutes. */
+  const used = (over: object = {}) =>
     writeFileSync(
-      join(dir, "out/cost.json"),
+      join(dir, "out/usage.json"),
       JSON.stringify({
-        dollars: 0.5,
         session: "abc-1",
-        models: [
+        started: "2026-11-29T12:00:00.000Z",
+        ended: "2026-11-29T12:10:00.000Z",
+        requests: [
           {
+            id: "11111111-1111-5111-8111-111111111111",
+            at: "2026-11-29T12:05:00.000Z",
+            agent: null,
             model: "claude-opus-5-5",
             input: 1,
             output: 2,
@@ -1128,51 +1133,98 @@ describe("what a run sends with the telemetry key", () => {
             cacheWrite1h: 0,
           },
         ],
+        runs: [],
+        claude: [
+          {
+            model: "claude-opus-5-5",
+            input: 1,
+            output: 2,
+            cacheRead: 3,
+            cacheWrite: 4,
+          },
+        ],
+        ...over,
       }),
     );
+  const reviewed = async (session = "success") => {
     const w = world({ kind: "review", pull: 31 }, { pulls: [{ number: 31 }] });
     const { record, sent } = sending();
     w.d.recordRun = record;
+    w.d.session = session;
     await reviewCost(w.d);
+    return { w, sent };
+  };
+
+  it("is a review's requests, its working time, its window tagged review and its pull request, and its end", async () => {
+    used();
+    const { w, sent } = await reviewed();
     // The spool sends events written in the same millisecond in any order.
     expect(sent.map((e) => e.type).sort()).toEqual([
-      "session.usage",
+      "session.request",
+      "session.work",
+      "session.working",
       "stage.ended",
     ]);
-    for (const e of sent) expect(e).toMatchObject({ stage: "review", pr: 31 });
+    for (const type of ["session.work", "stage.ended"])
+      expect(sent.find((e) => e.type === type)).toMatchObject({
+        stage: "review",
+        pr: 31,
+        ticket: null,
+      });
     expect(sent.find((e) => e.type === "stage.ended")!.data).toEqual({
       outcome: "nothing",
     });
+    expect(w.out).toEqual([]);
   });
 
-  it("is a stopped run's usage alone, with no note and no active time", async () => {
-    const usage = {
-      model: "claude-opus-5-5",
-      input: 100,
-      cacheWrite5m: 1000,
-      cacheWrite1h: 2000,
-      cacheRead: 10_000,
-      output: 1000,
-      usd: 0.0434,
-    };
-    writeFileSync(
-      join(dir, "out/cost.json"),
-      JSON.stringify({
-        session: "6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
-        models: [usage],
-      }),
-    );
-    const w = world({ kind: "review", pull: 31 }, { pulls: [{ number: 31 }] });
-    const { record, sent } = sending();
-    w.d.recordRun = record;
-    w.d.session = "failure";
-    await reviewCost(w.d);
+  it("is a stopped run's usage too, with no note", async () => {
+    used();
+    const { w, sent } = await reviewed("failure");
     expect(await w.host.codeHost.comments(31)).toEqual([]);
     expect(sent.map((e) => e.type).sort()).toEqual([
-      "session.usage",
+      "session.request",
+      "session.work",
+      "session.working",
       "stage.ended",
     ]);
-    expect(sent.find((e) => e.type === "session.usage")!.data).toEqual(usage);
+  });
+
+  it("prints that the transcripts could not be read, and sends one total for each model", async () => {
+    used({ requests: [] });
+    const { w, sent } = await reviewed();
+    expect(w.out).toEqual([
+      "? This run's transcripts could not be read: its usage is sent as one total for each model.",
+    ]);
+    expect(sent.find((e) => e.type === "session.usage")!.data).toEqual({
+      model: "claude-opus-5-5",
+      input: 1,
+      cacheWrite5m: 4,
+      cacheWrite1h: 0,
+      cacheRead: 3,
+      output: 2,
+    });
+  });
+
+  it("prints that the transcripts and Claude Code's own totals differ, from a build's Publish too", async () => {
+    used({
+      claude: [
+        {
+          model: "claude-opus-5-5",
+          input: 1,
+          output: 2,
+          cacheRead: 3,
+          cacheWrite: 1000,
+        },
+      ],
+    });
+    asks(say(["ticket", "stop", "12"], "Needs the owner."));
+    const w = world();
+    const { record } = sending();
+    w.d.recordRun = record;
+    await publish(w.d);
+    expect(w.out).toContain(
+      "? This run's transcripts and Claude Code's own totals differ: 10 tokens against 1,006. Its usage on app.lunamill.ai may be wrong.",
+    );
   });
 });
 
@@ -1270,7 +1322,7 @@ describe("what a review records", () => {
     const calls: unknown[] = [];
     w.d.recordRun = async (...args) => {
       calls.push(args[2]);
-      return null;
+      return [];
     };
     await record(w.d, { CONCLUSION: "success" });
     expect(calls).toEqual([{ pull: 31, opened: false, outcome: "nothing" }]);

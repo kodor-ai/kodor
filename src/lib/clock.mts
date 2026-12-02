@@ -10,8 +10,22 @@ import { join } from "node:path";
 
 /** `issue` is null for a clock a cost note started in a session that never
  * claimed or refined an issue: its spend is counted once, but its reviewer
- * runs belong to no issue. */
-export type Clock = { issue: string | null; start: string };
+ * runs belong to no issue. `pr` and `stage` are what the session works on
+ * since `start`, none when left out, as in a clock an older Lunamill
+ * wrote. `costFrom` is where the next cost note measures from, kept when a
+ * session's end restarts `start` with no note posted; left out, it is
+ * `start`. */
+export type Clock = {
+  issue: string | null;
+  start: string;
+  pr?: number | null;
+  stage?: string | null;
+  costFrom?: string;
+};
+
+/** Where the next cost note measures from. */
+export const costStart = (clock: Clock): string =>
+  clock.costFrom ?? clock.start;
 
 /** The repository's shared git directory, so a session that moves to
  * another worktree of the same clone keeps its claims and its clock. */
@@ -68,17 +82,40 @@ export function readClock(session: string): Clock | null {
 /** A clock file's text as the clock, or null when it is not one. */
 export function parseClock(text: string): Clock | null {
   try {
-    const clock = JSON.parse(text) as { issue: unknown; start: string };
+    const clock = JSON.parse(text) as {
+      issue: unknown;
+      start: string;
+      pr?: unknown;
+      stage?: unknown;
+      costFrom?: unknown;
+    };
     if (Number.isNaN(Date.parse(clock.start))) return null;
+    const rest = {
+      ...(Number.isInteger(clock.pr) ? { pr: clock.pr as number } : {}),
+      ...(typeof clock.stage === "string" ? { stage: clock.stage } : {}),
+      ...(typeof clock.costFrom === "string" &&
+      !Number.isNaN(Date.parse(clock.costFrom))
+        ? { costFrom: clock.costFrom }
+        : {}),
+    };
     // A clock written before tickets had keys holds the issue's number.
     if (typeof clock.issue === "number" && Number.isInteger(clock.issue))
-      return { issue: String(clock.issue), start: clock.start };
+      return { issue: String(clock.issue), start: clock.start, ...rest };
     return clock.issue === null || typeof clock.issue === "string"
-      ? { issue: clock.issue, start: clock.start }
+      ? { issue: clock.issue, start: clock.start, ...rest }
       : null;
   } catch {
     return null;
   }
+}
+
+/** The clock in the file at `path`, as a sweep reads another session's. */
+export function readClockAt(path: string): Clock | null {
+  return existsSync(path) ? parseClock(readFileSync(path, "utf8")) : null;
+}
+
+export function writeClockAt(path: string, clock: Clock): void {
+  writeFileSync(path, JSON.stringify(clock));
 }
 
 export function writeClock(session: string, clock: Clock): void {

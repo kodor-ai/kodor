@@ -5,7 +5,7 @@
 // reporting $0. Node built-ins only: the hooks run it before npm ci.
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { homedir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import {
   requestPrice,
   subscriptionDollars,
@@ -22,8 +22,12 @@ export type Spend = {
   unpriced: Map<string, number>;
 };
 
+/** A failed measure says, with `unreadable`, that the transcript holds
+ * replies in a form this Lunamill does not know, written by Claude Code
+ * `version`. */
 export type Measured =
-  { ok: true; spend: Spend } | { ok: false; reason: string };
+  | { ok: true; spend: Spend }
+  | { ok: false; reason: string; unreadable?: { version: string | null } };
 
 type RawUsage = {
   input_tokens?: number;
@@ -38,8 +42,10 @@ type RawUsage = {
 
 type Entry = {
   type?: string;
+  uuid?: string;
   timestamp?: string;
   requestId?: string;
+  version?: string;
   message?: { id?: string; model?: string; usage?: RawUsage };
 };
 
@@ -59,6 +65,149 @@ function tokensOf(u: RawUsage): Tokens {
     cacheRead: u.cache_read_input_tokens ?? 0,
     output: u.output_tokens ?? 0,
   };
+}
+
+/** What Claude Code writes beside an agent's transcript, as
+ * `agent-ID.meta.json`. */
+export type AgentMeta = {
+  agentType?: string;
+  isBuiltIn?: boolean;
+  toolUseId?: string;
+};
+
+/** One transcript of a session: its own, or an agent's, with the agent's
+ * ID from its file's name and its `.meta.json`, null when it has none. */
+export type TranscriptFile = {
+  path: string;
+  text: string;
+  agent: string | null;
+  meta: AgentMeta | null;
+};
+
+/** One request to a model, as a send reports it. */
+export type Request = {
+  /** What its ID is made from: its request ID, or its message's, or its
+   * entry's. */
+  ids: { requestId?: string; message?: string; entry?: string };
+  model: string;
+  tokens: Tokens;
+  /** Its last entry's time. */
+  at: string;
+  /** The call that started the agent that made it, or null. */
+  agent: string | null;
+  /** Whether an entry follows its last one in its transcript, so Claude
+   * Code has finished writing it. */
+  followed: boolean;
+};
+
+/** Entries that show a request is done: anything but another copy of a
+ * request, written as the next step starts. */
+const FOLLOWS = new Set(["user", "assistant", "system", "attachment"]);
+
+/** Each request to a model in a session's transcripts, its agents'
+ * included, once. A request written as several entries has the counts of
+ * its last. One that two transcripts hold, as a forked agent's copies of
+ * its parent's, belongs to the one whose entry for it is earliest. */
+export function requestsOf(files: TranscriptFile[]): Request[] {
+  type Seen = {
+    first: number;
+    last: Entry;
+    lastLine: number;
+    keyOf: Request["ids"];
+  };
+  const owners = new Map<string, { file: number; seen: Seen }>();
+  const lastLines: number[] = [];
+  const agentOf = (f: TranscriptFile) =>
+    f.agent === null ? null : (f.meta?.toolUseId ?? `agent:${f.agent}`);
+  files.forEach((f, index) => {
+    const seen = new Map<string, Seen>();
+    let lastLine = -1;
+    f.text.split("\n").forEach((line, n) => {
+      if (!line.trim()) return;
+      let entry: Entry;
+      try {
+        entry = JSON.parse(line) as Entry;
+      } catch {
+        return;
+      }
+      const model = entry.message?.model;
+      const usage = entry.message?.usage;
+      const isRequest = entry.type === "assistant" && !!model && !!usage;
+      if (FOLLOWS.has(entry.type ?? "")) lastLine = n;
+      if (!isRequest) return;
+      const ids: Request["ids"] = entry.requestId
+        ? { requestId: entry.requestId }
+        : entry.message?.id
+          ? { message: entry.message.id }
+          : { entry: entry.uuid ?? `${f.path}:${n}` };
+      const key = JSON.stringify(ids);
+      const at = entry.timestamp ? Date.parse(entry.timestamp) : NaN;
+      const was = seen.get(key);
+      seen.set(key, {
+        first: was ? Math.min(was.first, at) : at,
+        last: entry,
+        lastLine: n,
+        keyOf: ids,
+      });
+    });
+    lastLines[index] = lastLine;
+    for (const [key, s] of seen) {
+      const owner = owners.get(key);
+      if (!owner || s.first < owner.seen.first)
+        owners.set(key, { file: index, seen: s });
+    }
+  });
+  const requests: Request[] = [];
+  for (const { file, seen } of owners.values()) {
+    const { last } = seen;
+    const at = last.timestamp ? Date.parse(last.timestamp) : NaN;
+    if (Number.isNaN(at)) continue;
+    requests.push({
+      ids: seen.keyOf,
+      model: last.message!.model!,
+      tokens: tokensOf(last.message!.usage!),
+      at: new Date(at).toISOString(),
+      agent: agentOf(files[file]!),
+      followed: lastLines[file]! > seen.lastLine,
+    });
+  }
+  return requests.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+}
+
+/** "Claude Code 2.2.0's", or "Claude Code's" with no version. */
+export const claudeCode = (version: string | null) =>
+  version ? `Claude Code ${version}'s` : "Claude Code's";
+
+/** The `version` of Claude Code a transcript's entries carry, the last
+ * one written. */
+export function versionIn(texts: string[]): string | null {
+  let found: string | null = null;
+  for (const text of texts)
+    for (const line of text.split("\n")) {
+      const m = /"version":"([^"]+)"/.exec(line);
+      if (m) found = m[1]!;
+    }
+  return found;
+}
+
+/** Whether the transcripts hold `assistant` entries and no request in a
+ * form this Lunamill reads. */
+export function unreadable(texts: string[]): boolean {
+  let assistant = false;
+  for (const text of texts)
+    for (const line of text.split("\n")) {
+      if (!line.includes('"assistant"')) continue;
+      let entry: Entry;
+      try {
+        entry = JSON.parse(line) as Entry;
+      } catch {
+        continue;
+      }
+      if (entry.type !== "assistant") continue;
+      assistant = true;
+      if (entry.message?.model && entry.message.usage) return false;
+    }
+  return assistant;
 }
 
 /** Each API request in JSONL transcripts, from `since` up to `until`
@@ -265,6 +414,31 @@ export function sessionTranscripts(
   return null;
 }
 
+/** A session's transcripts, each read, with each agent's `.meta.json`, or
+ * null when the session's own transcript is not there. */
+export function readSession(
+  root: string,
+  session: string,
+  read: (path: string) => string = (p) => readFileSync(p, "utf8"),
+): TranscriptFile[] | null {
+  const paths = sessionTranscripts(root, session);
+  if (!paths) return null;
+  return paths.map((path, i) => {
+    if (i === 0) return { path, text: read(path), agent: null, meta: null };
+    const agent = basename(path, ".jsonl").replace(/^agent-/, "");
+    let meta: AgentMeta | null = null;
+    try {
+      const parsed = JSON.parse(
+        read(path.replace(/\.jsonl$/, ".meta.json")),
+      ) as unknown;
+      if (parsed && typeof parsed === "object") meta = parsed as AgentMeta;
+    } catch {
+      meta = null;
+    }
+    return { path, text: read(path), agent, meta };
+  });
+}
+
 /** What this session spent from `since`, or since it started, up to
  * `until`. */
 export function measureSession(
@@ -276,10 +450,14 @@ export function measureSession(
   if (!session) return { ok: false, reason: "the session has no ID" };
   const paths = sessionTranscripts(root, session);
   if (!paths) return { ok: false, reason: `no transcript for ${session}` };
-  const spend = spendIn(
-    paths.map((p) => readFileSync(p, "utf8")),
-    since,
-    until,
-  );
-  return { ok: true, spend };
+  const texts = paths.map((p) => readFileSync(p, "utf8"));
+  if (unreadable(texts)) {
+    const version = versionIn(texts);
+    return {
+      ok: false,
+      reason: `this Lunamill can't read ${claudeCode(version)} transcript`,
+      unreadable: { version },
+    };
+  }
+  return { ok: true, spend: spendIn(texts, since, until) };
 }

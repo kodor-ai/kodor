@@ -14,6 +14,7 @@ import {
   type Transport,
 } from "../tickets/transport.mts";
 import { randomBytes } from "node:crypto";
+import { join } from "node:path";
 import {
   appName,
   installed,
@@ -831,6 +832,49 @@ export function githubCodeHost(o: {
       )
         runs.push(...(await read(`created=${day}`, `created on ${day}`)));
       return runs.map(runOf);
+    },
+    async keptFiles({ names, since, dir }) {
+      type Artifact = {
+        name: string;
+        expired: boolean;
+        created_at: string;
+        workflow_run?: { id?: number } | null;
+      };
+      const kept: { run: number; dir: string }[] = [];
+      for (const name of names)
+        for (let page = 1; ; page++) {
+          const listed = await t.rest<{ artifacts?: Artifact[] }>(
+            "GET",
+            `${API}/actions/artifacts?name=${encodeURIComponent(name)}&per_page=100&page=${page}`,
+          );
+          const items = listed.artifacts ?? [];
+          for (const a of items) {
+            const run = a.workflow_run?.id;
+            if (
+              a.expired ||
+              run === undefined ||
+              Date.parse(a.created_at) < Date.parse(since)
+            )
+              continue;
+            if (!o.cli)
+              throw new Error("Reading a kept file needs the GitHub CLI.");
+            const to = join(dir, `${run}-${name}`);
+            await o.cli([
+              "run",
+              "download",
+              String(run),
+              "--repo",
+              o.repository,
+              "--name",
+              name,
+              "--dir",
+              to,
+            ]);
+            kept.push({ run, dir: to });
+          }
+          if (items.length < 100) break;
+        }
+      return kept;
     },
     async runAttempt(run, attempt) {
       return runOf(

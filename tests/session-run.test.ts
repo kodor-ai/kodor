@@ -11,6 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { requestId } from "@lunamill-ai/telemetry";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import {
   sandboxSettings,
@@ -163,6 +164,7 @@ describe("a session in the cloud", () => {
       "build.bundle",
       "ended.json",
       "request.json",
+      "usage.json",
     ]);
   });
 
@@ -417,6 +419,190 @@ describe("what a session in the cloud cost", () => {
 
   it("hands on no cost when neither its transcripts nor a final result has any", async () => {
     expect((await ran(() => {})).cost).toBeNull();
+  });
+});
+
+describe("what a session in the cloud hands on for telemetry", () => {
+  const at = (minute: number) =>
+    `2026-12-01T12:${String(minute).padStart(2, "0")}:00.000Z`;
+  /** The session's transcript: it starts the skill of an answer, marks its
+   * end, and goes on. */
+  const transcript = (session: string, skill: string) => {
+    const project = join(dir, "user/.claude/projects/-s-home");
+    mkdirSync(project, { recursive: true });
+    const reply = (minute: number, id: string, content: object[] = []) => ({
+      type: "assistant",
+      timestamp: at(minute),
+      requestId: id,
+      message: {
+        model: "claude-opus-5-5",
+        usage: { input_tokens: 10, output_tokens: 1 },
+        content,
+      },
+    });
+    const result = (minute: number, id: string, text: string) => ({
+      type: "user",
+      timestamp: at(minute),
+      message: {
+        content: [{ type: "tool_result", tool_use_id: id, content: text }],
+      },
+    });
+    writeFileSync(
+      join(project, `${session}.jsonl`),
+      [
+        reply(1, "req_1", [
+          { type: "tool_use", id: "toolu_s", name: "Skill", input: { skill } },
+        ]),
+        result(1, "toolu_s", "Launching skill"),
+        {
+          type: "user",
+          timestamp: at(1),
+          isMeta: true,
+          sourceToolUseID: "toolu_s",
+          message: {
+            content: [
+              {
+                type: "text",
+                text: `Base directory for this skill: ${join(dir, "home/.claude/skills", skill)}\n\nGo.`,
+              },
+            ],
+          },
+        },
+        reply(2, "req_2", [
+          {
+            type: "tool_use",
+            id: "toolu_e",
+            name: "Bash",
+            input: { command: `lunamill skill end ${skill}` },
+          },
+        ]),
+        result(2, "toolu_e", `ended ${skill}`),
+        reply(3, "req_3"),
+        result(4, "toolu_x", "ok"),
+      ]
+        .map((l) => JSON.stringify(l))
+        .join("\n"),
+    );
+  };
+  const last = JSON.stringify({
+    type: "result",
+    total_cost_usd: 1.5,
+    modelUsage: {
+      "claude-opus-5-5": {
+        inputTokens: 30,
+        outputTokens: 3,
+        cacheReadInputTokens: 0,
+        cacheCreationInputTokens: 7,
+        costUSD: 1.5,
+      },
+    },
+  });
+  const ran = async (
+    agent: (id: string, line: (t: string) => void) => void,
+    kind: typeof run.kind = "answer",
+  ) => {
+    writeFileSync(join(dir, "in/run.json"), JSON.stringify({ ...run, kind }));
+    const times = [at(0), at(5)];
+    let id = "";
+    const w = world(() => {}, {
+      now: () => new Date(times.length > 1 ? times.shift()! : times[0]!),
+      async agent({ command, line }) {
+        id = command.args[command.args.indexOf("--session-id") + 1]!;
+        agent(id, line);
+        return 0;
+      },
+    });
+    await runSession(w.d);
+    const file = join(dir, "clean/usage.json");
+    return {
+      id,
+      usage: existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null,
+    };
+  };
+
+  it("is each request with its ID, when the agent started and ended, and Claude Code's own totals", async () => {
+    const { id, usage } = await ran((id, line) => {
+      transcript(id, "lunamill-address-review");
+      line(last);
+    });
+
+    expect(usage).toMatchObject({
+      session: id,
+      started: at(0),
+      ended: at(5),
+      claude: [
+        {
+          model: "claude-opus-5-5",
+          input: 30,
+          cacheWrite: 7,
+          cacheRead: 0,
+          output: 3,
+          usd: 1.5,
+        },
+      ],
+    });
+    expect(usage.requests).toEqual(
+      [1, 2, 3].map((n) => ({
+        id: requestId({ requestId: `req_${n}` }),
+        at: at(n),
+        agent: null,
+        model: "claude-opus-5-5",
+        input: 10,
+        cacheWrite5m: 0,
+        cacheWrite1h: 0,
+        cacheRead: 0,
+        output: 1,
+        usd: expect.any(Number),
+      })),
+    );
+  });
+
+  it("ends the skill its kind starts at the session's last entry, whatever end mark came first", async () => {
+    const { usage } = await ran((id) =>
+      transcript(id, "lunamill-address-review"),
+    );
+
+    expect(usage.runs).toEqual([
+      {
+        run: "toolu_s",
+        kind: "skill",
+        name: "lunamill-address-review",
+        source: "lunamill",
+        parent: null,
+        at: at(1),
+        ends: [{ at: at(4), ended: "exact" }],
+      },
+    ]);
+  });
+
+  it.each<[typeof run.kind, string]>([
+    ["build", "lunamill-build"],
+    ["answer", "lunamill-address-review"],
+    ["conflict", "lunamill-resolve-conflicts"],
+    ["dependency", "lunamill-deps"],
+  ])("ends a %s run's %s with the session", async (kind, skill) => {
+    const { usage } = await ran((id) => transcript(id, skill), kind);
+
+    expect(usage.runs[0]).toMatchObject({
+      name: skill,
+      ends: [{ at: at(4), ended: "exact" }],
+    });
+  });
+
+  it("ends another kind's skill at its own end mark", async () => {
+    const { usage } = await ran(
+      (id) => transcript(id, "lunamill-address-review"),
+      "build",
+    );
+
+    expect(usage.runs[0].ends).toEqual([{ at: at(2), ended: "skill-end" }]);
+  });
+
+  it("holds no request and no run when the transcripts can't be found", async () => {
+    const { usage } = await ran((_, line) => line(last));
+
+    expect(usage).toMatchObject({ requests: [], runs: [] });
+    expect(usage.claude).toHaveLength(1);
   });
 });
 

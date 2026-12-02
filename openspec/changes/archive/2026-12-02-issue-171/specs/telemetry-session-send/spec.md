@@ -1,0 +1,73 @@
+## ADDED Requirements
+
+### Requirement: The session's record
+
+Lunamill SHALL behave as this line says: `lunamill session-start` makes a record of the session when it has none, with telemetry on or off: the session's ID, where its transcript is, the repository, and now as first seen. It leaves an existing record as it is, so a resumed or compacted session keeps its first seen. It prints what it prints today.
+
+#### Scenario: The session's record
+
+- **WHEN** `lunamill session-start` runs
+- **THEN** `lunamill session-start` makes a record of the session when it has none, with telemetry on or off: the session's ID, where its transcript is, the repository, and now as first seen. It leaves an existing record as it is, so a resumed or compacted session keeps its first seen. It prints what it prints today.
+
+### Requirement: A record from a command
+
+Lunamill SHALL behave as this line says: A session with no record gets one from its first command of line 14 or 15, or from `lunamill session-end`, with that command's time as first seen.
+
+#### Scenario: A record from a command
+
+- **WHEN** a session has no record
+- **THEN** A session with no record gets one from its first command of line 14 or 15, or from `lunamill session-end`, with that command's time as first seen.
+
+### Requirement: The SessionEnd hook
+
+Lunamill SHALL behave as this line says: `lunamill sync` writes a `SessionEnd` hook beside the hooks it writes today. The hook starts `lunamill session-end` for its session in the background and returns at once.
+
+#### Scenario: The SessionEnd hook
+
+- **WHEN** `lunamill sync` writes the hooks
+- **THEN** `lunamill sync` writes a `SessionEnd` hook beside the hooks it writes today. The hook starts `lunamill session-end` for its session in the background and returns at once.
+
+### Requirement: lunamill session-end
+
+Lunamill SHALL behave as this line says: `lunamill session-end` closes the session's window as line 18 says and makes a send that includes each transcript's newest request. It prints nothing and exits 0, whatever happens. `lunamill --help` does not list it.
+
+#### Scenario: lunamill session-end
+
+- **WHEN** `lunamill session-end` runs
+- **THEN** `lunamill session-end` closes the session's window as line 18 says and makes a send that includes each transcript's newest request. It prints nothing and exits 0, whatever happens. `lunamill --help` does not list it.
+
+### Requirement: The sweep
+
+Lunamill SHALL behave as this line says: Before a command of line 14 or 15, or `lunamill session-end`, makes its own send, it sweeps: for every other session with a record on the machine whose transcripts' newest entry is more than an hour old and less than 30 days old, it does what `lunamill session-end` does, unless everything of that session is already marked taken. It removes the record of a session whose transcripts are gone or older than 30 days.
+
+#### Scenario: The sweep
+
+- **WHEN** a command of line 14 or 15, or `lunamill session-end`, is about to send
+- **THEN** Before a command of line 14 or 15, or `lunamill session-end`, makes its own send, it sweeps: for every other session with a record on the machine whose transcripts' newest entry is more than an hour old and less than 30 days old, it does what `lunamill session-end` does, unless everything of that session is already marked taken. It removes the record of a session whose transcripts are gone or older than 30 days.
+
+### Requirement: A sweep that fails
+
+Lunamill SHALL behave as this line says: A sweep that fails for one session goes on to the next, prints nothing, and does not change the command's output or exit code.
+
+#### Scenario: A sweep that fails
+
+- **WHEN** a sweep fails for one session
+- **THEN** A sweep that fails for one session goes on to the next, prints nothing, and does not change the command's output or exit code.
+
+### Requirement: Sent means taken
+
+Lunamill SHALL behave as this line says: An event is marked taken in its session's record only when the app answered for its batch and did not list it as rejected. An event not marked is put in the queue again by every send while its transcript lasts, unless one with its `id` already waits there.
+
+#### Scenario: Sent means taken
+
+- **WHEN** the app answers a batch
+- **THEN** An event is marked taken in its session's record only when the app answered for its batch and did not list it as rejected. An event not marked is put in the queue again by every send while its transcript lasts, unless one with its `id` already waits there.
+
+### Requirement: A transcript Lunamill cannot read
+
+Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
+
+#### Scenario: A transcript Lunamill cannot read
+
+- **WHEN** a session's transcripts hold `assistant` entries and no request Lunamill can read
+- **THEN** A cost-note command posts its comment with no cost, prints `? No cost posted: this Lunamill can't read Claude Code VERSION's transcript. Update Lunamill, then run COMMAND.` on standard output before its own line, closes no window, sends nothing, and leaves the clock as it was. VERSION is the `version` the transcript's entries carry, and COMMAND is `lunamill ticket cost N`, or `lunamill pr cost P` for a pull request. Its exit code is what it would have been.

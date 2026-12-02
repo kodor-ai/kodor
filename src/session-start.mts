@@ -121,6 +121,9 @@ export type Deps = {
   /** Why the lock is stale, or null when it is current or there is no
    * Lunamill here. */
   stale?: () => Promise<string | null>;
+  /** Makes the session's record, with now as first seen, when it has
+   * none. */
+  record?: () => Promise<void>;
 };
 
 /** The default branch and its remote, or the line that says why either
@@ -135,6 +138,7 @@ async function baseOf(d: BranchDeps): Promise<Base | string> {
 }
 
 export async function main(d: Deps): Promise<number> {
+  await d.record?.().catch(() => {});
   d.out(repositoryState(gitIn(d.dir), await baseOf(d.branch)).join("\n"));
   const behind = installBehind(d.dir);
   if (behind) d.out(`\n${behind}\n`);
@@ -153,10 +157,20 @@ export async function run(): Promise<number> {
   } catch {
     return 0;
   }
+  const branch = branchDeps(dir);
   return main({
     dir,
-    branch: branchDeps(dir),
+    branch,
     out: say.plainPrinter(),
+    record: async () => {
+      const { recordOf, readInput } = await import("./session-end.mts");
+      await recordOf({
+        env: process.env,
+        input: await readInput(),
+        repository: () => branch.repository(),
+        now: () => new Date(),
+      });
+    },
     stale: async () => {
       const { defaultDeps, SETTINGS_FILE, staleOf } =
         await import("./config.mts");

@@ -2,14 +2,6 @@
 // already knows. Each returns quietly when telemetry is off or there is no
 // key, before reading anything.
 import type { Stage } from "@lunamill-ai/telemetry";
-import { activeMs } from "../lib/active-time.mts";
-import {
-  projectsDir,
-  sessionTranscripts,
-  usageByModel,
-  type ModelUsage,
-} from "../lib/usage.mts";
-import { readFileSync } from "node:fs";
 import type { CodeHost } from "../code-host/types.mts";
 import type { Tickets, Key } from "../tickets/types.mts";
 import {
@@ -41,63 +33,6 @@ export type Place = {
   pr?: number | null;
   stage?: Stage | null;
 };
-
-/** session.usage events, one per model. */
-export function usageEvents(
-  rows: ModelUsage[],
-  place: Place,
-  session: string | null = null,
-): Emitted<"session.usage">[] {
-  return rows.map((row) => ({
-    type: "session.usage",
-    ...place,
-    ...(session ? { session } : {}),
-    data: {
-      model: row.model,
-      ...row.tokens,
-      ...(row.dollars === null
-        ? {}
-        : { usd: Math.round(row.dollars * 1e6) / 1e6 }),
-    },
-  }));
-}
-
-/** What this session spent from `since` up to `until`, by model, and how
- * long it worked, as a cost note does. */
-export async function recordUsage(
-  o: Place & {
-    env: Env;
-    session: string;
-    since: string | null;
-    until: string | null;
-  },
-  {
-    read = (path: string) => readFileSync(path, "utf8"),
-    ...deps
-  }: Partial<EmitDeps> & { read?: (path: string) => string } = {},
-): Promise<void> {
-  try {
-    if (!o.session || !recording(o.env)) return;
-    const paths = sessionTranscripts(projectsDir(o.env), o.session);
-    if (!paths) return;
-    const texts = paths.map(read);
-    const events: Emitted[] = usageEvents(
-      usageByModel(texts, o.since, o.until),
-      o,
-    );
-    const ms = activeMs(texts, o.since, o.until);
-    if (ms > 0)
-      events.push({
-        type: "session.active",
-        ...o,
-        data: { ms: Math.round(ms) },
-      });
-    if (events.length === 0) return;
-    await emit(events, { env: o.env, ...deps });
-  } catch (error) {
-    notRecorded(error, o.env);
-  }
-}
 
 /** One event about the ticket or pull request in front of a command. */
 export async function record(

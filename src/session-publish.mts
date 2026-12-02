@@ -116,7 +116,8 @@ export type PublishDeps = {
   sleep(ms: number): Promise<unknown>;
   /** Makes the sign-in new again, since waiting can outlast it. */
   signIn(): Promise<void>;
-  /** Records and sends the run's events, and says why they were not. */
+  /** Records and sends the run's events, and gives each line to print of
+   * them. */
   recordRun: typeof recordRun;
   /** Reads the run's pull request, and sends its states and CI runs. */
   sendPull: (
@@ -523,7 +524,7 @@ export async function publish(d: PublishDeps): Promise<number> {
             ? "pr"
             : "nothing",
   });
-  if (notSent) d.out(`Usage not sent: ${notSent}.`);
+  for (const line of notSent) d.out(line);
   if (d.session !== "success" && tip === null && !refused) {
     d.out("The session did not finish.");
     await tell(d, [
@@ -585,7 +586,7 @@ export async function reviewCost(
     opened: false,
     outcome: d.session === "success" ? "nothing" : "failed",
   });
-  if (notSent) d.out(`Usage not sent: ${notSent}.`);
+  for (const line of notSent) d.out(line);
 }
 
 type Ci = "passed" | "failed" | "not finished" | "not started";

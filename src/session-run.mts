@@ -31,7 +31,18 @@ import {
   HANDOFF,
   type RunFile,
 } from "./handoff/index.mts";
-import { projectsDir, sessionTranscripts, usageByModel } from "./lib/usage.mts";
+import { runsIn, type Run } from "./lib/runs.mts";
+import {
+  projectsDir,
+  readSession,
+  requestsOf,
+  sessionTranscripts,
+  usageByModel,
+  type TranscriptFile,
+} from "./lib/usage.mts";
+import { loadTelemetry } from "./telemetry/emit.mts";
+import type { CloudUsage } from "./telemetry/publish.mts";
+import { requestUsd, whereFor } from "./telemetry/session-send.mts";
 
 type Env = Record<string, string | undefined>;
 
@@ -58,9 +69,19 @@ export type SessionDeps = {
     line(text: string): void;
   }): Promise<number>;
   out(line: string): void;
+  now?: () => Date;
 };
 
 const MAX_TURNS = 1000;
+
+/** The skill a run's prompt starts, which lasts as long as its session. A
+ * review starts none. */
+const CLOUD_SKILL: Partial<Record<RunFile["kind"], string>> = {
+  build: "lunamill-build",
+  answer: "lunamill-address-review",
+  conflict: "lunamill-resolve-conflicts",
+  dependency: "lunamill-deps",
+};
 
 /** The environment without anything the session has no use for: the
  * runner's own tokens and paths, and any sign-in to the code host. */
@@ -202,6 +223,8 @@ export async function runSession(d: SessionDeps): Promise<number> {
   writeFileSync(file, JSON.stringify(d.settings(s), null, 2));
 
   const lines: string[] = [];
+  const now = d.now ?? (() => new Date());
+  const started = now().toISOString();
   const code = await d.agent({
     command: d.command(s, file),
     cwd: at("home"),
@@ -216,6 +239,20 @@ export async function runSession(d: SessionDeps): Promise<number> {
   const cost = costIn(lines, transcripts ?? [], s.id);
   mkdirSync(at("clean"), { recursive: true });
   if (cost) writeFileSync(at("clean/cost.json"), JSON.stringify(cost));
+  const usage = await usageIn({
+    files: readSession(projectsDir(d.env), s.id),
+    lines,
+    session: s.id,
+    started,
+    ended: now().toISOString(),
+    runs: (files) =>
+      runsIn(files, {
+        ...whereFor(at("home"), d.env),
+        cloudSkill: CLOUD_SKILL[run.kind],
+        final: true,
+      }),
+  }).catch(() => null);
+  if (usage) writeFileSync(at("clean/usage.json"), JSON.stringify(usage));
   const dropped = collect(
     at("out"),
     at("clean"),
@@ -270,6 +307,55 @@ function resultIn(lines: string[]): Result | undefined {
 function answerIn(lines: string[]): unknown {
   const result = resultIn(lines);
   return result?.is_error ? undefined : result?.structured_output;
+}
+
+/** What Publish sends of the session: each request and each skill's and
+ * agent's run its transcripts hold, when the agent started and ended, and
+ * the totals of its own last word, to compare. */
+export async function usageIn(o: {
+  files: TranscriptFile[] | null;
+  lines: string[];
+  session: string;
+  started: string;
+  ended: string;
+  runs: (files: TranscriptFile[]) => Run[];
+}): Promise<CloudUsage> {
+  const ids = await loadTelemetry();
+  const count = (n: unknown) =>
+    typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : 0;
+  let runs: Run[] = [];
+  try {
+    runs = o.files ? o.runs(o.files) : [];
+  } catch {
+    // The requests are sent without the runs.
+  }
+  return {
+    session: o.session,
+    started: o.started,
+    ended: o.ended,
+    requests: (o.files ? requestsOf(o.files) : []).map((r) => {
+      const usd = requestUsd(r.model, r.tokens);
+      return {
+        id: ids.requestId(r.ids),
+        at: r.at,
+        agent: r.agent,
+        model: r.model,
+        ...r.tokens,
+        ...(usd === null ? {} : { usd }),
+      };
+    }),
+    runs,
+    claude: Object.entries(resultIn(o.lines)?.modelUsage ?? {}).map(
+      ([model, u]) => ({
+        model,
+        input: count(u.inputTokens),
+        cacheWrite: count(u.cacheCreationInputTokens),
+        cacheRead: count(u.cacheReadInputTokens),
+        output: count(u.outputTokens),
+        ...(typeof u.costUSD === "number" ? { usd: u.costUSD } : {}),
+      }),
+    ),
+  };
 }
 
 /** What the session cost: its tokens by model for telemetry, from its

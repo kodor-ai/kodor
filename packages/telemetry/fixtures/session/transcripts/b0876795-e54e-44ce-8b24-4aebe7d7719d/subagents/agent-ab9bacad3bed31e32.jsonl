@@ -1,0 +1,15 @@
+{"type":"user","timestamp":"2026-12-02T21:53:46.558Z","uuid":"e62b8311-fe05-4e07-a5f1-1894c6b02767","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32","message":{"role":"user","content":""}}
+{"type":"attachment","timestamp":"2026-12-02T21:53:46.571Z","uuid":"ab873f72-e723-44d3-93d5-4d27b99d88f3","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}
+{"type":"attachment","timestamp":"2026-12-02T21:53:46.572Z","uuid":"d67def78-3ee2-4c5d-bd85-d8d839b099cc","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}
+{"type":"attachment","timestamp":"2026-12-02T21:53:46.572Z","uuid":"88a57028-a0f6-4388-bba6-445d0ad76377","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}
+{"type":"attachment","timestamp":"2026-12-02T21:53:46.574Z","uuid":"2763c5e2-91ae-4c34-8bbd-080cddc35ac3","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}
+{"type":"attachment","timestamp":"2026-12-02T21:53:46.591Z","uuid":"d60355f1-b6c7-4011-bc33-3276feae580a","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}
+{"type":"attachment","timestamp":"2026-12-02T21:53:46.591Z","uuid":"8fb32325-9d58-402d-96a5-ef7cad4681f6","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}
+{"type":"attachment","timestamp":"2026-12-02T21:53:46.591Z","uuid":"5b58aa75-83b4-44d2-8cd1-3da8fb481423","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}
+{"type":"attachment","timestamp":"2026-12-02T21:53:46.593Z","uuid":"0ceaecee-d9b9-46c4-9669-74686f03cce5","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}
+{"type":"attachment","timestamp":"2026-12-02T21:53:46.593Z","uuid":"99a4e265-fb60-4adf-9a9b-5c642c910bd2","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}
+{"type":"attachment","timestamp":"2026-12-02T21:53:46.594Z","uuid":"0cfbb2cf-bf4d-41fc-a100-5342538b624a","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}
+{"type":"api-request-shape","timestamp":"2026-12-02T21:53:46.618Z","version":"2.1.310","agentId":"ab9bacad3bed31e32"}
+{"type":"api-request","timestamp":"2026-12-02T21:53:46.618Z","version":"2.1.310","agentId":"ab9bacad3bed31e32"}
+{"type":"assistant","timestamp":"2026-12-02T21:53:47.496Z","uuid":"72b97908-9428-4192-be98-ff90a28a876a","requestId":"req_011ChdeDbBttvd67qBVBgxv6","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32","message":{"id":"msg_011ChdeDbGs5SiNkvqvhmH5r","role":"assistant","model":"claude-haiku-5-5","usage":{"input_tokens":2,"output_tokens":3,"cache_read_input_tokens":0,"cache_creation_input_tokens":30824,"cache_creation":{"ephemeral_5m_input_tokens":30824,"ephemeral_1h_input_tokens":0}},"content":[{"type":"text","text":""}]}}
+{"type":"attachment","timestamp":"2026-12-02T21:53:47.519Z","uuid":"55cf0970-0d6e-42de-a0a3-5f5a8a55b05b","version":"2.1.310","isSidechain":true,"agentId":"ab9bacad3bed31e32"}

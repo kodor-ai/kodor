@@ -2,6 +2,7 @@
 // keeps whatever was not accepted for the next command to send. A failed
 // send backs off, so an outage costs a command at most one timeout.
 import { gzipSync } from "node:zlib";
+import type { TelemetryEvent } from "@lunamill-ai/telemetry";
 import type { Spool, SendState } from "./spool.mts";
 
 /** The whole send's budget, however many batches it takes. */
@@ -19,6 +20,9 @@ export type SendDeps = {
   now: () => number;
   fetch: typeof fetch;
   timeoutMs?: number;
+  /** Told the events of each batch the app answered for and did not
+   * reject. */
+  taken?: (events: TelemetryEvent[]) => void;
 };
 
 export type Sent =
@@ -100,8 +104,17 @@ export async function send(d: SendDeps, force = false): Promise<Sent> {
     d.spool.remove(batch.map((q) => q.file));
     sent += batch.length;
     const answer = await answerOf(response);
-    rejected += answer.rejected;
+    rejected += answer.count;
     accepted += answer.accepted;
+    try {
+      // An answer that does not say which it rejected marks none taken.
+      if (answer.sure)
+        d.taken?.(
+          batch.filter((_, i) => !answer.rejected.has(i)).map((q) => q.event),
+        );
+    } catch {
+      // A record that cannot be written sends the events again.
+    }
   }
   const done: SendState = {
     ...state,
@@ -114,22 +127,32 @@ export async function send(d: SendDeps, force = false): Promise<Sent> {
   return { state: "sent", events: sent, rejected, accepted };
 }
 
-/** How many events the answer lists as rejected, those the API does not
- * know, such as a type newer than itself, and how many it stored that it
- * did not already have. */
-async function answerOf(
-  response: Response,
-): Promise<{ rejected: number; accepted: number }> {
+/** Which of the batch's events the answer lists as rejected, by their
+ * place in it, those the API does not know, such as a type newer than
+ * itself; how many; whether it said which of them; and how many it stored
+ * that it did not already have. */
+async function answerOf(response: Response): Promise<{
+  rejected: Set<number>;
+  count: number;
+  sure: boolean;
+  accepted: number;
+}> {
   try {
     const body = (await response.json()) as {
       rejected?: unknown;
       accepted?: unknown;
     };
+    const list = Array.isArray(body.rejected) ? body.rejected : [];
+    const indexes = list
+      .map((r) => (r as { index?: unknown })?.index)
+      .filter((i): i is number => typeof i === "number");
     return {
-      rejected: Array.isArray(body.rejected) ? body.rejected.length : 0,
+      rejected: new Set(indexes),
+      count: list.length,
+      sure: indexes.length === list.length,
       accepted: typeof body.accepted === "number" ? body.accepted : 0,
     };
   } catch {
-    return { rejected: 0, accepted: 0 };
+    return { rejected: new Set(), count: 0, sure: false, accepted: 0 };
   }
 }

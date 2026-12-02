@@ -11,7 +11,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { load } from "js-yaml";
 import { parse } from "yaml";
 import { resolveFiles, type Resolved } from "../src/config.mts";
@@ -184,6 +184,7 @@ describe("lunamill sync", () => {
       "PermissionRequest",
       "SubagentStart",
       "SubagentStop",
+      "SessionEnd",
     ]);
     expect(hooks.PreToolUse).toEqual([
       expect.objectContaining({
@@ -996,6 +997,9 @@ describe("factoryHooks", () => {
     factoryHooks(launcher, "@o/factory").map(
       ([event, group]) => `${event}: ${group.hooks[0].command}`,
     );
+  /** What the hook when a session ends runs before lunamill: it reads its
+   * input, and hands it on. */
+  const ENDED = `input=$(cat); printf '%s' "$input" | nohup`;
   /** What the hook on the credentials file runs before the guard: nothing
    * more is started for a call whose input does not name the file. */
   const NAMED =
@@ -1010,6 +1014,7 @@ describe("factoryHooks", () => {
       "PermissionRequest: command -v lunamill >/dev/null 2>&1 || exit 0; lunamill guard permission",
       "SubagentStart: lunamill reviewers start 2>/dev/null || true",
       "SubagentStop: lunamill reviewers stop 2>/dev/null || true",
+      `SessionEnd: command -v lunamill >/dev/null 2>&1 || exit 0; ${ENDED} lunamill session-end >/dev/null 2>&1 &`,
     ]);
   });
 
@@ -1021,7 +1026,52 @@ describe("factoryHooks", () => {
       'PermissionRequest: node "$CLAUDE_PROJECT_DIR"/bin/lunamill.js guard permission',
       'SubagentStart: node "$CLAUDE_PROJECT_DIR"/bin/lunamill.js reviewers start 2>/dev/null || true',
       'SubagentStop: node "$CLAUDE_PROJECT_DIR"/bin/lunamill.js reviewers stop 2>/dev/null || true',
+      `SessionEnd: ${ENDED} node "$CLAUDE_PROJECT_DIR"/bin/lunamill.js session-end >/dev/null 2>&1 &`,
     ]);
+  });
+
+  describe("the hook when a session ends, run by sh", () => {
+    const [, group] = factoryHooks(null, "@o/factory").find(
+      ([event]) => event === "SessionEnd",
+    ) ?? [null, { hooks: [{ command: "exit 99" }] }];
+    let box = "";
+    afterEach(() => rmSync(box, { recursive: true, force: true }));
+
+    it("starts lunamill session-end with its input in the background, and returns before it is done", async () => {
+      box = mkdtempSync(join(tmpdir(), "factory-end-"));
+      const got = join(box, "got");
+      const go = join(box, "go");
+      // This lunamill waits, for 5 seconds at most, until the test lets it go.
+      writeFileSync(
+        join(box, "lunamill"),
+        `#!/bin/sh\nn=0\nwhile [ ! -e "${go}" ] && [ $n -lt 100 ]; do sleep 0.05; n=$((n+1)); done\n{ echo "$@"; cat; } > "${got}.tmp"\nmv "${got}.tmp" "${got}"\n`,
+        { mode: 0o755 },
+      );
+      const input = '{"session_id":"s1","transcript_path":"/p/s1.jsonl"}';
+      const r = spawnSync("/bin/sh", ["-c", group.hooks[0]!.command], {
+        input,
+        env: { ...process.env, PATH: `${box}:${process.env.PATH}` },
+        encoding: "utf8",
+        timeout: 3000,
+      });
+      expect([r.status, r.stdout, r.stderr]).toEqual([0, "", ""]);
+      expect(existsSync(got)).toBe(false);
+
+      writeFileSync(go, "");
+      await vi.waitFor(() => expect(existsSync(got)).toBe(true), {
+        timeout: 5000,
+      });
+      expect(readFileSync(got, "utf8")).toBe(`session-end\n${input}`);
+    });
+
+    it("does nothing, and says nothing, where lunamill is not installed", () => {
+      const r = spawnSync("/bin/sh", ["-c", group.hooks[0]!.command], {
+        input: "{}",
+        env: { ...process.env, PATH: "/nowhere" },
+        encoding: "utf8",
+      });
+      expect([r.status, r.stdout, r.stderr]).toEqual([0, "", ""]);
+    });
   });
 
   describe("the hook on the credentials file, run by sh", () => {

@@ -1,6 +1,7 @@
 // The ticket commands on a ticket that names more than its own repository:
 // `lunamill ticket repositories`, and what claim, link, branch, edit, end,
 // and refined ask of one.
+import { memorySessions } from "./memory-sessions.ts";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { parseSettings } from "../src/config.mts";
 import { listIn, markedList } from "../src/lib/repositories.mts";
@@ -64,6 +65,7 @@ function world(w: World = {}) {
         w.actions ? { id: "555", page: "https://runs.example/555" } : null,
     }),
     startSync: async (repository) => void synced.push(repository),
+    sessions: memorySessions(() => "2026-11-09T12:00:00Z").sessions,
     settings: async () =>
       parseSettings(
         {

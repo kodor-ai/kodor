@@ -1,3 +1,4 @@
+import { memorySessions } from "./memory-sessions.ts";
 import { chmodSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -118,6 +119,7 @@ function deps(
   ]);
   const opened: Partial<Record<"repository" | "board", unknown>>[] = [];
   const synced: string[] = [];
+  const machine = memorySessions(() => NOW.toISOString());
   const d: Deps = {
     open: async (_settings, target) => {
       opened.push(target);
@@ -205,8 +207,20 @@ function deps(
         spend: { dollars: 3.414, priced: 4, unpriced: new Map() },
       };
     },
+    sessions: machine.sessions,
   };
-  return { d, out, written, clocks, measured, memory, files, opened, synced };
+  return {
+    d,
+    out,
+    written,
+    clocks,
+    measured,
+    memory,
+    files,
+    opened,
+    synced,
+    machine,
+  };
 }
 
 /** Records the order of the adapter's calls among `log`. */
@@ -1116,6 +1130,8 @@ describe("the cost clock", () => {
     expect(await main(["claim", "7"], d)).toBe(0);
     expect(clocks.get(SESSION)).toEqual({
       issue: "7",
+      pr: null,
+      stage: "build",
       start: NOW.toISOString(),
     });
     expect(last(memory, 7)).not.toContain("cost");
@@ -1137,6 +1153,8 @@ describe("the cost clock", () => {
     await main(["refining", "9"], d);
     expect(clocks.get(SESSION)).toEqual({
       issue: "9",
+      pr: null,
+      stage: "refine",
       start: NOW.toISOString(),
     });
     expect(measured).toEqual([]);
@@ -1155,16 +1173,19 @@ describe("the cost clock", () => {
     );
     expect(clocks.get(SESSION)).toEqual({
       issue: "9",
+      pr: null,
+      stage: "refine",
       start: NOW.toISOString(),
     });
   });
 
-  it("reads its end time once, measures up to it, and restarts the clock at it", () => {
+  it("reads its end time once, measures up to it, and restarts the clock at it", async () => {
     const clocks = new Map<string, Clock>([
       [SESSION, { issue: "9", start: "2026-11-09T12:00:00Z" }],
     ]);
     const measured: unknown[][] = [];
     const times = ["2026-11-09T13:00:00Z", "2026-11-09T13:05:00Z"];
+    const machine = memorySessions(() => "2026-11-09T11:00:00.000Z");
     const taken = takeCost("#9", {
       env: { CLAUDE_CODE_SESSION_ID: SESSION },
       now: () => new Date(times.shift()!),
@@ -1179,13 +1200,18 @@ describe("the cost clock", () => {
           spend: { dollars: 1, priced: 1, unpriced: new Map() },
         };
       },
+      sessions: machine.sessions,
     });
-    taken.restart();
+    await taken.close("acme/widgets", () => ({
+      issue: "9",
+      pr: null,
+      stage: "refine",
+    }));
 
     expect(measured).toEqual([
       [SESSION, "2026-11-09T12:00:00Z", "2026-11-09T13:00:00.000Z"],
     ]);
-    expect(taken.until).toBe("2026-11-09T13:00:00.000Z");
+    expect(machine.sent[0]!.windows[0]!.end).toBe("2026-11-09T13:00:00.000Z");
     expect(clocks.get(SESSION)!.start).toBe("2026-11-09T13:00:00.000Z");
   });
 
@@ -1206,10 +1232,10 @@ describe("the cost clock", () => {
 
     expect(await main(["cost", "230"], d)).toBe(0);
     expect(measured).toEqual([null]);
-    // The clock it starts names no issue, so reviewer runs are not filed on
-    // the pull request.
     expect(clocks.get(SESSION)).toEqual({
-      issue: null,
+      issue: "230",
+      pr: null,
+      stage: null,
       start: NOW.toISOString(),
     });
   });
@@ -1224,13 +1250,20 @@ describe("the cost clock", () => {
     );
   });
 
-  it("keeps the clock on its issue when the note goes to a pull request", async () => {
+  it("names ticket N on the clock, with the stage the clock held", async () => {
     const { d, clocks } = deps([{ number: 230 }]);
-    clocks.set(SESSION, { issue: "7", start: "2026-11-09T12:00:00Z" });
+    clocks.set(SESSION, {
+      issue: "7",
+      pr: 31,
+      stage: "build",
+      start: "2026-11-09T12:00:00Z",
+    });
 
     await main(["cost", "230"], d);
     expect(clocks.get(SESSION)).toEqual({
-      issue: "7",
+      issue: "230",
+      pr: null,
+      stage: "build",
       start: NOW.toISOString(),
     });
   });
@@ -1275,6 +1308,255 @@ describe("the cost clock", () => {
     await main(["stop", "7", "x"], d);
     expect(clocks.get(SESSION)).toEqual(clock);
   });
+});
+
+describe("what a session worked on", () => {
+  const EARLIER = "2026-11-09T12:00:00.000Z";
+  const FIRST = "2026-11-09T11:30:00.000Z";
+
+  it("starts the clock at first seen on a claim with no clock, and closes no window", async () => {
+    const { d, clocks, machine } = deps();
+    machine.seen.set(SESSION, FIRST);
+
+    expect(await main(["claim", "7"], d)).toBe(0);
+    expect(clocks.get(SESSION)).toEqual({
+      issue: "7",
+      pr: null,
+      stage: "build",
+      start: FIRST,
+    });
+    expect(machine.sent).toEqual([]);
+  });
+
+  it("closes a running clock's window on a claim with what it held, and starts the new work now", async () => {
+    const { d, clocks, machine } = deps();
+    clocks.set(SESSION, {
+      issue: "12",
+      pr: 34,
+      stage: "answer",
+      start: EARLIER,
+      costFrom: FIRST,
+    });
+
+    expect(await main(["claim", "7"], d)).toBe(0);
+    expect(machine.sent).toEqual([
+      {
+        session: SESSION,
+        repo: "acme/widgets",
+        windows: [
+          {
+            start: EARLIER,
+            end: NOW.toISOString(),
+            ticket: "12",
+            pr: 34,
+            stage: "answer",
+          },
+        ],
+      },
+    ]);
+    expect(clocks.get(SESSION)).toEqual({
+      issue: "7",
+      pr: null,
+      stage: "build",
+      start: NOW.toISOString(),
+    });
+  });
+
+  it.each<[string, string[], string, string | null]>([
+    ["refined", ["refined", "9"], "refine", null],
+    ["waiting", ["waiting", "9"], "refine", null],
+    ["cost", ["cost", "9"], "answer", "answer"],
+  ])(
+    "closes the window since the clock started on %s, naming ticket N and its stage",
+    async (_, argv, stage, held) => {
+      const { d, machine } = deps([{ number: 9, body: PLAIN_BODY }]);
+      d.clock.write(SESSION, {
+        issue: "9",
+        pr: 31,
+        stage: held,
+        start: EARLIER,
+      });
+
+      await main(argv, d);
+      expect(machine.sent.at(-1)!.windows).toEqual([
+        {
+          start: EARLIER,
+          end: NOW.toISOString(),
+          ticket: "9",
+          pr: null,
+          stage,
+        },
+      ]);
+    },
+  );
+
+  it("closes the window from first seen when there is no clock", async () => {
+    const { d, machine } = deps([{ number: 9 }]);
+    machine.seen.set(SESSION, FIRST);
+
+    await main(["waiting", "9"], d);
+    expect(machine.sent[0]!.windows[0]!.start).toBe(FIRST);
+  });
+
+  it("names the build on a stop", async () => {
+    const { d, clocks, machine } = deps(
+      [{ number: 7, comments: [marked(50, 1, "claim local 359bd84e")] }],
+      { stored: 50 },
+    );
+    clocks.set(SESSION, { issue: "7", start: EARLIER });
+
+    await main(["stop", "7", "x"], d);
+    expect(machine.sent[0]!.windows[0]).toMatchObject({
+      ticket: "7",
+      stage: "build",
+    });
+  });
+
+  it.each<[string, string[]]>([
+    ["a claim", ["claim", "7"]],
+    ["a cost note", ["waiting", "7"]],
+  ])(
+    "writes the clock only while it holds the session's lock, on %s",
+    async (_, argv) => {
+      const { d, clocks } = deps([{ number: 7 }]);
+      clocks.set(SESSION, { issue: "12", start: EARLIER });
+      let holding = false;
+      const wrote: boolean[] = [];
+      d.sessions.locked = async (_session, fn) => {
+        holding = true;
+        try {
+          fn();
+        } finally {
+          holding = false;
+        }
+      };
+      const write = d.clock.write;
+      d.clock.write = (session, clock) => {
+        wrote.push(holding);
+        write(session, clock);
+      };
+
+      await main(argv, d);
+      expect(wrote).toEqual([true]);
+    },
+  );
+
+  it("measures the note from where the cost was last noted, after a session's end restarted the clock", async () => {
+    const { d, clocks, measured } = deps([{ number: 9 }]);
+    clocks.set(SESSION, {
+      issue: "9",
+      start: "2026-11-09T12:30:00.000Z",
+      costFrom: EARLIER,
+    });
+
+    await main(["waiting", "9"], d);
+    expect(measured).toEqual([EARLIER]);
+  });
+
+  it("closes the window from the clock's start, not from where the cost was last noted", async () => {
+    const { d, clocks, machine } = deps([{ number: 9 }]);
+    clocks.set(SESSION, {
+      issue: "9",
+      start: "2026-11-09T12:30:00.000Z",
+      costFrom: EARLIER,
+    });
+
+    await main(["waiting", "9"], d);
+    expect(machine.sent[0]!.windows[0]!.start).toBe("2026-11-09T12:30:00.000Z");
+  });
+
+  it("measures the next note from this one", async () => {
+    const { d, clocks } = deps([{ number: 9 }]);
+    clocks.set(SESSION, {
+      issue: "9",
+      start: "2026-11-09T12:30:00.000Z",
+      costFrom: EARLIER,
+    });
+
+    await main(["waiting", "9"], d);
+    expect(clocks.get(SESSION)).toEqual({
+      issue: "9",
+      pr: null,
+      stage: "refine",
+      start: NOW.toISOString(),
+    });
+  });
+
+  it("measures the next note from this one when the clock was already restarted at or after the end", async () => {
+    const { d, clocks, machine } = deps([{ number: 9 }]);
+    const later = { issue: "9", start: "2026-11-09T13:00:00.000Z" };
+    clocks.set(SESSION, { ...later, costFrom: EARLIER });
+
+    await main(["waiting", "9"], d);
+    expect(machine.sent).toEqual([]);
+    expect(clocks.get(SESSION)).toEqual({
+      ...later,
+      costFrom: NOW.toISOString(),
+    });
+  });
+
+  it("closes nothing when the clock was already restarted at or after the end", async () => {
+    const { d, clocks, machine } = deps([{ number: 9 }]);
+    const later = { issue: "9", start: "2026-11-09T13:00:00.000Z" };
+    clocks.set(SESSION, later);
+
+    await main(["waiting", "9"], d);
+    expect(machine.sent).toEqual([]);
+    expect(clocks.get(SESSION)).toEqual(later);
+  });
+
+  it("posts no cost and says so when the transcript is in a form it cannot read, and leaves the clock", async () => {
+    const { d, clocks, machine, memory, out } = deps([{ number: 9 }]);
+    const clock = { issue: "9", start: EARLIER };
+    clocks.set(SESSION, clock);
+    d.measure = () => ({
+      ok: false,
+      reason: "this Lunamill can't read Claude Code 2.2.0's transcript",
+      unreadable: { version: "2.2.0" },
+    });
+
+    expect(await main(["waiting", "9"], d)).toBe(0);
+    expect(out).toEqual([
+      "? No cost posted: this Lunamill can't read Claude Code 2.2.0's transcript. Update Lunamill, then run lunamill ticket cost 9.",
+      "posted",
+    ]);
+    expect(last(memory, 9)).not.toContain("cost-total");
+    expect(machine.sent).toEqual([]);
+    expect(clocks.get(SESSION)).toEqual(clock);
+  });
+  it.each<[string, string[]]>([
+    ["refined", ["refined", "9"]],
+    ["cost", ["cost", "9"]],
+    ["stop", ["stop", "9", "no gate"]],
+  ])(
+    "says it posted no cost first on %s too, sends nothing, and leaves the clock",
+    async (_, argv) => {
+      const { d, clocks, machine, out } = deps(
+        [
+          {
+            number: 9,
+            body: PLAIN_BODY,
+            comments: [marked(50, 1, "claim local 359bd84e")],
+          },
+        ],
+        { stored: 50 },
+      );
+      const clock = { issue: "9", start: EARLIER };
+      clocks.set(SESSION, clock);
+      d.measure = () => ({
+        ok: false,
+        reason: "this Lunamill can't read Claude Code 2.2.0's transcript",
+        unreadable: { version: "2.2.0" },
+      });
+
+      await main(argv, d);
+      expect(out[0]).toBe(
+        "? No cost posted: this Lunamill can't read Claude Code 2.2.0's transcript. Update Lunamill, then run lunamill ticket cost 9.",
+      );
+      expect(machine.sent).toEqual([]);
+      expect(clocks.get(SESSION)).toEqual(clock);
+    },
+  );
 });
 
 // The commands the skills read and write tickets with: one test per row of

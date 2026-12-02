@@ -74,7 +74,10 @@ of it, and commit the merge. Any other conflicted file
 that matches the `files` of a resolver
 (`lunamill plugins resolver`) is that resolver's, and a
 conflict in `.claude/lunamill.lock` is resolved first, by `lunamill sync`, as
-"Merge" in the `lunamill-resolve-conflicts` skill says.
+"Merge" in the `lunamill-resolve-conflicts` skill says. Once a resolver's
+skill returns, end its run and list what is still conflicted, with NAME the
+name `lunamill plugins resolver` printed for it:
+`lunamill skill end NAME && git diff --name-only --diff-filter=U`.
 
 Then go on: a branch with a conflict can be failing as well.
 
@@ -208,3 +211,10 @@ of a major, or an issue. Pull requests left untouched get no comment.
 
 Finish with one summary of every pull request in the queue and its state.
 Use American English and the Oxford comma.
+
+Then, whether the run worked the queue or stopped at step 0, mark where
+this skill's work ends. It prints `ended lunamill-deps`:
+
+```bash
+lunamill skill end lunamill-deps
+```
