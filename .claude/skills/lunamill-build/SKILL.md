@@ -499,9 +499,9 @@ Then list each follow-up ("Follow-ups").
 Two cases change the body. When the build made a layout or style choice
 in a small change, the UI reviewer's screenshots go in the body and the
 pull request stays a draft: the owner marks it ready once they have seen
-it ("Small changes" in `.claude/lunamill/rules.md`), so in the ready step
-below, `lunamill skill end lunamill-build && lunamill pr cost PR` runs in
-place of `lunamill pr ready PR`. The
+it ("Small changes" in `.claude/lunamill/rules.md`), so skip the ready step
+below and run only its last line,
+`lunamill skill end lunamill-build && lunamill pr cost PR`. The
 same holds when the owner has said they want to see the pull request
 before it is marked ready. Someone
 still works the review that click starts. A local session starts the

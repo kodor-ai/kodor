@@ -247,6 +247,14 @@ repository gets it. Anything else is written only when a setting or a
 file in the repository turns it on: add it to `NEEDS` in `src/sync.mts`,
 so a repository that does not use it never carries it.
 
+**A skill marks where its work ends.** Each skill runs
+`lunamill skill end NAME`, with its own name, ahead of its last command
+and of the last command before each place it stops. A session's usage
+ends the skill's run there, and not at whatever the session does next. A
+stop added to a skill gets the mark too. `tests/runs.test.ts` fails a
+skill that has none, and reads the three lines `lunamill-build` ends
+with.
+
 **The workflows are source, not copies.** `.github/workflows/run.yml`,
 the three groups it calls (`run-pull-request.yml`, `run-tickets.yml`, and
 `run-default-branch.yml`), `review.yml`, `session.yml`, and `poller.yml`
@@ -716,6 +724,7 @@ one file.
 | The tool's unit tests   | Each command does what it says, with coverage at or above the floors in `vitest.config.ts`, which only a build that deleted well-covered code may lower, saying so. A new test is seen failing before it is trusted                                                                                                                                             |
 | `lunamill sync --check` | The copies match the source                                                                                                                                                                                                                                                                                                                                     |
 | Pack and install        | CI packs the folder, installs the tarball once as a machine does, and runs `sync`, `config check`, and one read-only command in an empty scratch repository, which is left with no `package.json`. It works outside its host                                                                                                                                    |
+| Usage check             | Once a day, in this repository alone, a small real session's transcript, read by `src/lib/usage.mts`, adds up to Claude Code's own token counts (`.github/workflows/usage-check.yml`). A red run means the newest Claude Code writes its transcript another way: the reader is fixed before the next release                                                    |
 | `lunamill-trace`        | A change to a rule did not make some kind of change heavier, lighter, or ambiguous                                                                                                                                                                                                                                                                              |
 | Fork safety             | No `pull_request_target` or `workflow_run` job it runs or ships checks out a pull request's code, which would run a fork's code with secrets (`tests/fork-safety.test.ts`). A cloud run lays a pull request's branch out from a bundle, only for one from the same repository, and only on the Session job's machine, where nothing runs it outside the sandbox |
 | One throwaway ticket    | After each stage, one small ticket goes through refine, build, and review for real. Nothing else tests the prose                                                                                                                                                                                                                                                |

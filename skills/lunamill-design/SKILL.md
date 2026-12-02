@@ -33,8 +33,8 @@ is `lunamill site compare` on the branch, whose
 measurements and the site's own `checks` say whether anything got worse,
 and, for a change to a state such as an open menu or keyboard focus, that
 state measured as section 3 step 4 says. Say so in the report, so the
-issue's acceptance criteria can name it. Then mark where this skill's
-work ends, which prints `ended lunamill-design`:
+issue's acceptance criteria can name it. A skill that stopped here then
+marks where its work ends, which prints `ended lunamill-design`:
 
 ```bash
 lunamill skill end lunamill-design

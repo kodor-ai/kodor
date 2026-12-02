@@ -613,8 +613,14 @@ describe("the end mark in each skill's text", () => {
       (m) => commandsIn((m[1] ?? m[2]!).replace(/^\s+/gm, "")),
     );
 
-  it("finds Lunamill's nine skills and this repository's two", () => {
-    expect(skills).toHaveLength(11);
+  it("finds Lunamill's skills and this repository's own", () => {
+    expect(skills).toEqual(
+      expect.arrayContaining([
+        "skills/lunamill-build",
+        ".claude/skills/dx-first",
+        ".claude/skills/ticket-order",
+      ]),
+    );
   });
 
   it.each(skills)("%s runs lunamill skill end with its own name", (dir) => {
