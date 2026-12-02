@@ -150,7 +150,8 @@ export const homeOf = (
 
 /** How far each repository is, for each ticket not finished that names
  * others than its own. A ticket whose repositories could not be read is in
- * `unread`, with why, so one of them keeps nothing else from being shown.
+ * `unread`, with why, so one of them keeps nothing else from being shown,
+ * and in `unlisted` too when its own section is what could not be read.
  * `inField` says the list is kept in a ticket field, which reading every
  * ticket at once leaves out. */
 export async function acrossOf(
@@ -162,9 +163,14 @@ export async function acrossOf(
     inField: boolean;
     now?: Date;
   },
-): Promise<{ across: Map<Key, Progress[]>; unread: Map<Key, string> }> {
+): Promise<{
+  across: Map<Key, Progress[]>;
+  unread: Map<Key, string>;
+  unlisted: Set<Key>;
+}> {
   const across = new Map<Key, Progress[]>();
   const unread = new Map<Key, string>();
+  const unlisted = new Set<Key>();
   for (const seen of all) {
     if (seen.finishedAt !== null) continue;
     try {
@@ -181,7 +187,9 @@ export async function acrossOf(
         seen.key,
         error instanceof Error ? error.message : String(error),
       );
+      if ((error as Error).cause instanceof SectionError)
+        unlisted.add(seen.key);
     }
   }
-  return { across, unread };
+  return { across, unread, unlisted };
 }

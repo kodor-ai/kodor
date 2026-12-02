@@ -943,6 +943,38 @@ describe("a ticket across repositories", () => {
     expect(w.mem.comments(12)).toHaveLength(2);
   });
 
+  const UNREAD = "The ask.\n\n## Repositories\n\n- acme web\n";
+  const WHY = `#12's Repositories section: can't read "- acme web"`;
+
+  it("adds the card of a ticket whose section cannot be read, in its column", async () => {
+    const w = world(OPEN, { body: UNREAD, comments: [] });
+    await w.collect();
+    await w.apply();
+    expect(w.mem.board.get("12")!.status).toBe("Backlog");
+    expect(w.out).toContain(
+      `#12 Status=Backlog, Session=(empty), Runs in=(empty), Cost=(empty) (added to the board; set Status); repositories could not be read: ${WHY}`,
+    );
+  });
+
+  it("leaves a card already on the board alone when its section cannot be read", async () => {
+    const w = world(OPEN, { body: UNREAD, comments: [] });
+    w.mem.board.set("12", {
+      itemId: "I_12",
+      key: "12",
+      status: "In progress",
+      updatedAt: null,
+      session: "",
+      runsIn: "",
+      cost: null,
+    });
+    await w.collect();
+    await w.apply();
+    expect(w.mem.board.get("12")!.status).toBe("In progress");
+    expect(w.out).toContain(
+      `#12 repositories could not be read: ${WHY} (left alone)`,
+    );
+  });
+
   it("leaves the card alone when what a pull request cost cannot be read", async () => {
     const w = world({
       ...OPEN,
