@@ -898,9 +898,10 @@ describe("the jobs that run no session", () => {
     });
   });
 
-  it("reports the pull request a pull request's event names, and every recent one otherwise, with the moves the board sync read and how it ended", () => {
+  it("reports the pull request a pull request's event names, without failing its checks, and every recent one otherwise, with the moves the board sync read and how it ended", () => {
     expect(step(jobs.report!, "Report")).toEqual({
       name: "Report",
+      "continue-on-error": "${{ github.event_name == 'pull_request_target' }}",
       env: {
         GH_TOKEN: "${{ github.token }}",
         LUNAMILL_TELEMETRY_TOKEN: "${{ secrets.telemetry-token }}",
