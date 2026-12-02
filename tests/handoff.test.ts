@@ -126,6 +126,20 @@ describe("a Lunamill command in a session in the cloud", () => {
     ]);
   });
 
+  it("is told at once when a ticket body's Repositories section can't be read", () => {
+    const out: string[] = [];
+    const code = intercept(
+      ["ticket", "edit", "12", "--body-file", "b.md"],
+      handoffIn({ [HANDOFF]: build() })!,
+      (line) => out.push(line),
+      () => "Text.\n\n## Repositories\n\n- acme web\n",
+    );
+    expect(code).toBe(1);
+    expect(out).toEqual([
+      `✗ Can't ask for this. b.md's Repositories section: can't read "- acme web". ## Repositories holds the list of repositories a ticket builds in, one "- owner/name" line each: give that section another heading.`,
+    ]);
+  });
+
   it("is told at once when its follow-up would link a ticket, or has a bare tag", () => {
     const out: string[] = [];
     const ask = (title: string, text: string) =>

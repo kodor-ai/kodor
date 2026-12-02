@@ -94,9 +94,8 @@ import {
   repositories,
 } from "./ticket-repositories.mts";
 import {
-  listIn,
-  SectionError,
   sectionOf,
+  sectionRefusal,
   withSection,
   wordOf,
 } from "./lib/repositories.mts";
@@ -377,25 +376,10 @@ const sameComment =
 /** A command that writes nothing and says why, on one `✗` line. */
 class Refused extends Error {}
 
-/** The line that keeps the body's Repositories section from being a list,
- * or null. */
-function sectionFault(body: string): SectionError | null {
-  try {
-    listIn(body);
-    return null;
-  } catch (error) {
-    if (error instanceof SectionError) return error;
-    throw error;
-  }
-}
-
 /** Refuses a body that uses the Repositories heading for anything else. */
 function refuseUnreadSection(body: string, file: string): void {
-  const fault = sectionFault(body);
-  if (fault)
-    throw new Refused(
-      `${file}'s Repositories section: ${fault.message}. ## Repositories holds the list of repositories a ticket builds in, one "- owner/name" line each: give that section another heading.`,
-    );
+  const refusal = sectionRefusal(body, file);
+  if (refusal) throw new Refused(refusal);
 }
 
 /** What the ticket's repositories ask of this checkout. */
@@ -829,7 +813,9 @@ async function ticketCommand(
         // A section that can't be read is not carried over, so an edit
         // can take it out.
         const section =
-          d.fromCloudSession || !sectionFault(had) ? sectionOf(had) : null;
+          d.fromCloudSession || !sectionRefusal(had, "")
+            ? sectionOf(had)
+            : null;
         if (
           section ? d.fromCloudSession || !sectionOf(body) : d.fromCloudSession
         )

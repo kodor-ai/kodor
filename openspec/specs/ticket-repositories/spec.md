@@ -193,4 +193,4 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 #### Scenario: A body whose section cannot be read
 
 - **WHEN** `lunamill ticket open --body-file FILE` or `lunamill ticket edit N --body-file FILE` is given a body whose own section has a line that "A section that cannot be read" refuses
-- **THEN** it writes nothing, prints `✗ FILE's Repositories section: can't read "LINE". ## Repositories holds the list of repositories a ticket builds in, one "- owner/name" line each: give that section another heading.`, with FILE as it was given and the line it refused, and exits 1. A cloud session is refused the same way.
+- **THEN** it writes nothing, prints `✗ FILE's Repositories section: can't read "LINE". ## Repositories holds the list of repositories a ticket builds in, one "- owner/name" line each: give that section another heading.`, with FILE as it was given and the line it refused, and exits 1. A cloud session is refused when it asks for the command, with `✗ Can't ask for this. ` before the same words.
