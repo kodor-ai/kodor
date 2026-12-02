@@ -17,12 +17,15 @@ import {
   archiveOf,
   isJob,
   ownerKindOf,
+  publishPrDeps,
   publishTicketDeps,
   quietlyWith,
   sessionError,
   shown,
 } from "../src/session-jobs.mts";
 import { main as ticketMain, ticketDeps } from "../src/ticket.mts";
+import { main as prMain, prDeps } from "../src/pr.mts";
+import { memoryCodeHost } from "./memory-code-host";
 import { fakeSettings } from "./fake-gh";
 import { memoryRunner } from "./memory-runner";
 import { memoryTickets } from "./memory-tickets";
@@ -189,6 +192,20 @@ describe("a ticket command Publish runs for a session", () => {
         env: publishing.env,
         out: () => {},
       });
+      expect(fetch).not.toHaveBeenCalled();
+      expect(existsSync(join(dir, "spool"))).toBe(false);
+    });
+
+    it("reads nothing and records no event when it marks the pull request ready", async () => {
+      const { codeHost, log } = memoryCodeHost([{ number: 7, isDraft: true }]);
+      const publishing = publishPrDeps({
+        ...prDeps("acme/widgets", "github", "github-actions"),
+        codeHost,
+        git: () => "false\n",
+        out: () => {},
+      });
+      expect(await prMain(["ready", "7"], publishing)).toBe(0);
+      expect(log.join("\n")).not.toMatch(/pullHistory|workflowRuns/);
       expect(fetch).not.toHaveBeenCalled();
       expect(existsSync(join(dir, "spool"))).toBe(false);
     });

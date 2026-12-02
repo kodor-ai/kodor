@@ -33,8 +33,10 @@ import type {
   Pull,
   PullComment,
   Review,
+  PullHistory,
   StatusSource,
   Thread,
+  WorkflowRun,
 } from "./types.mts";
 
 // An answer is read field by field, and one short of a field reads as
@@ -438,16 +440,140 @@ export function githubClosesIn(text: string, repository: string): string[] {
 /** Every item of a list GitHub wraps in an object, page by page. */
 async function paged<T>(t: Transport, path: string, key: string): Promise<T[]> {
   const all: T[] = [];
+  const join = path.includes("?") ? "&" : "?";
   for (let page = 1; ; page++) {
     const listed = await t.rest<Record<string, T[]>>(
       "GET",
-      `${path}?per_page=100&page=${page}`,
+      `${path}${join}per_page=100&page=${page}`,
     );
     const items = listed[key] ?? [];
     all.push(...items);
     if (items.length < 100) return all;
   }
 }
+
+const TIMELINE_KINDS = {
+  ReadyForReviewEvent: "ready",
+  ConvertToDraftEvent: "draft",
+  ClosedEvent: "closed",
+  ReopenedEvent: "reopened",
+  MergedEvent: "merged",
+} as const;
+
+/** A pull request's commits and timeline entries, from the cursors given
+ * when `more` is set, and from the start otherwise. */
+const historyPages = (more: boolean) => `
+  commits(first: ${more ? "100, after: $commits" : "30"}) {
+    nodes { commit { oid } }
+    pageInfo { hasNextPage endCursor }
+  }
+  timelineItems(
+    first: 100
+    ${more ? "after: $timeline" : ""}
+    itemTypes: [
+      READY_FOR_REVIEW_EVENT
+      CONVERT_TO_DRAFT_EVENT
+      CLOSED_EVENT
+      REOPENED_EVENT
+      MERGED_EVENT
+    ]
+  ) {
+    nodes {
+      __typename
+      ... on ReadyForReviewEvent { createdAt }
+      ... on ConvertToDraftEvent { createdAt }
+      ... on ClosedEvent { createdAt }
+      ... on ReopenedEvent { createdAt }
+      ... on MergedEvent { createdAt }
+    }
+    pageInfo { hasNextPage endCursor }
+  }`;
+
+/** Thirty commits each, so ten pull requests answer within GitHub's ten
+ * seconds; `PullHistoryMore` reads the rest. */
+const HISTORY_FIELDS = `
+  number
+  createdAt
+  updatedAt
+  isDraft
+  headRefName
+  ${historyPages(false)}`;
+
+export const PULL_HISTORY_QUERY = `
+query PullHistory($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) { ${HISTORY_FIELDS} }
+  }
+}`;
+
+export const PULL_HISTORY_MORE_QUERY = `
+query PullHistoryMore(
+  $owner: String!
+  $name: String!
+  $number: Int!
+  $commits: String
+  $timeline: String
+) {
+  repository(owner: $owner, name: $name) {
+    pullRequest(number: $number) { ${historyPages(true)} }
+  }
+}`;
+
+/** Ten at a time: thirty ran into GitHub's ten-second limit. */
+export const PULL_HISTORIES_QUERY = `
+query PullHistories($owner: String!, $name: String!, $after: String) {
+  repository(owner: $owner, name: $name) {
+    pullRequests(
+      first: 10
+      after: $after
+      orderBy: { field: UPDATED_AT, direction: DESC }
+    ) {
+      nodes { ${HISTORY_FIELDS} }
+      pageInfo { hasNextPage endCursor }
+    }
+  }
+}`;
+
+type GraphPage<T> = {
+  nodes: T[];
+  pageInfo: { hasNextPage: boolean; endCursor: string | null };
+};
+type GraphHistoryPages = {
+  commits: GraphPage<{ commit: { oid: string } }>;
+  timelineItems: GraphPage<{ __typename: string; createdAt?: string }>;
+};
+type GraphHistory = GraphHistoryPages & {
+  number: number;
+  createdAt: string;
+  updatedAt: string;
+  isDraft: boolean;
+  headRefName: string;
+};
+
+type RestRun = {
+  id: number;
+  run_attempt?: number;
+  workflow_id: number;
+  event: string;
+  head_sha: string;
+  status: string;
+  conclusion: string | null;
+  run_started_at?: string;
+  created_at?: string;
+  updated_at: string;
+};
+
+const runOf = (r: RestRun): WorkflowRun => ({
+  id: r.id,
+  attempt: r.run_attempt ?? 1,
+  workflow: r.workflow_id,
+  event: r.event,
+  sha: r.head_sha,
+  status: r.status,
+  conclusion: r.conclusion,
+  startedAt: r.run_started_at ?? r.created_at ?? r.updated_at,
+  updatedAt: r.updated_at,
+});
 
 export function githubCodeHost(o: {
   transport: Transport;
@@ -464,6 +590,47 @@ export function githubCodeHost(o: {
   const [owner, name] = o.repository.split("/");
   const list = <T,>(path: string) =>
     t.rest<T[]>("GET", path, { paginate: true });
+
+  /** A pull request's history, with the commits and timeline entries
+   * past the first page read page by page. */
+  async function historyOf(g: GraphHistory): Promise<PullHistory> {
+    const commits = [...g.commits.nodes];
+    const entries = [...g.timelineItems.nodes];
+    let c = g.commits.pageInfo;
+    let tl = g.timelineItems.pageInfo;
+    while (c.hasNextPage || tl.hasNextPage) {
+      const more = await t.graphql<{
+        data: { repository: { pullRequest: GraphHistoryPages } };
+      }>(PULL_HISTORY_MORE_QUERY, {
+        owner,
+        name,
+        number: g.number,
+        commits: c.hasNextPage ? c.endCursor : null,
+        timeline: tl.hasNextPage ? tl.endCursor : null,
+      });
+      const pages = more.data.repository.pullRequest;
+      if (c.hasNextPage) {
+        commits.push(...pages.commits.nodes);
+        c = pages.commits.pageInfo;
+      }
+      if (tl.hasNextPage) {
+        entries.push(...pages.timelineItems.nodes);
+        tl = pages.timelineItems.pageInfo;
+      }
+    }
+    return {
+      number: g.number,
+      createdAt: g.createdAt,
+      isDraft: g.isDraft,
+      branch: g.headRefName,
+      commits: commits.map((x) => x.commit.oid),
+      timeline: entries.flatMap((e) => {
+        const kind =
+          TIMELINE_KINDS[e.__typename as keyof typeof TIMELINE_KINDS];
+        return kind && e.createdAt ? [{ kind, at: e.createdAt }] : [];
+      }),
+    };
+  }
 
   async function threads(n: number): Promise<Thread[]> {
     const result = await t.graphql<{
@@ -598,6 +765,80 @@ export function githubCodeHost(o: {
         if (statusOf(error) === 404) return null;
         throw error;
       }
+    },
+    async pullHistory(n) {
+      const read = await t.graphql<{
+        data: { repository: { pullRequest: GraphHistory | null } };
+      }>(PULL_HISTORY_QUERY, { owner, name, number: n });
+      const pull = read.data.repository.pullRequest;
+      if (!pull) throw new NotFoundError(`pull request #${n}`);
+      return historyOf(pull);
+    },
+    async pullHistories(since) {
+      const found: GraphHistory[] = [];
+      let after: string | null = null;
+      do {
+        const read: {
+          data: { repository: { pullRequests: GraphPage<GraphHistory> } };
+        } = await t.graphql(PULL_HISTORIES_QUERY, { owner, name, after });
+        const listed = read.data.repository.pullRequests;
+        const recent = listed.nodes.filter(
+          (p) => Date.parse(p.updatedAt) >= Date.parse(since),
+        );
+        found.push(...recent);
+        // Newest change first, so the first older one ends the list.
+        after =
+          listed.pageInfo.hasNextPage && recent.length === listed.nodes.length
+            ? listed.pageInfo.endCursor
+            : null;
+      } while (after);
+      const histories: PullHistory[] = [];
+      for (const g of found) histories.push(await historyOf(g));
+      return histories;
+    },
+    async workflowRuns(of) {
+      // GitHub lists at most 1,000 runs for a filtered read, and drops the
+      // rest without an error, so a window is read one day at a time.
+      const read = async (filter: string, what: string) => {
+        const runs: RestRun[] = [];
+        for (let page = 1; ; page++) {
+          const listed = await t.rest<{
+            total_count?: number;
+            workflow_runs?: RestRun[];
+          }>("GET", `${API}/actions/runs?${filter}&per_page=100&page=${page}`);
+          if ((listed.total_count ?? 0) > 1000)
+            throw new Error(
+              `GitHub lists only 1,000 of the ${listed.total_count} workflow runs ${what}`,
+            );
+          const items = listed.workflow_runs ?? [];
+          runs.push(...items);
+          if (items.length < 100) return runs;
+        }
+      };
+      if ("branch" in of)
+        return (
+          await read(
+            `branch=${encodeURIComponent(of.branch)}`,
+            `on branch ${of.branch}`,
+          )
+        ).map(runOf);
+      const runs: RestRun[] = [];
+      const end = new Date().toISOString().slice(0, 10);
+      for (
+        let day = of.since.slice(0, 10);
+        day <= end;
+        day = new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10)
+      )
+        runs.push(...(await read(`created=${day}`, `created on ${day}`)));
+      return runs.map(runOf);
+    },
+    async runAttempt(run, attempt) {
+      return runOf(
+        await t.rest<RestRun>(
+          "GET",
+          `${API}/actions/runs/${run}/attempts/${attempt}`,
+        ),
+      );
     },
     async recentPulls(since) {
       const open = await list<RestPull>(`${API}/pulls?state=open&per_page=100`);

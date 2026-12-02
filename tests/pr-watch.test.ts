@@ -11,9 +11,10 @@ import {
   type Comment,
   type Snapshot,
 } from "../src/pr-watch.mts";
-import { record } from "../src/telemetry/record.mts";
+import { recordPull } from "../src/telemetry/record.mts";
+import { memoryCodeHost } from "./memory-code-host";
 
-vi.mock("../src/telemetry/record.mts", () => ({ record: vi.fn() }));
+vi.mock("../src/telemetry/record.mts", () => ({ recordPull: vi.fn() }));
 
 const SHA = "abc123";
 const BOT = "github-actions[bot]";
@@ -426,21 +427,15 @@ describe("the watch mark", () => {
 });
 
 describe("what watch records when the pull request ends", () => {
-  it.each([
-    [true, "merged"],
-    [false, "closed"],
-  ])("names no ticket: merged %s", async (merged, state) => {
+  it("reads the pull request as GitHub records it, and builds no pr.state", async () => {
     const env = { CLAUDE_CODE_SESSION_ID: "s1" };
+    const host = memoryCodeHost().codeHost;
 
-    await recordEnded("acme/widgets", 31, merged, env);
-    expect(vi.mocked(record).mock.calls.at(-1)).toEqual([
-      {
-        type: "pr.state",
-        repo: "acme/widgets",
-        ticket: null,
-        pr: 31,
-        data: { state },
-      },
+    await recordEnded(host, "acme/widgets", 31, env);
+    expect(vi.mocked(recordPull).mock.calls.at(-1)).toEqual([
+      host,
+      "acme/widgets",
+      31,
       env,
     ]);
   });

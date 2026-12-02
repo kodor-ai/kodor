@@ -10,7 +10,17 @@ import {
   type ModelUsage,
 } from "../lib/usage.mts";
 import { readFileSync } from "node:fs";
-import { emit, notRecorded, type EmitDeps, type Emitted } from "./emit.mts";
+import type { CodeHost } from "../code-host/types.mts";
+import type { Tickets, Key } from "../tickets/types.mts";
+import {
+  emit,
+  loadTelemetry,
+  notRecorded,
+  type EmitDeps,
+  type Emitted,
+} from "./emit.mts";
+import { pullEvents, readPull } from "./pulls.mts";
+import { readyEvents } from "./ticket-states.mts";
 import { telemetryKey, turnedOff } from "./settings.mts";
 
 type Env = Record<string, string | undefined>;
@@ -101,4 +111,63 @@ export async function record(
   } catch (error) {
     notRecorded(error, env);
   }
+}
+
+/** Reads pull request `n` as the code host records it, with the person's
+ * sign-in, and queues its states and CI runs. A command calls it after it
+ * acts on the pull request, in place of an event from its own clock. A
+ * read that fails is kept for `lunamill telemetry status`, and never
+ * printed or thrown. */
+export async function recordPull(
+  host: CodeHost,
+  repo: string,
+  n: number,
+  env: Env,
+  deps: Partial<EmitDeps> = {},
+): Promise<void> {
+  try {
+    if (!recording(env)) return;
+    const ids = await (deps.load ?? loadTelemetry)();
+    const events = pullEvents(await readPull(host, n), { repo, ids });
+    await emit(events, { env, ...deps });
+  } catch (error) {
+    notRecorded(error, env);
+  }
+}
+
+/** Reads ticket `key`'s moves to the board's Ready columns, with the
+ * person's sign-in, and queues one move to Ready for each. Returns false
+ * where the ticket system keeps no record of board moves, for the command
+ * to send as it did before. */
+export async function recordReadyMoves(
+  tickets: Tickets,
+  o: {
+    repo: string;
+    key: Key;
+    label: string;
+    columns: readonly string[];
+    since: Date;
+    env: Env;
+  },
+  deps: Partial<EmitDeps> = {},
+): Promise<boolean> {
+  if (!tickets.readyMoves) return false;
+  try {
+    if (!recording(o.env)) return true;
+    const ids = await (deps.load ?? loadTelemetry)();
+    const moves = await tickets.readyMoves({
+      label: o.label,
+      since: o.since,
+      columns: o.columns,
+      keys: [o.key],
+    });
+    if (moves.length > 0)
+      await emit(readyEvents(moves, { repo: o.repo, ids }), {
+        env: o.env,
+        ...deps,
+      });
+  } catch (error) {
+    notRecorded(error, o.env);
+  }
+  return true;
 }

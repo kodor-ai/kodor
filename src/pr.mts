@@ -53,7 +53,12 @@ import { labelOf, PR_LABELS, type Labels } from "./labels.mts";
 
 import type { Tickets } from "./tickets/types.mts";
 import { takeCost, type CostDeps } from "./ticket.mts";
-import { record, recording, recordUsage } from "./telemetry/record.mts";
+import {
+  record,
+  recording,
+  recordPull,
+  recordUsage,
+} from "./telemetry/record.mts";
 import type { Emitted } from "./telemetry/emit.mts";
 import * as say from "./lib/output.mts";
 
@@ -295,6 +300,13 @@ export function newestRuns(runs: Run[]): Run[] {
     if (!seen || r.id > seen.id) newest.set(r.jobs, r);
   }
   return [...newest.values()];
+}
+
+/** Reads pull request `pr` as the code host records it, and queues its
+ * states and CI runs, for telemetry. Quiet with no key, and quiet when the
+ * read fails. */
+async function readForTelemetry(d: Deps, pr: number): Promise<void> {
+  await recordPull(d.codeHost, d.repository, pr, d.env ?? process.env);
 }
 
 /** Records an event about pull request `pr`, for telemetry. Quiet with no
@@ -561,7 +573,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
         }
         await p.ready(pr);
         d.out("ready");
-        await prEvent(d, pr, { type: "pr.state", data: { state: "ready" } });
+        await readForTelemetry(d, pr);
         return 0;
       }
       case "for-branch": {
@@ -606,10 +618,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
         const result = await waitChecks(p, d, pr);
         d.out(result.line);
         if (result.line === "success" || result.code === 3)
-          await prEvent(d, pr, {
-            type: "ci.result",
-            data: { passed: result.code === 0 },
-          });
+          await readForTelemetry(d, pr);
         return result.code;
       }
       case "review-pending": {
@@ -707,10 +716,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
         });
         d.out(String(number));
         await prEvent(d, number, { type: "pr.ticket", ticket, data: {} });
-        await prEvent(d, number, {
-          type: "pr.state",
-          data: { state: "opened" },
-        });
+        await readForTelemetry(d, number);
         return 0;
       }
       case "ticket": {

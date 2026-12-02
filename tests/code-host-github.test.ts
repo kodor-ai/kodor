@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   githubCodeHost,
   githubOrganization,
@@ -1996,5 +1996,234 @@ describe("another repository, as a ticket across repositories reads it", () => {
     ]);
     expect(await p.recentPulls(since)).toHaveLength(100);
     expect(calls.filter((c) => c.includes("state=closed"))).toHaveLength(2);
+  });
+});
+
+describe("a pull request's history", () => {
+  const A = "a".repeat(40);
+  const B = "b".repeat(40);
+  const entry = (type: string, createdAt: string) => ({
+    __typename: type,
+    createdAt,
+  });
+  const page = (nodes: unknown[], next: string | null = null) => ({
+    nodes,
+    pageInfo: { hasNextPage: next !== null, endCursor: next },
+  });
+  const history = (over: Record<string, unknown> = {}) => ({
+    number: 5,
+    createdAt: "2026-11-01T09:00:00Z",
+    updatedAt: "2026-11-03T09:00:00Z",
+    isDraft: false,
+    headRefName: "fix",
+    commits: page([{ commit: { oid: A } }]),
+    timelineItems: page([
+      entry("ReadyForReviewEvent", "2026-11-01T10:00:00Z"),
+      entry("ClosedEvent", "2026-11-02T09:00:00Z"),
+      entry("ReopenedEvent", "2026-11-02T10:00:00Z"),
+      entry("ConvertToDraftEvent", "2026-11-02T11:00:00Z"),
+      entry("MergedEvent", "2026-11-03T09:00:00Z"),
+    ]),
+    ...over,
+  });
+  const one = (pr: unknown) => ({ data: { repository: { pullRequest: pr } } });
+
+  it("reads when it opened, whether it is a draft, its branch, its commits, and each entry of its timeline", async () => {
+    const { p } = pulls([[/query PullHistory\(/, one(history())]]);
+    expect(await p.pullHistory(5)).toEqual({
+      number: 5,
+      createdAt: "2026-11-01T09:00:00Z",
+      isDraft: false,
+      branch: "fix",
+      commits: [A],
+      timeline: [
+        { kind: "ready", at: "2026-11-01T10:00:00Z" },
+        { kind: "closed", at: "2026-11-02T09:00:00Z" },
+        { kind: "reopened", at: "2026-11-02T10:00:00Z" },
+        { kind: "draft", at: "2026-11-02T11:00:00Z" },
+        { kind: "merged", at: "2026-11-03T09:00:00Z" },
+      ],
+    });
+  });
+
+  it("reads the commits and the timeline page by page", async () => {
+    const { p, calls } = pulls([
+      [
+        /query PullHistory\(/,
+        one(
+          history({
+            commits: page([{ commit: { oid: A } }], "c1"),
+            timelineItems: page(
+              [entry("ClosedEvent", "2026-11-02T09:00:00Z")],
+              "t1",
+            ),
+          }),
+        ),
+      ],
+      [
+        /query PullHistoryMore\(.*commits=c1.*timeline=t1/s,
+        one({
+          commits: page([{ commit: { oid: B } }]),
+          timelineItems: page([entry("ReopenedEvent", "2026-11-02T10:00:00Z")]),
+        }),
+      ],
+    ]);
+    const read = await p.pullHistory(5);
+    expect(read.commits).toEqual([A, B]);
+    expect(read.timeline.map((e) => e.kind)).toEqual(["closed", "reopened"]);
+    expect(calls).toHaveLength(2);
+  });
+
+  it("fails with GitHub's error when the sign-in cannot read it", async () => {
+    const { p } = pulls([
+      [
+        /query PullHistory\(/,
+        new Error("gh api: Resource not accessible by integration (HTTP 403)"),
+      ],
+    ]);
+    await expect(p.pullHistory(5)).rejects.toThrow(
+      "Resource not accessible by integration",
+    );
+  });
+
+  it("fails as not found for a pull request that does not exist", async () => {
+    const { p } = pulls([[/query PullHistory\(/, one(null)]]);
+    await expect(p.pullHistory(5)).rejects.toBeInstanceOf(NotFoundError);
+  });
+
+  it("lists the repository's pull requests ten at a time, newest change first, until one is older than the time given", async () => {
+    const list = (nodes: unknown[], next: string | null) => ({
+      data: { repository: { pullRequests: page(nodes, next) } },
+    });
+    const { p, calls } = pulls([
+      [
+        /query PullHistories\(.*after=p1/s,
+        list(
+          [
+            history({ number: 4, updatedAt: "2026-11-02T00:00:00Z" }),
+            history({ number: 3, updatedAt: "2026-10-01T00:00:00Z" }),
+          ],
+          "p2",
+        ),
+      ],
+      [
+        /query PullHistories\(/,
+        list([history({ number: 5, updatedAt: "2026-11-03T00:00:00Z" })], "p1"),
+      ],
+    ]);
+    const read = await p.pullHistories("2026-11-01T00:00:00Z");
+    expect(read.map((h) => h.number)).toEqual([5, 4]);
+    expect(calls).toHaveLength(2);
+    expect(calls[0]).toMatch(/pullRequests\(\s*first: 10/);
+    expect(calls[0]).toMatch(
+      /orderBy: \{ field: UPDATED_AT, direction: DESC \}/,
+    );
+    expect(calls.join("\n")).not.toMatch(/search/);
+  });
+
+  const rawRun = (over: Record<string, unknown> = {}) => ({
+    id: 9001,
+    run_attempt: 2,
+    workflow_id: 71,
+    event: "pull_request",
+    head_sha: A,
+    status: "completed",
+    conclusion: "success",
+    run_started_at: "2026-11-01T10:00:00Z",
+    updated_at: "2026-11-01T10:04:00Z",
+    ...over,
+  });
+  const runOf = {
+    id: 9001,
+    attempt: 2,
+    workflow: 71,
+    event: "pull_request",
+    sha: A,
+    status: "completed",
+    conclusion: "success",
+    startedAt: "2026-11-01T10:00:00Z",
+    updatedAt: "2026-11-01T10:04:00Z",
+  };
+
+  const today = (iso: string) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(iso) });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+  };
+
+  it("lists the workflow runs created on each day since a day, a hundred at a time", async () => {
+    today("2026-11-02T12:00:00Z");
+    const full = Array.from({ length: 100 }, () => rawRun());
+    const { p, calls } = pulls([
+      [
+        /actions\/runs\?created=2026-11-01&per_page=100&page=1$/,
+        { total_count: 101, workflow_runs: full },
+      ],
+      [
+        /actions\/runs\?created=2026-11-01&per_page=100&page=2$/,
+        { total_count: 101, workflow_runs: [rawRun({ id: 9002 })] },
+      ],
+      [
+        /actions\/runs\?created=2026-11-02&per_page=100&page=1$/,
+        { total_count: 1, workflow_runs: [rawRun({ id: 9003 })] },
+      ],
+    ]);
+    const runs = await p.workflowRuns({ since: "2026-11-01T08:00:00Z" });
+    expect(runs).toHaveLength(102);
+    expect(runs[0]).toEqual(runOf);
+    expect(runs.at(-1)?.id).toBe(9003);
+    expect(calls).toHaveLength(3);
+  });
+
+  it("fails, naming the day, when GitHub would list only 1,000 of its runs", async () => {
+    today("2026-11-01T12:00:00Z");
+    const { p } = pulls([
+      [
+        /actions\/runs\?created=2026-11-01&per_page=100&page=1$/,
+        { total_count: 1001, workflow_runs: [rawRun()] },
+      ],
+    ]);
+    await expect(
+      p.workflowRuns({ since: "2026-11-01T08:00:00Z" }),
+    ).rejects.toThrow(
+      "GitHub lists only 1,000 of the 1001 workflow runs created on 2026-11-01",
+    );
+  });
+
+  it("lists the workflow runs on a branch", async () => {
+    const { p } = pulls([
+      [
+        /actions\/runs\?branch=fix%2Fone&per_page=100&page=1$/,
+        { workflow_runs: [rawRun()] },
+      ],
+    ]);
+    expect(await p.workflowRuns({ branch: "fix/one" })).toEqual([runOf]);
+  });
+
+  it("fails when GitHub would list only 1,000 of a branch's runs", async () => {
+    const { p } = pulls([
+      [
+        /actions\/runs\?branch=fix%2Fone&per_page=100&page=1$/,
+        { total_count: 1500, workflow_runs: [rawRun()] },
+      ],
+    ]);
+    await expect(p.workflowRuns({ branch: "fix/one" })).rejects.toThrow(
+      "GitHub lists only 1,000 of the 1500 workflow runs on branch fix/one",
+    );
+  });
+
+  it("reads one earlier attempt of a run", async () => {
+    const { p } = pulls([
+      [
+        /actions\/runs\/9001\/attempts\/1$/,
+        rawRun({ run_attempt: 1, conclusion: "failure" }),
+      ],
+    ]);
+    expect(await p.runAttempt(9001, 1)).toEqual({
+      ...runOf,
+      attempt: 1,
+      conclusion: "failure",
+    });
   });
 });

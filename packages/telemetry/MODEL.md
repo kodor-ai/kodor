@@ -50,13 +50,13 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
 
 ### GitHub holds what happened to the ticket and the pull request
 
-| Fact                                                   | Where it is recorded                       | Kept                    | Sent today                                                 | Read by the app today |
-| ------------------------------------------------------ | ------------------------------------------ | ----------------------- | ---------------------------------------------------------- | --------------------- |
-| A ticket closed or reopened                            | The issue                                  | No stated limit         | `ticket.state`, by a job that re-reads 180 days            | Yes                   |
-| A pull request opened, ready, draft, merged, or closed | The pull request and its timeline          | No stated limit         | `pr.state`, only when a session runs the command           | No: discarded         |
-| Checks and statuses, with their times                  | Check runs, workflow runs, commit statuses | 90 days by default (A7) | `ci.result`, only when a session waits on the checks       | No                    |
-| A card's moves on the board                            | The issue's timeline, in GraphQL only      | No stated limit         | `ticket.status` `ready`, only from `lunamill ticket ready` | No                    |
-| Reviews                                                | The pull request's reviews                 | No stated limit         | Not sent                                                   | No                    |
+| Fact                                                   | Where it is recorded                       | Kept                    | Sent today                                                                           | Read by the app today |
+| ------------------------------------------------------ | ------------------------------------------ | ----------------------- | ------------------------------------------------------------------------------------ | --------------------- |
+| A ticket closed or reopened                            | The issue                                  | No stated limit         | `ticket.state`, by a job that re-reads 180 days                                      | Yes                   |
+| A pull request opened, ready, draft, merged, or closed | The pull request and its timeline          | No stated limit         | `pr.state`, read from the timeline by the Report job and by a session's commands     | Not yet (#175)        |
+| Checks and statuses, with their times                  | Check runs, workflow runs, commit statuses | 90 days by default (A7) | `ci.run`, one per workflow run's attempt, read with the pull request                 | Not yet (#175)        |
+| A card's moves on the board                            | The issue's timeline, in GraphQL only      | No stated limit         | `ticket.status` `ready`, read by the board sync's job and by `lunamill ticket ready` | Not yet (#175)        |
+| Reviews                                                | The pull request's reviews                 | No stated limit         | Not sent                                                                             | No                    |
 
 ## 3. The constraints
 
@@ -158,7 +158,7 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
   a card on a board a user owns (**live**, 2026-12-02).
 - **A9. A pull request's events already start a run.** Opened, reopened,
   closed, marked ready, and made a draft each start the tickets jobs, and
-  closed starts "Report ticket states" (**code**,
+  each starts "Report", which closed alone started before #175 (**code**,
   `.github/workflows/run.yml`, `run-tickets.yml`). In this repository's
   last seven such runs, that job finished 43 to 78 seconds after the pull
   request closed, and itself ran 10 to 26 seconds (**live**, 2026-12-02).
@@ -169,6 +169,42 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
   and "will only trigger a workflow run if the workflow file exists on
   the default branch" (**doc**, workflow events). Nothing of Lunamill's
   uses it today.
+- **A11. GraphQL gives a workflow's token 1,000 points an hour,** shared
+  with the repository's other jobs: "For GITHUB_TOKEN in GitHub Actions
+  workflows: 1,000 points per hour per repository." A request GitHub
+  takes more than 10 seconds over is ended: "If GitHub takes more than 10
+  seconds to process an API request, GitHub will terminate the request."
+  (**doc**, GraphQL rate limits)
+- **A12. REST gives it 1,000 requests an hour:** "The rate limit for
+  GITHUB_TOKEN is 1,000 requests per hour per repository." (**doc**, REST
+  rate limits)
+- **A13. What the reads cost.** One pull request's history cost 1 point,
+  and ten about 3. Ten took under 3 seconds, 20 took 7, and 30 ran into
+  the 10-second limit, so ten to a request is the most that answers in
+  time (**live**, 2026-12-02, with a person's sign-in; one pull request
+  cost a workflow's token 1 point too).
+- **A14. A workflow run's list of pull requests can be empty,** in 100
+  runs read, so a run is matched to its pull request by the commit it ran
+  on (**live**, 2026-12-02).
+- **A15. A scheduled run may be dropped:** under load "some queued jobs
+  may be dropped" (**doc**, workflow events). A read that re-sends its
+  whole window, with an ID made from each fact, loses nothing to one.
+- **A16. What a workflow's token reads with read access to pull requests
+  and to workflow runs:** a pull request's whole timeline, each entry
+  with its time; the repository's pull requests, newest change first; and
+  the workflow runs, with each earlier attempt of a run that was run
+  again. Without the access, each read fails with "Resource not
+  accessible by integration". GitHub's search instead answers with an
+  empty list and no error, so pull requests are listed from the
+  repository and never by search. A merge writes a closed entry beside
+  its merged one, at the same moment (**live**, 2026-12-02).
+- **A17. A filtered list of workflow runs stops at 1,000,** with no
+  error: "This endpoint will return up to 1,000 results for each search
+  when using the following parameters: actor, branch, check_suite_id,
+  created, event, head_sha, status" (**doc**, list workflow runs for a
+  repository). This repository had 2,024 runs created in 14 days, and the
+  eleventh page of a list since then came back empty, so runs are listed
+  one day at a time (**live**, 2026-12-02).
 
 ### GitHub Apps and webhooks
 
@@ -444,11 +480,11 @@ Not checked:
 
 ## 8. What this means for open work
 
-- **#175** is parked on its branch, unpushed. Its window starts and stage
-  starts fit R3. Its job that re-reads pull requests and its board read
-  are D1's re-read, with IDs made from each fact (R2). It widens that job
-  to more runs than D1 allows, and nothing in the app reads what it
-  sends (R8).
+- **#175** was cut again to D1's re-read alone: a pull request's states,
+  its CI runs, and the moves to Ready, each with an ID made from its fact
+  (R2), read from GitHub by the Report job on the runs D1 allows, and by
+  the commands a session runs. lunamill.ai's half of the ticket reads
+  them (R8). Its window starts and stage starts went to #171.
 - **#171** would read skills and agents from the transcripts, and add a
   command to mark where a skill ends. Claude Code names the skill on each
   request itself (S5). What #171 still has to build follows from D2 and D3.

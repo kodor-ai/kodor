@@ -8,7 +8,7 @@
 //   LUNAMILL_PUBLISH/in/run.json       from Prepare, as the session got it
 //   LUNAMILL_PUBLISH/out/build.bundle  the session's commits
 //   LUNAMILL_PUBLISH/out/request.json  the commands it asked for
-import type { recordRun } from "./telemetry/publish.mts";
+import type { recordRun, sendPull } from "./telemetry/publish.mts";
 import { existsSync, readFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import {
@@ -118,6 +118,12 @@ export type PublishDeps = {
   signIn(): Promise<void>;
   /** Records and sends the run's events, and says why they were not. */
   recordRun: typeof recordRun;
+  /** Reads the run's pull request, and sends its states and CI runs. */
+  sendPull: (
+    host: CodeHost,
+    repo: string,
+    n: number,
+  ) => ReturnType<typeof sendPull>;
   out(line: string): void;
 };
 
@@ -533,6 +539,10 @@ export async function publish(d: PublishDeps): Promise<number> {
         `The session ended with nothing to push, and did not say why.${inRun(d, "Its run")}`,
       ]);
   if (pull !== null && tip !== null) await settle(d, pull, tip);
+  if (pull !== null) {
+    const history = await d.sendPull(d.codeHost, run.repository, pull);
+    if (history) d.out(`Pull request history not sent: ${history}.`);
+  }
   return failed ? 1 : 0;
 }
 

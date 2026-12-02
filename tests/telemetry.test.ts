@@ -35,8 +35,6 @@ import {
 import { backoff, send } from "../src/telemetry/send.mts";
 import { apiHost, turnedOff } from "../src/telemetry/settings.mts";
 import { Spool } from "../src/telemetry/spool.mts";
-import { stateEvents, uuidV5 } from "../src/telemetry/ticket-states.mts";
-import { memoryTickets, type Seed } from "./memory-tickets";
 
 let dir: string;
 let env: Record<string, string | undefined>;
@@ -160,6 +158,76 @@ describe("the event schema", () => {
     },
   );
 
+  it.each(["opened", "ready", "draft", "merged", "closed", "reopened"])(
+    "keeps a pull request's state %s, with or without whether it opened as a draft",
+    (state) => {
+      const pr = { ...event(), type: "pr.state" as const, pr: 31 };
+      for (const data of [
+        { state },
+        { state, draft: true },
+        { state, draft: false },
+      ])
+        expect(validateEvent({ ...pr, data })).toEqual({
+          ok: true,
+          event: { ...pr, data },
+        });
+    },
+  );
+
+  it.each([
+    ["state", { state: "waiting" }],
+    ["draft", { state: "opened", draft: "yes" }],
+  ])("refuses a pull request's %s it does not know", (_, data) => {
+    expect(
+      validateEvent({ ...event(), type: "pr.state", pr: 31, data }).ok,
+    ).toBe(false);
+  });
+
+  const ciRun = {
+    commit: "0123456789abcdef0123456789abcdef01234567",
+    workflow: "71234567",
+    start: "2026-11-29T11:58:00.000Z",
+    result: "passed",
+  };
+
+  it.each(["passed", "failed", "canceled", "skipped"])(
+    "keeps a CI attempt that %s",
+    (result) => {
+      const run = { ...event(), type: "ci.run" as const, pr: 31 };
+      expect(validateEvent({ ...run, data: { ...ciRun, result } })).toEqual({
+        ok: true,
+        event: { ...run, data: { ...ciRun, result } },
+      });
+    },
+  );
+
+  it.each([
+    ["no commit", { commit: undefined }],
+    ["no workflow", { workflow: undefined }],
+    ["a start that is not a time", { start: "soon" }],
+    ["a result it does not know", { result: "success" }],
+  ])("refuses a CI attempt with %s", (_, over) => {
+    expect(
+      validateEvent({
+        ...event(),
+        type: "ci.run",
+        pr: 31,
+        data: { ...ciRun, ...over },
+      }).ok,
+    ).toBe(false);
+  });
+
+  it("still takes a CI result an older Lunamill sends", () => {
+    expect(
+      validateEvent({
+        ...event(),
+        type: "ci.result",
+        pr: 31,
+        data: { passed: true, ms: 1200 },
+      }).ok,
+    ).toBe(true);
+  });
+
   it("refuses data a type requires and lacks", () => {
     expect(validateEvent({ ...event(), data: {} })).toEqual({
       ok: false,
@@ -251,7 +319,12 @@ describe("emit", () => {
         now: () => Date.parse("2026-11-29T12:00:00Z"),
       },
     );
-    expect(sent).toEqual({ state: "sent", events: 1, rejected: 0 });
+    expect(sent).toEqual({
+      state: "sent",
+      events: 1,
+      rejected: 0,
+      accepted: 0,
+    });
     expect(calls[0]!.url).toBe("http://api.test/v1/events");
     expect(
       (calls[0]!.init.headers as Record<string, string>).authorization,
@@ -326,16 +399,18 @@ describe("send", () => {
       state: "sent",
       events: 150,
       rejected: 0,
+      accepted: 0,
     });
     expect(calls.map((c) => sentEvents(c.init).length)).toEqual([100, 50]);
     expect(sentEvents(calls[0]!.init)[0]!.id).toMatch(/000000000000$/);
     expect(spool.list()).toEqual([]);
   });
 
-  it("counts the events each batch's answer lists as rejected", async () => {
+  it("counts the events each batch's answer lists as rejected, and those it stored as new", async () => {
     const rejecting = (n: number) =>
       new Response(
         JSON.stringify({
+          accepted: 40 + n,
           rejected: Array.from({ length: n }, (_, index) => ({
             index,
             reason: "type is not valid",
@@ -348,6 +423,7 @@ describe("send", () => {
       state: "sent",
       events: 150,
       rejected: 3,
+      accepted: 83,
     });
   });
 
@@ -357,6 +433,7 @@ describe("send", () => {
       state: "sent",
       events: 2,
       rejected: 0,
+      accepted: 0,
     });
   });
 
@@ -706,7 +783,7 @@ describe("a cost note's events", () => {
 });
 
 describe("a cloud run's events", () => {
-  it("records usage by model, the pull request it opened, and how it ended", () => {
+  it("records usage by model, the ticket of the pull request it opened, and how it ended", () => {
     const events = runEvents(
       { kind: "build", repository: "acme/app", ticket: "12" },
       {
@@ -730,7 +807,6 @@ describe("a cloud run's events", () => {
       "session.usage",
       "session.active",
       "pr.ticket",
-      "pr.state",
       "stage.ended",
     ]);
     for (const e of events)
@@ -740,7 +816,7 @@ describe("a cloud run's events", () => {
         stage: "build",
         session: "s1",
       });
-    expect(events.map((e) => e.ticket)).toEqual([null, null, "12", null, null]);
+    expect(events.map((e) => e.ticket)).toEqual([null, null, "12", null]);
     expect(events[0]!.data).toEqual({
       model: "claude-opus-5-5",
       input: 1,
@@ -752,7 +828,7 @@ describe("a cloud run's events", () => {
     });
     expect(events[1]!.data).toEqual({ ms: 60000 });
     expect(events[2]!.data).toEqual({});
-    expect(events[4]!.data).toEqual({ outcome: "pr", ms: 60000 });
+    expect(events[3]!.data).toEqual({ outcome: "pr", ms: 60000 });
   });
 
   it("names the run's ticket on every event of a run with no pull request", () => {
@@ -1256,200 +1332,5 @@ describe("an event that is not recorded", () => {
         { fetch: fakeFetch().f },
       ),
     ).toBeNull();
-  });
-});
-
-describe("lunamill telemetry tickets", () => {
-  const NOW = Date.parse("2026-11-30T12:00:00.000Z");
-  const DAY = 24 * 60 * 60 * 1000;
-  const on = () => ({ ...env, LUNAMILL_TELEMETRY_TOKEN: "lmk_secret_1" });
-  const daysAgo = (n: number) => new Date(NOW - n * DAY).toISOString();
-  const labeled = (s: Seed): Seed => ({ labels: ["lunamill"], ...s });
-  const SEED: Seed[] = [
-    labeled({ number: 4, state: "closed", closedAt: daysAgo(3) }),
-    labeled({
-      number: 5,
-      state: "closed",
-      closedAt: daysAgo(179),
-      closedAs: "not planned",
-    }),
-    labeled({ number: 6, state: "closed", closedAt: daysAgo(181) }),
-    { number: 7, labels: ["bug"], state: "closed", closedAt: daysAgo(3) },
-    labeled({ number: 8, reopenedAt: daysAgo(400) }),
-    labeled({ number: 9 }),
-  ];
-
-  async function tickets(
-    given: {
-      env?: Record<string, string | undefined>;
-      fetch?: typeof fetch;
-      seed?: Seed[];
-    } = {},
-  ) {
-    const out: string[] = [];
-    const err: string[] = [];
-    const opened = vi.fn(async () => ({
-      tickets: memoryTickets(given.seed ?? SEED).tickets,
-      repository: "acme/widgets",
-      type: "github",
-      label: "lunamill",
-    }));
-    const code = await run("telemetry", ["tickets"], {
-      env: given.env ?? on(),
-      fetch: given.fetch ?? fakeFetch().f,
-      now: () => NOW,
-      out: (l) => out.push(l),
-      err: (l) => err.push(l),
-      tickets: opened,
-    });
-    return { code, out, err, opened };
-  }
-
-  it("names a fact with a version 5 UUID, as RFC 9562 does", () => {
-    expect(
-      uuidV5("6ba7b810-9dad-11d1-80b4-00c04fd430c8", "www.example.com"),
-    ).toBe("2ed6657d-e927-568b-95e1-2665a8aea6a2");
-  });
-
-  it("gives the same ticket, state, and start one ID, whichever repository sends it, and another when any of them differs", () => {
-    const ids = (
-      states: {
-        key: string;
-        state: "open" | "completed" | "not planned";
-        at: string;
-      }[],
-      repo = "acme/widgets",
-    ) =>
-      stateEvents(states, {
-        type: "github",
-        repo,
-        home: () => "acme/widgets",
-      }).map((e) => e.id);
-    const one = {
-      key: "4",
-      state: "completed" as const,
-      at: "2026-11-02T09:00:00Z",
-    };
-    const [id] = ids([one]);
-    expect(ids([{ ...one, at: "2026-11-02T09:00:00.000Z" }])).toEqual([id]);
-    expect(ids([one], "acme/other")).toEqual([id]);
-    expect(ids([{ ...one, key: "5" }])[0]).not.toBe(id);
-    expect(ids([{ ...one, state: "not planned" }])[0]).not.toBe(id);
-    expect(ids([{ ...one, at: "2026-11-02T09:00:01Z" }])[0]).not.toBe(id);
-  });
-
-  it("sends each labeled ticket closed in the last 180 days, and each reopened one, as it began", async () => {
-    const { f, calls } = fakeFetch();
-    const { code, out } = await tickets({
-      fetch: f,
-      env: { ...on(), GITHUB_ACTIONS: "true" },
-    });
-    expect(code).toBe(0);
-    expect(out).toEqual(["Sent 3 ticket states."]);
-    expect(calls).toHaveLength(1);
-    const sent = sentEvents(calls[0]!.init);
-    expect(sent.map((e) => [e.ticket, e.data, e.at]).sort()).toEqual(
-      [
-        ["4", { state: "completed" }, daysAgo(3)],
-        ["5", { state: "not planned" }, daysAgo(179)],
-        ["8", { state: "open" }, daysAgo(400)],
-      ].sort(),
-    );
-    for (const e of sent)
-      expect(e).toMatchObject({
-        type: "ticket.state",
-        where: "cloud",
-        repo: "acme/widgets",
-        pr: null,
-        stage: null,
-      });
-  });
-
-  it.each([
-    ["no key", () => env],
-    ["telemetry off", () => ({ ...on(), LUNAMILL_TELEMETRY: "off" })],
-  ])("reads no tickets and sends nothing with %s", async (_, given) => {
-    const { f, calls } = fakeFetch();
-    const { code, out, opened } = await tickets({ env: given(), fetch: f });
-    expect([code, out]).toEqual([0, ["Telemetry is off: sent nothing."]]);
-    expect(opened).not.toHaveBeenCalled();
-    expect(calls).toEqual([]);
-  });
-
-  it("says when there is nothing to send, and sends nothing", async () => {
-    const { f, calls } = fakeFetch();
-    const { code, out } = await tickets({ fetch: f, seed: [] });
-    expect([code, out]).toEqual([0, ["No ticket states to send."]]);
-    expect(calls).toEqual([]);
-  });
-
-  it("says how many the app rejected, and passes", async () => {
-    const { f } = fakeFetch(
-      new Response(
-        JSON.stringify({
-          accepted: 1,
-          duplicates: 1,
-          rejected: [{ index: 0, reason: "type is not valid" }],
-        }),
-        { status: 202 },
-      ),
-    );
-    const { code, out } = await tickets({ fetch: f });
-    expect([code, out]).toEqual([
-      0,
-      ["Sent 3 ticket states; the app rejected 1."],
-    ]);
-  });
-
-  const leftovers = () =>
-    readdirSync(tmpdir()).filter((n) =>
-      n.startsWith("lunamill-ticket-states-"),
-    );
-
-  const FAILURES: [string, () => Response | Error, string][] = [
-    [
-      "refuses the request",
-      () => new Response(null, { status: 500 }),
-      "http://api.test answered 500",
-    ],
-    [
-      "cannot be reached",
-      () => new TypeError("fetch failed"),
-      "could not reach http://api.test: fetch failed",
-    ],
-  ];
-
-  it.each(FAILURES)(
-    "fails with the reason when the app %s",
-    async (_, answer, reason) => {
-      const { code, err } = await tickets({ fetch: fakeFetch(answer()).f });
-      expect(code).toBe(1);
-      expect(err.join("\n")).toContain(reason);
-    },
-  );
-
-  it.each(FAILURES)(
-    "keeps nothing for later, and leaves the machine's own events, when the app %s",
-    async (_, answer) => {
-      const before = leftovers();
-      const machine = new Spool(join(dir, "spool"));
-      machine.add(event(), NOW);
-      await tickets({ fetch: fakeFetch(answer()).f });
-      expect(machine.list().map((q) => q.event)).toEqual([event()]);
-      expect(leftovers()).toEqual(before);
-    },
-  );
-
-  it("neither sends nor removes an event waiting on the machine when it sends", async () => {
-    const before = leftovers();
-    const machine = new Spool(join(dir, "spool"));
-    machine.add(event(), NOW);
-    const { f, calls } = fakeFetch();
-    expect((await tickets({ fetch: f })).code).toBe(0);
-    expect(
-      calls.flatMap((c) => sentEvents(c.init)).map((e) => e.type),
-    ).not.toContain("ticket.status");
-    expect(machine.list().map((q) => q.event)).toEqual([event()]);
-    expect(leftovers()).toEqual(before);
   });
 });

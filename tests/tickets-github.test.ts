@@ -1371,6 +1371,100 @@ describe("GitHub adapter: another repository's ticket", () => {
   });
 });
 
+describe("GitHub adapter: moves to Ready", () => {
+  const SINCE = new Date("2026-06-03T00:00:00.000Z");
+  const move = (createdAt: string, status: string, project = 1) => ({
+    createdAt,
+    status,
+    project: { number: project },
+  });
+  const page = (
+    nodes: { number: number; moves: ReturnType<typeof move>[] }[],
+  ) => ({
+    data: {
+      repository: {
+        issues: {
+          pageInfo: { hasNextPage: false, endCursor: null },
+          nodes: nodes.map((n) => ({
+            number: n.number,
+            timelineItems: { nodes: n.moves },
+          })),
+        },
+      },
+    },
+  });
+
+  it("reads each move of a labeled ticket to a Ready column of this board since the cut, open or closed", async () => {
+    const pages = [
+      page([
+        {
+          number: 4,
+          moves: [
+            move("2026-11-01T09:00:00Z", "Ready"),
+            move("2026-11-01T10:00:00Z", "In progress"),
+            move("2026-11-02T09:00:00Z", "ready"),
+            move("2026-11-03T09:00:00Z", "Ready", 2),
+          ],
+        },
+      ]),
+      page([
+        {
+          number: 5,
+          moves: [
+            move("2026-05-01T09:00:00Z", "Ready"),
+            move("2026-07-01T09:00:00Z", "Todo"),
+          ],
+        },
+      ]),
+    ];
+    let at = 0;
+    const { t, calls } = tickets([[/ReadyMoves\(/, () => pages[at++]]]);
+    expect(
+      await t.readyMoves!({
+        label: "lunamill",
+        since: SINCE,
+        columns: ["Ready", "Todo"],
+      }),
+    ).toEqual([
+      { key: "5", at: "2026-07-01T09:00:00Z" },
+      { key: "4", at: "2026-11-01T09:00:00Z" },
+      { key: "4", at: "2026-11-02T09:00:00Z" },
+    ]);
+    expect(calls).toHaveLength(2);
+    expect(calls.join("\n")).toContain("OPEN");
+    expect(calls.join("\n")).toContain("CLOSED");
+  });
+
+  it("reads one ticket's moves when asked for it", async () => {
+    const { t, calls } = tickets([
+      [
+        /ReadyMovesOf\(/,
+        {
+          data: {
+            repository: {
+              issue: {
+                number: 7,
+                timelineItems: {
+                  nodes: [move("2026-11-01T09:00:00Z", "Ready")],
+                },
+              },
+            },
+          },
+        },
+      ],
+    ]);
+    expect(
+      await t.readyMoves!({
+        label: "lunamill",
+        since: SINCE,
+        columns: ["Ready"],
+        keys: ["7"],
+      }),
+    ).toEqual([{ key: "7", at: "2026-11-01T09:00:00Z" }]);
+    expect(calls).toHaveLength(1);
+  });
+});
+
 describe("GitHub adapter: ticket states", () => {
   const SINCE = new Date("2026-06-03T00:00:00.000Z");
   const closedPage = (

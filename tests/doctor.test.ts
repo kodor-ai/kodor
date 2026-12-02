@@ -1755,3 +1755,70 @@ describe("the warning status gives on the Claude token", () => {
     ).toBeNull();
   });
 });
+
+describe("lunamill doctor, the telemetry key in GitHub Actions", () => {
+  const MISSING =
+    "? No telemetry key in GitHub Actions: a merge nobody watches is not sent. Run lunamill init, or lunamill init --org for an organization.";
+  const SET = "✓ Telemetry key in GitHub Actions";
+  /** A machine signed in to lunamill.ai, as `lunamill login` leaves it. */
+  const signedIn = () => {
+    const home = mkdtempSync(join(tmpdir(), "doctor-home-"));
+    roots.push(home);
+    const env = { XDG_CONFIG_HOME: home };
+    writeCredential({
+      tool: "telemetry",
+      site: "api.lunamill.ai",
+      values: { LUNAMILL_TELEMETRY_TOKEN: "lm_x" },
+      env,
+    });
+    return env;
+  };
+  const SECRETS = { CLAUDE_CODE_OAUTH_TOKEN: "x" };
+
+  it("says there is none, and keeps the exit code, when neither the repository nor its organization has it", async () => {
+    const without = doctor({ secrets: SECRETS });
+    const code = await without.run();
+    const { run, out } = doctor({ secrets: SECRETS, env: signedIn() });
+    expect(await run()).toBe(code);
+    expect(out).toContain(MISSING);
+    expect(out).not.toContain(SET);
+  });
+
+  it.each([
+    [
+      "the repository",
+      { secrets: { ...SECRETS, LUNAMILL_TELEMETRY_TOKEN: "x" } },
+    ],
+    [
+      "an organization that shares it",
+      {
+        secrets: SECRETS,
+        organization: true,
+        organizationSecrets: ["LUNAMILL_TELEMETRY_TOKEN"],
+      },
+    ],
+  ])("says it is there when %s has it", async (_who, o) => {
+    const { run, out } = doctor({ ...o, env: signedIn() });
+    await run();
+    expect(out).toContain(SET);
+    expect(out).not.toContain(MISSING);
+  });
+
+  it.each([
+    ["not signed in", {}],
+    [
+      "signed in, with a sign-in that cannot list the secrets",
+      { runnerFails: { secretNames: new Error("HTTP 403") }, signed: true },
+    ],
+  ])("prints neither line on a machine %s", async (_what, o) => {
+    const { signed, ...rest } = o as { signed?: boolean };
+    const { run, out } = doctor({
+      secrets: SECRETS,
+      ...rest,
+      ...(signed ? { env: signedIn() } : {}),
+    });
+    await run();
+    expect(out).not.toContain(MISSING);
+    expect(out).not.toContain(SET);
+  });
+});

@@ -94,6 +94,9 @@ export const BOARD_FIELDS: BoardField[] = [
 export type MemoryOptions = {
   /** The optional groups it has; every one unless given. */
   groups?: Group[];
+  /** The board moves the ticket system records, or null for one that keeps
+   * no record of them. */
+  readyMoves?: { key: Key; at: string; column: string }[] | null;
   /** What each operation fails with, to test a command's failure path. */
   fail?: Partial<Record<Op, Error>>;
   /** Comments are numbered from here. */
@@ -307,6 +310,29 @@ export function memoryTickets(seed: Seed[] = [], options: MemoryOptions = {}) {
       }
       return states;
     },
+    ...(options.readyMoves === null
+      ? {}
+      : {
+          async readyMoves(o: {
+            label: string;
+            since: Date;
+            columns: readonly string[];
+            keys?: Key[];
+          }) {
+            check("read");
+            return (options.readyMoves ?? [])
+              .filter(
+                (m) =>
+                  (o.keys
+                    ? o.keys.includes(m.key)
+                    : tickets.get(m.key)?.labels.includes(o.label)) &&
+                  Date.parse(m.at) >= o.since.getTime() &&
+                  o.columns.includes(m.column),
+              )
+              .map(({ key, at }) => ({ key, at }))
+              .sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
+          },
+        }),
     async listUnfinished() {
       check("listUnfinished");
       return [...tickets.values()]

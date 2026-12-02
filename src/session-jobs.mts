@@ -33,14 +33,19 @@ import { openCodeHost, reachCodeHost } from "./code-host/index.mts";
 import { startMarker } from "./poller.mts";
 import { linkLines } from "./ticket-repositories.mts";
 import { columnsOf, loadSettings, reachOf, repoRoot } from "./config.mts";
-import { recordRun } from "./telemetry/publish.mts";
+import { recordRun, sendPull } from "./telemetry/publish.mts";
 import { main as depsMain } from "./deps.mts";
 import { BUNDLE_LIMIT, type RunFile } from "./handoff/index.mts";
 import type { Kind } from "./handoff/requests.mts";
 import { ownLinks } from "./lib/pull-tickets.mts";
 import { LOCK_FILE, pinsOf } from "./preset.mts";
 import { fetchDeps, fileAt, pinFaults } from "./preset-fetch.mts";
-import { conflicting, main as prMain, prDeps } from "./pr.mts";
+import {
+  conflicting,
+  main as prMain,
+  prDeps,
+  type Deps as PrDeps,
+} from "./pr.mts";
 import { liveOrder } from "./merge-order.mts";
 import { openRunner, reachRunner } from "./runner/index.mts";
 import { prepare } from "./session-prepare.mts";
@@ -427,6 +432,12 @@ export function publishTicketDeps(
   };
 }
 
+/** What a pull request command Publish runs needs. It records nothing:
+ * Publish reads the run's pull request and sends its events itself. */
+export function publishPrDeps(deps: PrDeps): PrDeps {
+  return { ...deps, env: { ...deps.env, LUNAMILL_TELEMETRY: "off" } };
+}
+
 async function publishDeps(env: Env): Promise<PublishDeps> {
   const w = await world(env);
   const dir = folder(env);
@@ -443,7 +454,7 @@ async function publishDeps(env: Env): Promise<PublishDeps> {
         readFile,
         out: (l) => out(`  ${l}`),
       }),
-    pr: w.prDeps,
+    pr: publishPrDeps(w.prDeps),
     clone() {
       const clone = mkdtempSync(join(tmpdir(), "publish-"));
       git(clone, [
@@ -503,6 +514,7 @@ async function publishDeps(env: Env): Promise<PublishDeps> {
       if ((await token()) !== 0) throw new Error("Could not sign in again.");
     },
     recordRun,
+    sendPull: (host, repo, n) => sendPull(host, repo, n),
     out,
   };
 }

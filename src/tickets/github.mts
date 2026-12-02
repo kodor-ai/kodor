@@ -216,6 +216,41 @@ query ReopenedStates($owner: String!, $name: String!, $label: String!, $after: S
   }
 }`;
 
+const MOVES = `timelineItems(itemTypes: [PROJECT_V2_ITEM_STATUS_CHANGED_EVENT], last: 100) {
+        nodes { ... on ProjectV2ItemStatusChangedEvent { createdAt status project { number } } }
+      }`;
+
+/** The board moves of the label's tickets in `states` updated since
+ * `since`: a move to a column may not count as an update, so open ones are
+ * read whatever their age. */
+export const READY_MOVES_QUERY = `
+query ReadyMoves($owner: String!, $name: String!, $label: String!, $states: [IssueState!], $since: DateTime, $after: String) {
+  repository(owner: $owner, name: $name) {
+    issues(states: $states, labels: [$label], filterBy: {since: $since}, first: 50, after: $after) {
+      pageInfo { hasNextPage endCursor }
+      nodes { number ${MOVES} }
+    }
+  }
+}`;
+
+export const READY_MOVES_OF_QUERY = `
+query ReadyMovesOf($owner: String!, $name: String!, $number: Int!) {
+  repository(owner: $owner, name: $name) {
+    issue(number: $number) { number ${MOVES} }
+  }
+}`;
+
+type Moved = {
+  number: number;
+  timelineItems: {
+    nodes: {
+      createdAt?: string;
+      status?: string;
+      project?: { number: number } | null;
+    }[];
+  };
+};
+
 type StatesPage<N> = {
   data: {
     repository: {
@@ -768,6 +803,56 @@ export function githubTickets(o: GithubOptions): Tickets {
         if (at) states.push({ key: String(i.number), state: "open", at });
       }
       return states;
+    },
+    async readyMoves({ label, since, columns, keys }) {
+      const issues: Moved[] = [];
+      if (keys)
+        for (const key of keys) {
+          const one = await t.graphql<{
+            data: { repository: { issue: Moved | null } };
+          }>(READY_MOVES_OF_QUERY, {
+            owner: repoOwner,
+            name: repoName,
+            number: Number(key),
+          });
+          if (one.data.repository.issue) issues.push(one.data.repository.issue);
+        }
+      else
+        for (const [states, from] of [
+          ["OPEN", null],
+          ["CLOSED", since.toISOString()],
+        ] as const) {
+          let after: string | null = null;
+          do {
+            const page: StatesPage<Moved> = await t.graphql<StatesPage<Moved>>(
+              READY_MOVES_QUERY,
+              {
+                owner: repoOwner,
+                name: repoName,
+                label,
+                // GraphQL takes one value for a list of one.
+                states,
+                ...(from ? { since: from } : {}),
+                after,
+              },
+            );
+            const read = page.data.repository.issues;
+            issues.push(...read.nodes);
+            after = read.pageInfo.hasNextPage ? read.pageInfo.endCursor : null;
+          } while (after);
+        }
+      const moves: { key: string; at: string }[] = [];
+      for (const issue of issues)
+        for (const m of issue.timelineItems.nodes)
+          if (
+            m.createdAt &&
+            m.status &&
+            Date.parse(m.createdAt) >= since.getTime() &&
+            (o.board === null || m.project?.number === o.board) &&
+            columns.some((c) => sameName(c, m.status!))
+          )
+            moves.push({ key: String(issue.number), at: m.createdAt });
+      return moves.sort((a, b) => Date.parse(a.at) - Date.parse(b.at));
     },
     async listUnfinished() {
       const all = await t.rest<RestIssue[]>(

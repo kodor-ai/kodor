@@ -195,6 +195,7 @@ function world(
       commitsIn(git(clone, "log", "-z", COMMITS, `${base}..${tip}`)),
     signIn: async () => {},
     recordRun: async () => o.notSent ?? null,
+    sendPull: async () => null,
     out: (line) => out.push(line),
   };
   return { d, out, pushed, builds, asked, host, runner, tickets };
@@ -1087,20 +1088,14 @@ function sending() {
 describe("what a run sends with the telemetry key", () => {
   afterEach(() => vi.unstubAllEnvs());
 
-  it("is one pr.state opened for a build that opens its pull request, with its stage and no ticket", async () => {
+  it("builds no pr.state from its own clock for a build that opens its pull request", async () => {
     commits();
     asks(OPEN, say(["ticket", "comment", "12"], "Opened it."));
     const w = world();
     const { record, sent } = sending();
     w.d.recordRun = record;
     await publish(w.d);
-    const opened = sent.filter((e) => e.type === "pr.state");
-    expect(opened).toHaveLength(1);
-    expect(opened[0]).toMatchObject({
-      ticket: null,
-      stage: "build",
-      data: { state: "opened" },
-    });
+    expect(sent.filter((e) => e.type === "pr.state")).toEqual([]);
   });
 
   it("states the run's ticket once for the pull request a build opens, whatever ticket the session named", async () => {
@@ -1178,6 +1173,66 @@ describe("what a run sends with the telemetry key", () => {
       "stage.ended",
     ]);
     expect(sent.find((e) => e.type === "session.usage")!.data).toEqual(usage);
+  });
+});
+
+describe("the read of a run's pull request", () => {
+  /** A read that notes when it ran among what Publish prints. */
+  function reading(w: ReturnType<typeof world>, notSent: string | null = null) {
+    const reads: [unknown, string, number][] = [];
+    w.d.sendPull = async (host, repo, n) => {
+      reads.push([host, repo, n]);
+      w.out.push(`(read #${n})`);
+      return notSent;
+    };
+    return reads;
+  }
+
+  it("reads the pull request a build opened once, after its wait for CI", async () => {
+    commits();
+    asks(OPEN);
+    const w = world();
+    const reads = reading(w);
+    await publish(w.d);
+    const [pull] = await w.host.codeHost.listOpen();
+    expect(reads).toEqual([[w.host.codeHost, REPOSITORY, pull!.number]]);
+    const ci = w.out.findIndex((l) => l.startsWith("CI "));
+    expect(ci).toBeGreaterThan(-1);
+    expect(w.out.indexOf(`(read #${pull!.number})`)).toBeGreaterThan(ci);
+  });
+
+  it("reads the run's pull request when the run pushed nothing", async () => {
+    asks();
+    const w = world({ kind: "answer", pull: 31 }, { pulls: [{ number: 31 }] });
+    const reads = reading(w);
+    await publish(w.d);
+    expect(reads).toEqual([[w.host.codeHost, REPOSITORY, 31]]);
+  });
+
+  it("reads nothing for a run with no pull request", async () => {
+    asks(say(["ticket", "stop", "12"], "Needs the owner."));
+    const w = world();
+    const reads = reading(w);
+    await publish(w.d);
+    expect(reads).toEqual([]);
+  });
+
+  it("reads nothing for a review", async () => {
+    const w = world({ kind: "review", pull: 31 }, { pulls: [{ number: 31 }] });
+    const reads = reading(w);
+    await reviewCost(w.d);
+    expect(reads).toEqual([]);
+  });
+
+  it("says why the pull request's history was not sent, and ends as it would have", async () => {
+    commits();
+    asks(OPEN);
+    const w = world();
+    reading(w, "Resource not accessible by integration");
+    expect(await publish(w.d)).toBe(0);
+    expect(w.out).toContain(
+      "Pull request history not sent: Resource not accessible by integration.",
+    );
   });
 });
 

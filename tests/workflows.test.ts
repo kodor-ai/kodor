@@ -473,17 +473,17 @@ describe("which job an event starts", () => {
     [
       "a pull request opened",
       target("opened"),
-      ["verdict", "merge-policy", "board", "review"],
+      ["verdict", "merge-policy", "board", "report", "review"],
     ],
     [
       "a pull request reopened",
       target("reopened"),
-      ["verdict", "merge-policy", "board", "review"],
+      ["verdict", "merge-policy", "board", "report", "review"],
     ],
     [
       "a draft opened",
       { ...target("opened"), pull_request: pull({ draft: true }) },
-      ["verdict", "merge-policy", "board"],
+      ["verdict", "merge-policy", "board", "report"],
     ],
     [
       "a push to a pull request",
@@ -498,7 +498,7 @@ describe("which job an event starts", () => {
     [
       "a pull request marked ready",
       target("ready_for_review"),
-      ["verdict", "merge-policy", "board", "review"],
+      ["verdict", "merge-policy", "board", "report", "review"],
     ],
     [
       "a pull request given another base branch",
@@ -510,7 +510,11 @@ describe("which job an event starts", () => {
       target("edited", { changes: { title: { from: "Old" } } }),
       [],
     ],
-    ["a pull request made a draft", target("converted_to_draft"), ["board"]],
+    [
+      "a pull request made a draft",
+      target("converted_to_draft"),
+      ["board", "report"],
+    ],
     ["a pull request closed", target("closed"), ["board", "report"]],
     [
       "a pull request merged, whose description lists follow-ups",
@@ -673,9 +677,9 @@ describe("which job an event starts", () => {
     },
   );
 
-  it("starts no job a part turns off, and still the verdict, a build, an answer, the sweep, updates, and the ticket states", () => {
+  it("starts no job a part turns off, and still the verdict, a build, an answer, the sweep, updates, and the report", () => {
     const off = { parts: "" };
-    expect(started(target("opened"), off)).toEqual(["verdict"]);
+    expect(started(target("opened"), off)).toEqual(["report", "verdict"]);
     expect(
       started({ name: "schedule", schedule: "0 1,13,19 * * *" }, off),
     ).toEqual(["updates"]);
@@ -874,20 +878,59 @@ describe("the jobs that run no session", () => {
     expect(job.if).toMatch(/^!cancelled\(\) && /);
   });
 
-  it("reports the ticket states after the board sync, whether or not that ran or passed, reading only the contents and the issues", () => {
+  it("reports after the board sync, whether or not that ran or passed, reading only the contents, the issues, the pull requests, and the workflow runs", () => {
     const job = jobs.report!;
-    expect(job.name).toBe("Report ticket states");
+    expect(job.name).toBe("Report");
     expect(job.needs).toEqual(["board"]);
     // Without a status function in it, GitHub skips a job whose `needs` did.
     expect(job.if).toMatch(/^!cancelled\(\) && /);
-    expect(job.permissions).toEqual({ contents: "read", issues: "read" });
-    expect(step(job, "Report ticket states")).toEqual({
-      name: "Report ticket states",
+    expect(job.permissions).toEqual({
+      contents: "read",
+      issues: "read",
+      "pull-requests": "read",
+      actions: "read",
+    });
+  });
+
+  it("checks out the default branch to report, whatever started the run", () => {
+    expect(step(jobs.report!, "Checkout the default branch").with).toEqual({
+      ref: "${{ github.event.repository.default_branch }}",
+    });
+  });
+
+  it("reports the pull request a pull request's event names, without failing its checks, and every recent one otherwise, with the moves the board sync read and how it ended", () => {
+    expect(step(jobs.report!, "Report")).toEqual({
+      name: "Report",
+      "continue-on-error": "${{ github.event_name == 'pull_request_target' }}",
       env: {
         GH_TOKEN: "${{ github.token }}",
         LUNAMILL_TELEMETRY_TOKEN: "${{ secrets.telemetry-token }}",
+        LUNAMILL_READY_MOVES: "${{ needs.board.outputs.ready-moves }}",
+        LUNAMILL_BOARD_SYNC: "${{ needs.board.result }}",
+        PR: "${{ github.event.pull_request.number }}",
       },
-      run: "lunamill telemetry tickets",
+      run: 'lunamill telemetry report ${PR:+--pr "$PR"}',
+    });
+  });
+
+  it("reads the moves to Ready with the board's token after it writes the board, without failing the sync, and hands them over", () => {
+    const job = jobs.board!;
+    const names = job.steps!.map((s) => s.name);
+    expect(names.indexOf("Read the moves to Ready")).toBe(
+      names.indexOf("Write the board") + 1,
+    );
+    expect(step(job, "Read the moves to Ready")).toMatchObject({
+      id: "moves",
+      "continue-on-error": true,
+      env: {
+        GH_TOKEN: "${{ steps.app.outputs.token || secrets.board-token }}",
+      },
+    });
+    expect(step(job, "Read the moves to Ready").run).toContain(
+      'lunamill board ready-moves --out "$RUNNER_TEMP/moves.json"',
+    );
+    expect(job.outputs).toEqual({
+      "ready-moves": "${{ steps.moves.outputs.moves }}",
     });
   });
 
@@ -2559,7 +2602,7 @@ describe("the AI and a sign-in to the code host, which are never in the same job
 describe("the telemetry key", () => {
   const PUBLISHING = ["Record the review", "Publish what the session left"];
 
-  it("is in the environment of Publish's two steps that run lunamill session publish, and of the step that reports ticket states, and of no other step or job", () => {
+  it("is in the environment of Publish's two steps that run lunamill session publish, and of the step that reports, and of no other step or job", () => {
     const holding = EVERY.flatMap(([file, workflow]) =>
       Object.entries(workflow.jobs).flatMap(([id, job]) => {
         const { steps, secrets: _passed, ...own } = job;
@@ -2572,7 +2615,7 @@ describe("the telemetry key", () => {
       }),
     );
     expect(holding).toEqual([
-      "run-tickets.yml report Report ticket states",
+      "run-tickets.yml report Report",
       ...PUBLISHING.map((n) => `session.yml publish ${n}`),
     ]);
     for (const name of PUBLISHING) {
@@ -2760,6 +2803,10 @@ describe("what the two files grant the jobs they call, which can have no more", 
     expect(factoryReviewYml().permissions).toEqual(most(asked(review)));
   });
 
+  it("is what the tickets group's jobs ask for, and no more, from run.yml's call of it", () => {
+    expect(run.jobs.tickets!.permissions).toEqual(most(asked(groups.tickets!)));
+  });
+
   it.each(calling)(
     "is what a job of session.yml asks for, and no more, from %s",
     (_, job) => {
@@ -2814,7 +2861,7 @@ describe("run.yml's groups", () => {
         "Tell the other repositories",
         "Open the ticked tickets",
         "Sync the board",
-        "Report ticket states",
+        "Report",
       ],
     ],
     [

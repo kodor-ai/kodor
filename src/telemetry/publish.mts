@@ -5,9 +5,11 @@
 import { existsSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import type { Outcome } from "@lunamill-ai/telemetry";
+import type { CodeHost } from "../code-host/types.mts";
 import type { RunFile } from "../handoff/index.mts";
 import type { EmitDeps, Emitted } from "./emit.mts";
-import { emit, notRecorded } from "./emit.mts";
+import { emit, loadTelemetry, notRecorded } from "./emit.mts";
+import { pullEvents, readPull } from "./pulls.mts";
 import { recording } from "./record.mts";
 
 type Env = Record<string, string | undefined>;
@@ -28,7 +30,8 @@ type Cost = {
 };
 
 /** The events a finished run records: its usage by model, its end, and
- * the pull request it opened, stated to build the run's ticket. */
+ * that the pull request it opened builds the run's ticket. Its states are
+ * read from the code host after, by `sendPull`. */
 export function runEvents(
   run: Pick<RunFile, "kind" | "repository" | "ticket">,
   cost: Cost | null,
@@ -63,10 +66,7 @@ export function runEvents(
   if (typeof cost?.ms === "number" && Number.isInteger(cost.ms) && cost.ms > 0)
     events.push({ type: "session.active", ...place, data: { ms: cost.ms } });
   if (o.opened && o.pull !== null)
-    events.push(
-      { type: "pr.ticket", ...place, ticket: run.ticket, data: {} },
-      { type: "pr.state", ...place, data: { state: "opened" } },
-    );
+    events.push({ type: "pr.ticket", ...place, ticket: run.ticket, data: {} });
   events.push({
     type: "stage.ended",
     ...place,
@@ -94,6 +94,27 @@ export async function recordRun(
       ? (JSON.parse(readFileSync(file, "utf8")) as Cost)
       : null;
     const sent = await emit(runEvents(run, cost, o), { env, ...deps });
+    return sent?.state === "failed" ? sent.reason : null;
+  } catch (error) {
+    return notRecorded(error, env);
+  }
+}
+
+/** Reads the run's pull request as the code host records it, and sends
+ * its states and CI runs in a send of their own. Returns why they were not
+ * sent, or null. Never throws. */
+export async function sendPull(
+  host: CodeHost,
+  repo: string,
+  n: number,
+  env: Env = process.env,
+  deps: Partial<EmitDeps> = {},
+): Promise<string | null> {
+  try {
+    if (!recording(env)) return null;
+    const ids = await (deps.load ?? loadTelemetry)();
+    const events = pullEvents(await readPull(host, n), { repo, ids });
+    const sent = await emit(events, { env, ...deps });
     return sent?.state === "failed" ? sent.reason : null;
   } catch (error) {
     return notRecorded(error, env);

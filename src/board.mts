@@ -914,9 +914,12 @@ export async function main(argv: string[], deps: Deps): Promise<number> {
       argv[0] !== "collect" &&
       argv[0] !== "apply" &&
       argv[0] !== "check" &&
+      argv[0] !== "ready-moves" &&
       !dryRun
     )
-      throw new Error("Run collect, apply, or check, or --dry-run.");
+      throw new Error(
+        "Run collect, apply, check, or ready-moves, or --dry-run.",
+      );
     if (fixture) {
       const saved: Saved = JSON.parse(
         deps.readFile(join(fixture, "repo.json")),
@@ -954,6 +957,24 @@ export async function main(argv: string[], deps: Deps): Promise<number> {
         dryRun,
       });
       d.writeFile(out, JSON.stringify(saved));
+      return 0;
+    }
+    if (argv[0] === "ready-moves") {
+      // Run with the board's token, which alone sees the moves on an
+      // organization's board; the job that holds the telemetry token sends
+      // what it writes.
+      const out = option(argv, "--out");
+      if (!out) throw new Error("ready-moves needs --out FILE.");
+      const columns = settings.tickets.columns.ready;
+      const moves =
+        columns && d.tickets.readyMoves
+          ? await d.tickets.readyMoves({
+              label: settings.tickets.labels.lunamill,
+              since: new Date(d.now().getTime() - 180 * 24 * 60 * 60 * 1000),
+              columns,
+            })
+          : [];
+      d.writeFile(out, JSON.stringify(moves));
       return 0;
     }
     const boardOps = need(d.tickets, "board");

@@ -118,6 +118,43 @@ export type PullCommit = {
   verifiedAuthor: string | null;
 };
 
+/** One entry of a pull request's timeline: marked ready, made a draft,
+ * closed, reopened, or merged, at the time the code host records. */
+export type PullEntry = {
+  kind: "ready" | "draft" | "closed" | "reopened" | "merged";
+  at: string;
+};
+
+/** A pull request's history, as the code host records it. */
+export type PullHistory = {
+  number: number;
+  createdAt: string;
+  isDraft: boolean;
+  /** The branch it was opened from. */
+  branch: string;
+  /** Every commit's full ID. */
+  commits: string[];
+  /** Oldest first. */
+  timeline: PullEntry[];
+};
+
+/** One attempt of one workflow run. */
+export type WorkflowRun = {
+  /** The code host's ID for the run, not its run number. */
+  id: number;
+  attempt: number;
+  workflow: number;
+  /** What started it, such as `push` or `pull_request`. */
+  event: string;
+  sha: string;
+  /** `completed` once it has finished. */
+  status: string;
+  conclusion: string | null;
+  startedAt: string;
+  /** When it last changed: when it finished, once it has. */
+  updatedAt: string;
+};
+
 export type CodeHost = {
   /** The pull request, or NotFoundError when there is none. */
   get(pull: number): Promise<Pull>;
@@ -150,6 +187,18 @@ export type CodeHost = {
   file(path: string): Promise<string | null>;
   /** The pull requests that are open, and those merged since. */
   recentPulls(since: string): Promise<Pull[]>;
+  /** Pull request `n`'s history. It fails when the sign-in cannot read it. */
+  pullHistory(n: number): Promise<PullHistory>;
+  /** The history of every pull request updated since `since`, read from
+   * the repository's list, never by search. */
+  pullHistories(since: string): Promise<PullHistory[]>;
+  /** The newest attempt of each workflow run created since `since`, or of
+   * each run on `branch`. */
+  workflowRuns(
+    of: { since: string } | { branch: string },
+  ): Promise<WorkflowRun[]>;
+  /** One earlier attempt of a run. */
+  runAttempt(run: number, attempt: number): Promise<WorkflowRun>;
   /** Whether an organization owns the repository, rather than a person. */
   ownerIsOrganization(): Promise<boolean>;
   /** Whether the account can write to the repository: an approver, whose

@@ -30,8 +30,19 @@ export type Stage = (typeof STAGES)[number];
 export const OUTCOMES = ["pr", "stopped", "nothing", "failed"] as const;
 export type Outcome = (typeof OUTCOMES)[number];
 
-export const PR_STATES = ["opened", "ready", "merged", "closed"] as const;
+export const PR_STATES = [
+  "opened",
+  "ready",
+  "draft",
+  "merged",
+  "closed",
+  "reopened",
+] as const;
 export type PrState = (typeof PR_STATES)[number];
+
+/** How one attempt of one CI run ended. */
+export const CI_RESULTS = ["passed", "failed", "canceled", "skipped"] as const;
+export type CiResult = (typeof CI_RESULTS)[number];
 
 /** A ticket's state in its ticket system: open, or closed as completed or
  * as not planned. */
@@ -62,6 +73,11 @@ const nullable = (f: Field): Field => ({
 });
 const optional = (f: Field): Field => ({ ...f, optional: true });
 
+const time = (): Field => ({
+  check: (v) =>
+    typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)),
+});
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 /** The envelope every event shares. */
@@ -72,10 +88,7 @@ const ENVELOPE = {
       v === SCHEMA_VERSION || (SCHEMA_VERSION > 1 && v === SCHEMA_VERSION - 1),
   },
   type: { check: (v: unknown) => typeof v === "string" && v in TYPES },
-  at: {
-    check: (v: unknown) =>
-      typeof v === "string" && v.length <= 40 && !Number.isNaN(Date.parse(v)),
-  },
+  at: time(),
   where: oneOf(["local", "cloud"]),
   repo: nullable(text(140, /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/)),
   ticket: nullable(text(140)),
@@ -116,7 +129,8 @@ const TYPES = {
   },
   "ticket.status": { from: nullable(text(40)), to: text(40) },
   "ticket.state": { state: oneOf(TICKET_STATES) },
-  "pr.state": { state: oneOf(PR_STATES) },
+  /** `draft` is whether an `opened` pull request opened as a draft. */
+  "pr.state": { state: oneOf(PR_STATES), draft: optional(flag()) },
   /** Which ticket the pull request `pr` builds: `ticket`, or none when it
    * is null. */
   "pr.ticket": {},
@@ -126,7 +140,16 @@ const TYPES = {
     fixed: optional(count()),
     rejected: optional(count()),
   },
+  /** No longer sent: kept so an older Lunamill's events are still taken. */
   "ci.result": { passed: flag(), ms: optional(count()) },
+  /** One attempt of one workflow run, at when it finished. `workflow` is
+   * GitHub's ID for the workflow, never its name or path. */
+  "ci.run": {
+    commit: text(64, /^[0-9a-f]+$/),
+    workflow: text(40, /^[0-9]+$/),
+    start: time(),
+    result: oneOf(CI_RESULTS),
+  },
 } satisfies Record<string, Record<string, Field>>;
 
 export type EventType = keyof typeof TYPES;
@@ -161,7 +184,7 @@ export type EventData = {
   };
   "ticket.status": { from?: string | null; to: string };
   "ticket.state": { state: TicketState };
-  "pr.state": { state: PrState };
+  "pr.state": { state: PrState; draft?: boolean };
   "pr.ticket": Record<string, never>;
   "review.round": {
     round: number;
@@ -170,6 +193,12 @@ export type EventData = {
     rejected?: number;
   };
   "ci.result": { passed: boolean; ms?: number };
+  "ci.run": {
+    commit: string;
+    workflow: string;
+    start: string;
+    result: CiResult;
+  };
 };
 
 /** One event, as it is sent. */

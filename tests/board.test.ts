@@ -93,6 +93,40 @@ function deps(
   return { d, out, written, files, targets, mem };
 }
 
+describe("the moves to Ready the board sync reads", () => {
+  it("writes each labeled ticket's moves to Ready in the last 180 days, for the job that reports them", async () => {
+    const mem = memoryTickets(
+      [
+        { number: 4, labels: ["lunamill"] },
+        { number: 5, labels: ["bug"] },
+      ],
+      {
+        readyMoves: [
+          { key: "4", at: "2026-11-01T09:00:00Z", column: "Ready" },
+          { key: "4", at: "2026-05-01T09:00:00Z", column: "Ready" },
+          { key: "4", at: "2026-11-02T09:00:00Z", column: "In progress" },
+          { key: "5", at: "2026-11-01T09:00:00Z", column: "Ready" },
+        ],
+      },
+    );
+    const { d, written } = deps(mem);
+    expect(await main(["ready-moves", "--out", "m.json"], d)).toBe(0);
+    expect(JSON.parse(written["m.json"]!)).toEqual([
+      { key: "4", at: "2026-11-01T09:00:00Z" },
+    ]);
+  });
+
+  it("writes none where the ticket system keeps no record of board moves", async () => {
+    const { d, written } = deps(
+      memoryTickets([{ number: 4, labels: ["lunamill"] }], {
+        readyMoves: null,
+      }),
+    );
+    expect(await main(["ready-moves", "--out", "m.json"], d)).toBe(0);
+    expect(JSON.parse(written["m.json"]!)).toEqual([]);
+  });
+});
+
 describe("dry run on the recorded fixture", () => {
   it("sets each issue's fields from the shared derivation", async () => {
     const { d, out, targets } = deps();

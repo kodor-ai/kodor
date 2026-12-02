@@ -37,7 +37,7 @@ In a pull request's checks, a job shows under its file and group, as in
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | None             | Review; Answer; Approve what an approval policy found                                                                                                                                                    |
 | `Pull request`   | Record the verdict; Read the change for the approval policies; Run the approval policies' commands; Run an approval policy's agent; Post the approval policies' status; Classify risk; Enable auto-merge |
-| `Tickets`        | Tell the other repositories; Sync the board; Open the ticked tickets; Report ticket states                                                                                                               |
+| `Tickets`        | Tell the other repositories; Sync the board; Open the ticked tickets; Report                                                                                                                             |
 | `Default branch` | Lunamill files in step; Require the verdict; Build; Find the conflicts; Conflict; Find the dependency pull requests; Dependency; Open the updates' pull requests; Start the Ready tickets; Unknown job   |
 
 A job whose part is off is skipped. Times are UTC.
