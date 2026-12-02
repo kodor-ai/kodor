@@ -298,6 +298,10 @@ the customer's own included (A8).
   without naming which API (**doc**, Jira changelog notice). Neither is
   checked against a real site.
 
+- **R12. A reader that gets nothing back makes sure it could see the
+  record.** An empty answer about a board or a repository its token
+  cannot see fails the run. It is never taken as nothing to send (A3).
+
 ## 6. Decisions
 
 ### D1. Where the record is read, and when
