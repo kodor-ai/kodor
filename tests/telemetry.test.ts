@@ -31,6 +31,7 @@ import { backoff, send } from "../src/telemetry/send.mts";
 import { apiHost, turnedOff } from "../src/telemetry/settings.mts";
 import { Spool } from "../src/telemetry/spool.mts";
 import { stateEvents, uuidV5 } from "../src/telemetry/ticket-states.mts";
+import { takeCost, type Clock } from "../src/ticket.mts";
 import { memoryTickets, type Seed } from "./memory-tickets";
 
 let dir: string;
@@ -454,8 +455,11 @@ describe("active time", () => {
   });
   const file = (...entries: object[]) =>
     entries.map((e) => JSON.stringify(e)).join("\n");
-  const minutes = (texts: string[], since: string | null = null) =>
-    activeMs(texts, since) / MIN;
+  const minutes = (
+    texts: string[],
+    since: string | null = null,
+    until: string | null = null,
+  ) => activeMs(texts, since, until) / MIN;
 
   it("counts the gaps that end in a model's reply or a tool's result", () => {
     expect(minutes([file(typed(0), reply(1), result(3), reply(4))])).toBe(4);
@@ -534,6 +538,12 @@ describe("active time", () => {
     expect(minutes([file(reply(0), reply(4))], at(3))).toBe(1);
   });
 
+  it("counts only the part of a gap before the end time, and the rest after it", () => {
+    const texts = [file(reply(0), reply(4))];
+    expect(minutes(texts, null, at(3))).toBe(3);
+    expect(minutes(texts, at(3), null)).toBe(1);
+  });
+
   it("skips a line that is not JSON, and an entry with no time", () => {
     expect(
       minutes([
@@ -567,7 +577,14 @@ describe("a cost note's events", () => {
       ...(usage ? { usage: { input_tokens: 10, output_tokens: 1 } } : {}),
     },
   });
-  const noted = async (config: string, read?: (path: string) => string) => {
+  const noted = async (
+    config: string,
+    read?: (path: string) => string,
+    window: { since: string | null; until: string | null } = {
+      since: null,
+      until: null,
+    },
+  ) => {
     const { f, calls } = fakeFetch();
     await recordUsage(
       {
@@ -577,7 +594,7 @@ describe("a cost note's events", () => {
           CLAUDE_CONFIG_DIR: config,
         },
         session: "s1",
-        since: null,
+        ...window,
         repo: "acme/app",
         ticket: "12",
         pr: 7,
@@ -613,6 +630,62 @@ describe("a cost note's events", () => {
     ]);
   });
 
+  it("measures a note and its events up to one end time, where the next note starts", async () => {
+    const config = transcript(
+      reply("12:00", true),
+      reply("12:03", true),
+      reply("12:05", true),
+    );
+    const clocks = new Map<string, Clock>([
+      ["s1", { issue: "12", start: "2026-11-29T11:00:00Z" }],
+    ]);
+    const measured: unknown[][] = [];
+    const times = ["2026-11-29T12:04:00Z", "2026-11-29T12:06:00Z"];
+    let read = 0;
+    const take = () =>
+      takeCost("#12", {
+        env: { CLAUDE_CODE_SESSION_ID: "s1" },
+        now: () => new Date(times[read++]!),
+        clock: {
+          read: (s) => clocks.get(s) ?? null,
+          write: (s, c) => void clocks.set(s, c),
+        },
+        measure: (...args) => {
+          measured.push(args);
+          return {
+            ok: true,
+            spend: { dollars: 1, priced: 1, unpriced: new Map() },
+          };
+        },
+      });
+    const sent = async () => {
+      const taken = take();
+      taken.restart();
+      const events = await noted(config, undefined, {
+        since: taken.since,
+        until: taken.until,
+      });
+      return events.map((e) => {
+        const data = e.data as { input?: number; ms?: number };
+        return [e.type, data.input ?? data.ms];
+      });
+    };
+
+    expect(await sent()).toEqual([
+      ["session.usage", 20],
+      ["session.active", 240_000],
+    ]);
+    expect(await sent()).toEqual([
+      ["session.usage", 10],
+      ["session.active", 60_000],
+    ]);
+    expect(measured).toEqual([
+      ["s1", "2026-11-29T11:00:00Z", "2026-11-29T12:04:00.000Z"],
+      ["s1", "2026-11-29T12:04:00.000Z", "2026-11-29T12:06:00.000Z"],
+    ]);
+    expect(clocks.get("s1")!.start).toBe("2026-11-29T12:06:00.000Z");
+  });
+
   it("sends no active time when the session did no work", async () => {
     const events = await noted(transcript(reply("12:00", true)));
     expect(events.map((e) => e.type)).toEqual(["session.usage"]);
@@ -633,6 +706,7 @@ describe("a cost note's events", () => {
         },
         session: "s1",
         since: null,
+        until: null,
         repo: "acme/app",
       },
       { read },
@@ -981,6 +1055,7 @@ describe("an event that is not recorded", () => {
       env: { ...on(), CLAUDE_CONFIG_DIR: config },
       session: "s1",
       since: null,
+      until: null,
       repo: "acme/app",
     });
     expect((await status())[0]).toMatch(

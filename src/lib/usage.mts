@@ -61,15 +61,20 @@ function tokensOf(u: RawUsage): Tokens {
   };
 }
 
-/** Each API request in JSONL transcripts, from `since` on when it is
- * given. Entries that repeat one API response's usage count once, by
- * request ID. */
+/** Each API request in JSONL transcripts, from `since` up to `until`
+ * when either is given. Entries that repeat one API response's usage count
+ * once, by request ID, in the window that holds the last of them. */
 function requestsIn(
   texts: string[],
   since: string | null,
+  until: string | null,
 ): Map<string, { model: string; tokens: Tokens }> {
   const from = since === null ? -Infinity : Date.parse(since);
-  const requests = new Map<string, { model: string; tokens: Tokens }>();
+  const to = until === null ? Infinity : Date.parse(until);
+  const requests = new Map<
+    string,
+    { model: string; tokens: Tokens; at: number }
+  >();
   let anonymous = 0;
   for (const text of texts) {
     for (const line of text.split("\n")) {
@@ -83,14 +88,18 @@ function requestsIn(
       const model = entry.message?.model;
       const usage = entry.message?.usage;
       if (entry.type !== "assistant" || !model || !usage) continue;
-      if (entry.timestamp && Date.parse(entry.timestamp) < from) continue;
       const key =
         entry.requestId ?? entry.message?.id ?? `anonymous-${anonymous++}`;
+      const at = entry.timestamp ? Date.parse(entry.timestamp) : NaN;
       // The last copy of a response carries its final output count.
-      requests.set(key, { model, tokens: tokensOf(usage) });
+      requests.set(key, { model, tokens: tokensOf(usage), at });
     }
   }
-  return requests;
+  const windowed = since !== null || until !== null;
+  const kept = new Map<string, { model: string; tokens: Tokens }>();
+  for (const [key, { model, tokens, at }] of requests)
+    if (!windowed || (at >= from && at < to)) kept.set(key, { model, tokens });
+  return kept;
 }
 
 /** One model's tokens over a session, with their list price, null for a
@@ -102,15 +111,16 @@ export type ModelUsage = {
   requests: number;
 };
 
-/** The usage in JSONL transcripts by model, from `since` on when it is
- * given, for telemetry. Each request is priced on its own, so a long
- * prompt's rate is applied where it belongs. */
+/** The usage in JSONL transcripts by model, from `since` up to `until`
+ * when either is given, for telemetry. Each request is priced on its own,
+ * so a long prompt's rate is applied where it belongs. */
 export function usageByModel(
   texts: string[],
   since: string | null = null,
+  until: string | null = null,
 ): ModelUsage[] {
   const byModel = new Map<string, ModelUsage>();
-  for (const { model, tokens } of requestsIn(texts, since).values()) {
+  for (const { model, tokens } of requestsIn(texts, since, until).values()) {
     if (totalTokens(tokens) === 0) continue;
     const row = byModel.get(model) ?? {
       model,
@@ -135,12 +145,16 @@ export function usageByModel(
   return [...byModel.values()];
 }
 
-/** The usage in JSONL transcripts, from `since` on when it is given.
- * Entries that repeat one API response's usage count once, by request ID,
- * and entries with no tokens, such as Claude Code's `<synthetic>` ones, are
- * skipped rather than reported as unpriced. */
-export function spendIn(texts: string[], since: string | null = null): Spend {
-  const requests = requestsIn(texts, since);
+/** The usage in JSONL transcripts, from `since` up to `until` when either
+ * is given. Entries that repeat one API response's usage count once, by
+ * request ID, and entries with no tokens, such as Claude Code's
+ * `<synthetic>` ones, are skipped rather than reported as unpriced. */
+export function spendIn(
+  texts: string[],
+  since: string | null = null,
+  until: string | null = null,
+): Spend {
+  const requests = requestsIn(texts, since, until);
   const spend: Spend = { dollars: 0, priced: 0, unpriced: new Map() };
   for (const { model, tokens } of requests.values()) {
     const price = requestPrice(model, tokens);
@@ -248,11 +262,13 @@ export function sessionTranscripts(
   return null;
 }
 
-/** What this session spent since `since`, or since it started. */
+/** What this session spent from `since`, or since it started, up to
+ * `until`. */
 export function measureSession(
   root: string,
   session: string,
   since: string | null,
+  until: string | null = null,
 ): Measured {
   if (!session) return { ok: false, reason: "the session has no ID" };
   const paths = sessionTranscripts(root, session);
@@ -260,6 +276,7 @@ export function measureSession(
   const spend = spendIn(
     paths.map((p) => readFileSync(p, "utf8")),
     since,
+    until,
   );
   return { ok: true, spend };
 }

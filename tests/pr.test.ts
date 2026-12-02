@@ -2086,6 +2086,8 @@ describe("which ticket a pull request's events name", () => {
     expect(vi.mocked(recordUsage).mock.calls[0]![0]).toMatchObject({
       pr: 7,
       ticket: null,
+      since: "2026-11-14T11:00:00Z",
+      until: "2026-11-14T12:00:00.000Z",
     });
   });
 });
