@@ -7,6 +7,7 @@ import {
   ticketStateId,
   uuidV5,
 } from "@lunamill-ai/telemetry";
+import { stateEvents } from "../src/telemetry/ticket-states.mts";
 
 describe("an ID made from a fact", () => {
   it("is a version 5 UUID, as RFC 9562 makes it", () => {
@@ -74,5 +75,40 @@ describe("an ID made from a fact", () => {
       repo: "acme/api",
       ticket: "PROJ-12",
     });
+  });
+});
+
+describe("a ticket state's event", () => {
+  const idsOf = (
+    states: {
+      key: string;
+      state: "open" | "completed" | "not planned";
+      at: string;
+    }[],
+    repo = "acme/widgets",
+  ) =>
+    stateEvents(states, {
+      type: "github",
+      repo,
+      home: () => "acme/widgets",
+      ids: { ticketStateId, readyId },
+    }).map((e) => e.id);
+  const one = {
+    key: "4",
+    state: "completed" as const,
+    at: "2026-11-02T09:00:00Z",
+  };
+
+  it("has one ID for its ticket's home, state, and start, whichever repository sends it", () => {
+    const [id] = idsOf([one]);
+    expect(idsOf([{ ...one, at: "2026-11-02T09:00:00.000Z" }])).toEqual([id]);
+    expect(idsOf([one], "acme/other")).toEqual([id]);
+  });
+
+  it("has another ID when the ticket, state, or start differs", () => {
+    const [id] = idsOf([one]);
+    expect(idsOf([{ ...one, key: "5" }])[0]).not.toBe(id);
+    expect(idsOf([{ ...one, state: "not planned" }])[0]).not.toBe(id);
+    expect(idsOf([{ ...one, at: "2026-11-02T09:00:01Z" }])[0]).not.toBe(id);
   });
 });

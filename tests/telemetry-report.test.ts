@@ -161,17 +161,19 @@ async function report(given: Given = {}) {
 }
 
 describe("lunamill telemetry report: what it reads and sends", () => {
-  it("sends each labeled ticket closed in the last 180 days, and each reopened one, as before", async () => {
+  it("sends each labeled ticket closed in the last 180 days, and each reopened one whatever its age", async () => {
     const { f, calls } = fakeFetch();
     await report({ fetch: f, env: { ...env, GITHUB_ACTIONS: "true" } });
     const sent = sentEvents(calls).filter((e) => e.type === "ticket.state");
-    expect(sent.map((e) => [e.ticket, e.data, e.at]).sort()).toEqual(
-      [
-        ["4", { state: "completed" }, daysAgo(3)],
-        ["5", { state: "not planned" }, daysAgo(179)],
-        ["8", { state: "open" }, daysAgo(400)],
-      ].sort(),
-    );
+    expect(
+      sent
+        .map((e) => [e.ticket, e.data, e.at])
+        .sort(([a], [b]) => String(a).localeCompare(String(b))),
+    ).toEqual([
+      ["4", { state: "completed" }, daysAgo(3)],
+      ["5", { state: "not planned" }, daysAgo(179)],
+      ["8", { state: "open" }, daysAgo(400)],
+    ]);
     const four = sent.find((e) => e.ticket === "4")!;
     expect(four.id).toBe(
       ids.ticketStateId("github", "acme/widgets", "4", "completed", daysAgo(3)),
@@ -365,8 +367,40 @@ describe("lunamill telemetry report: a read that fails", () => {
     ]);
   });
 
+  // The report's own spool goes under TMPDIR, kept apart from other files'.
+  beforeEach(() => vi.stubEnv("TMPDIR", dir));
   const leftovers = () =>
-    readdirSync(tmpdir()).filter((n) => n.startsWith("lunamill-report-"));
+    readdirSync(dir).filter((n) => n.startsWith("lunamill-report-"));
+  /** An event the machine's own commands queued, waiting to be sent. */
+  const queued = () => {
+    const machine = new Spool(join(dir, "spool"));
+    const waiting = {
+      id: "0b6f3d2e-1c4a-4b5e-9f00-123456789abc",
+      v: 1,
+      type: "ticket.status",
+      at: daysAgo(1),
+      where: "local",
+      repo: "acme/widgets",
+      ticket: "12",
+      pr: null,
+      stage: "build",
+      session: null,
+      lunamill: null,
+      skills: null,
+      data: { from: null, to: "claimed" },
+    } as TelemetryEvent;
+    machine.add(waiting, NOW);
+    return { machine, waiting };
+  };
+
+  it("neither sends nor removes an event waiting on the machine when it sends", async () => {
+    const { machine, waiting } = queued();
+    const { f, calls } = fakeFetch();
+    expect((await report({ fetch: f })).code).toBe(0);
+    expect(sentEvents(calls).map((e) => e.id)).not.toContain(waiting.id);
+    expect(machine.list().map((q) => q.event)).toEqual([waiting]);
+    expect(leftovers()).toEqual([]);
+  });
 
   it.each([
     [
@@ -382,28 +416,11 @@ describe("lunamill telemetry report: a read that fails", () => {
   ])(
     "fails with the reason when the app %s, keeps nothing for later, and leaves the machine's own events",
     async (_, answer, line) => {
-      const before = leftovers();
-      const machine = new Spool(join(dir, "spool"));
-      const waiting = {
-        id: "0b6f3d2e-1c4a-4b5e-9f00-123456789abc",
-        v: 1,
-        type: "ticket.status",
-        at: daysAgo(1),
-        where: "local",
-        repo: "acme/widgets",
-        ticket: "12",
-        pr: null,
-        stage: "build",
-        session: null,
-        lunamill: null,
-        skills: null,
-        data: { from: null, to: "claimed" },
-      } as TelemetryEvent;
-      machine.add(waiting, NOW);
+      const { machine, waiting } = queued();
       const { code, err } = await report({ fetch: fakeFetch(answer()).f });
       expect([code, err]).toEqual([1, [line]]);
       expect(machine.list().map((q) => q.event)).toEqual([waiting]);
-      expect(leftovers()).toEqual(before);
+      expect(leftovers()).toEqual([]);
     },
   );
 });
@@ -450,16 +467,22 @@ describe("lunamill telemetry report: moves to Ready", () => {
   });
 
   it.each([
-    ["the board sync failed", { LUNAMILL_BOARD_SYNC: "failure" }],
     [
+      "a failed board sync",
+      "the board sync failed",
+      { LUNAMILL_BOARD_SYNC: "failure" },
+    ],
+    [
+      "no moves handed over",
       "the board sync did not hand them over",
       { LUNAMILL_BOARD_SYNC: "success" },
     ],
     [
+      "moves that are not a list",
       "the board sync did not hand them over",
       { LUNAMILL_BOARD_SYNC: "success", LUNAMILL_READY_MOVES: '{"key":"1"}' },
     ],
-  ])("says %s, and goes on", async (reason, over) => {
+  ])("says why for %s, and goes on", async (_, reason, over) => {
     const { code, err, out } = await report({ env: actions(over) });
     expect(code).toBe(1);
     expect(err).toEqual([`✗ Could not read the board's moves: ${reason}.`]);

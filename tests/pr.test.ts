@@ -1,7 +1,15 @@
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import {
+  afterEach,
+  beforeEach,
+  describe,
+  expect,
+  it,
+  onTestFinished,
+  vi,
+} from "vitest";
 import {
   formatReport,
   isSettled,
@@ -27,6 +35,7 @@ import {
   recordUsage,
 } from "../src/telemetry/record.mts";
 import { readClock } from "../src/lib/clock.mts";
+import { Spool } from "../src/telemetry/spool.mts";
 
 // Passes through, so a test can see what `pr cost` and the other commands
 // record, and say telemetry is on without sending anything.
@@ -2099,26 +2108,27 @@ describe("which ticket a pull request's events name", () => {
       typeof import("../src/telemetry/record.mts")
     >("../src/telemetry/record.mts");
     vi.mocked(recordPull).mockImplementation(real.recordPull);
+    vi.stubEnv("LUNAMILL_TELEMETRY", "");
     const dir = mkdtempSync(join(tmpdir(), "pr-read-"));
-    try {
-      const { d, out } = session([{ number: 7, isDraft: true }], {
-        fail: { pullHistory: new Error("Resource not accessible") },
-      });
-      const signs = {
-        ...d,
-        git: () => "false\n",
-        env: {
-          LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
-          LUNAMILL_TELEMETRY_SPOOL: join(dir, "spool"),
-          XDG_CONFIG_HOME: dir,
-        },
-      };
+    onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+    const { d, out } = session([{ number: 7, isDraft: true }], {
+      fail: { pullHistory: new Error("Resource not accessible") },
+    });
+    const signs = {
+      ...d,
+      git: () => "false\n",
+      env: {
+        LUNAMILL_TELEMETRY_TOKEN: "lmk_1",
+        LUNAMILL_TELEMETRY_SPOOL: join(dir, "spool"),
+        XDG_CONFIG_HOME: dir,
+      },
+    };
 
-      expect(await main(["ready", "7"], signs)).toBe(0);
-      expect(out).toEqual(["ready"]);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+    expect(await main(["ready", "7"], signs)).toBe(0);
+    expect(out).toEqual(["ready"]);
+    expect(new Spool(join(dir, "spool")).state().notRecorded).toContain(
+      "Resource not accessible",
+    );
   });
 
   it("passes no ticket to the usage cost records", async () => {
