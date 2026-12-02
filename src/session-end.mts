@@ -52,7 +52,7 @@ export type Deps = {
     session: string,
     o: { repo: string | null; now: string; transcript: string | null },
   ) => SessionRecord;
-  send?: SendDeps & { now?: () => number };
+  send?: SendDeps & { now?: () => number; waitMs?: number };
 };
 
 /** Makes the session's record when it has none, and returns it, or null

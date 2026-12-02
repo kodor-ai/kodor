@@ -1073,6 +1073,123 @@ describe("a session's send", () => {
     expect(again.map((e) => e.id)).toEqual([rejected]);
   });
 
+  it("marks nothing taken when the app's answer does not say what it rejected", async () => {
+    write(`${SESSION}.jsonl`, [
+      user(at(0)),
+      reply(at(1), "req_1"),
+      user(at(2)),
+    ]);
+
+    await sendWith(record(), {
+      answer: new Response("accepted", { status: 202 }),
+    });
+
+    expect(readRecord(on(), SESSION)!.taken).toEqual([]);
+  });
+
+  it("marks taken what lunamill telemetry flush sends from the queue", async () => {
+    write(`${SESSION}.jsonl`, [
+      user(at(0)),
+      reply(at(1), "req_1"),
+      user(at(2)),
+    ]);
+    const down = (async () => {
+      throw new Error("down");
+    }) as unknown as typeof fetch;
+    const queued = await sendSession(
+      record(),
+      { env: on(), windows: [], final: false },
+      { fetch: down },
+    );
+    expect(readRecord(on(), SESSION)!.taken).toEqual([]);
+
+    const { f } = fakeFetch(
+      Response.json(
+        { accepted: queued.length, duplicates: 0, rejected: [] },
+        { status: 202 },
+      ),
+    );
+    await run("telemetry", ["flush"], { env: on(), fetch: f, out: () => {} });
+
+    expect(readRecord(on(), SESSION)!.taken.sort()).toEqual(queued.sort());
+  });
+
+  it("sends no run that started before first seen", async () => {
+    write(`${SESSION}.jsonl`, [
+      ...skill("2026-11-29T11:58:00.000Z", "toolu_before"),
+      user(at(0)),
+      ...skill(at(1), "toolu_after"),
+      user(at(2)),
+    ]);
+
+    const events = await sendWith(record());
+
+    expect(
+      events
+        .filter((e) => e.type === "run.started")
+        .map((e) => (e.data as { run: string }).run),
+    ).toEqual(["toolu_after"]);
+  });
+
+  it("counts the working time in an agent's transcript, and no stretch that ended before first seen", async () => {
+    write(`${SESSION}.jsonl`, [
+      user("2026-11-29T11:00:00.000Z"),
+      reply("2026-11-29T11:01:00.000Z", "old"),
+      user("2026-11-29T11:02:00.000Z"),
+      user(at(10)),
+      reply(at(11), "req_1"),
+      user(at(12)),
+    ]);
+    write(`${SESSION}/subagents/agent-a.jsonl`, [
+      user(at(30)),
+      reply(at(31), "req_a"),
+      user(at(32)),
+    ]);
+
+    const events = await sendWith(record());
+
+    expect(
+      events
+        .filter((e) => e.type === "session.working")
+        .map((e) => [(e.data as { start: string }).start, e.at]),
+    ).toEqual([
+      [at(10), at(12)],
+      [at(30), at(32)],
+    ]);
+  });
+
+  it("puts in the queue no event emit drops", async () => {
+    write(`${SESSION}.jsonl`, [
+      user(at(0)),
+      ...skill(at(0, 30), "toolu_s"),
+      user(at(2)),
+    ]);
+    const real = await import("@lunamill-ai/telemetry");
+    // As a setting that leaves runs out would have emit do.
+    const load = async () => ({
+      ...real,
+      validateEvent: (e: unknown) =>
+        (e as TelemetryEvent).type === "run.started"
+          ? ({ ok: false, reason: "left out" } as const)
+          : real.validateEvent(e),
+    });
+    const down = (async () => {
+      throw new Error("down");
+    }) as unknown as typeof fetch;
+
+    await sendSession(
+      record(),
+      { env: on(), windows: [], final: false },
+      { fetch: down, load },
+    );
+
+    const queued = new Spool(join(dir, "spool"))
+      .list()
+      .map((q) => q.event.type);
+    expect(queued).toContain("session.request");
+    expect(queued).not.toContain("run.started");
+  });
+
   it("sends the requests and stretches when the runs cannot be read, and says why", () => {
     const text = [
       user(at(0)),

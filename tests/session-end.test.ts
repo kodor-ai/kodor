@@ -13,8 +13,10 @@ import { gunzipSync } from "node:zlib";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TelemetryEvent } from "@lunamill-ai/telemetry";
 import { main, recordOf, type Deps } from "../src/session-end.mts";
+import { machineSessions } from "../src/telemetry/session-send.mts";
 import {
   readRecord,
+  recordsDir,
   writeRecord,
   type SessionRecord,
 } from "../src/telemetry/sessions.mts";
@@ -38,7 +40,9 @@ beforeEach(() => {
   vi.stubEnv("LUNAMILL_TELEMETRY", "");
 });
 afterEach(() => {
+  vi.useRealTimers();
   vi.restoreAllMocks();
+  vi.unstubAllGlobals();
   vi.unstubAllEnvs();
   rmSync(dir, { recursive: true, force: true });
 });
@@ -72,6 +76,46 @@ function transcript(session: string, last: string, ago = 0) {
   const t = (Date.now() - ago) / 1000;
   utimesSync(path, t, t);
 }
+
+const reply = (id: string, timestamp = "2026-11-29T12:01:00.000Z") => ({
+  type: "assistant",
+  timestamp,
+  requestId: id,
+  message: {
+    model: "claude-opus-5-5",
+    usage: { input_tokens: 10, output_tokens: 1 },
+  },
+});
+
+/** A `Skill` call and the entry that shows its instructions loaded. */
+const skillCall = (id: string, timestamp: string) => [
+  {
+    type: "assistant",
+    timestamp,
+    requestId: `req_${id}`,
+    message: {
+      model: "claude-opus-5-5",
+      usage: { input_tokens: 1, output_tokens: 1 },
+      content: [
+        { type: "tool_use", id, name: "Skill", input: { skill: "deploy" } },
+      ],
+    },
+  },
+  {
+    type: "user",
+    timestamp,
+    isMeta: true,
+    sourceToolUseID: id,
+    message: {
+      content: [
+        {
+          type: "text",
+          text: "Base directory for this skill: /home/x/skills/deploy\n\nGo.",
+        },
+      ],
+    },
+  },
+];
 
 function record(session: string, over: Partial<SessionRecord> = {}) {
   const r: SessionRecord = {
@@ -175,6 +219,74 @@ describe("lunamill session-end", () => {
     );
     expect(out).not.toHaveBeenCalled();
     expect(err).not.toHaveBeenCalled();
+  });
+
+  it("names the pull request the clock held on the window, and no ticket", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    clock("s1", {
+      issue: "12",
+      pr: 34,
+      stage: "answer",
+      start: "2026-11-29T12:10:00.000Z",
+    });
+    const { f, sent } = app();
+
+    await main(deps({ fetch: f }));
+
+    expect(ofSession(sent, "s1", "session.work")).toEqual([
+      expect.objectContaining({ pr: 34, ticket: null, stage: "answer" }),
+    ]);
+    expect(readClock("s1")).toEqual(expect.objectContaining({ pr: 34 }));
+  });
+
+  it("sends a transcript's newest request though no entry follows it", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    writeFileSync(transcriptOf("s1"), JSON.stringify(reply("req_last")));
+    record("s1");
+    const { f, sent } = app();
+
+    await main(deps({ fetch: f }));
+
+    expect(ofSession(sent, "s1", "session.request")).toHaveLength(1);
+  });
+
+  it("ends a skill still open at the session's last entry", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    writeFileSync(
+      transcriptOf("s1"),
+      [
+        ...skillCall("toolu_s", "2026-11-29T12:02:00.000Z"),
+        { type: "user", timestamp: "2026-11-29T12:30:00.000Z" },
+      ]
+        .map((l) => JSON.stringify(l))
+        .join("\n"),
+    );
+    record("s1");
+    const { f, sent } = app();
+
+    await main(deps({ fetch: f }));
+
+    expect(ofSession(sent, "s1", "run.ended")).toEqual([
+      expect.objectContaining({
+        at: "2026-11-29T12:30:00.000Z",
+        data: { run: "toolu_s", ended: "rule" },
+      }),
+    ]);
+  });
+
+  it("closes nothing, and sends nothing, while another closer holds the session's lock", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    const held = { issue: "12", start: "2026-11-29T12:10:00.000Z" };
+    clock("s1", held);
+    writeFileSync(join(recordsDir(env), "s1.lock"), "1");
+    const { f, sent } = app();
+
+    await main(deps({ send: { fetch: f, cwd: dir, waitMs: 0 } }));
+
+    expect(sent.filter((e) => e.session === "s1")).toEqual([]);
+    expect(readClock("s1")).toEqual(held);
   });
 
   it("closes no window with no clock, and still sends", async () => {
@@ -350,5 +462,65 @@ describe("the sweep before session-end's send", () => {
 
     expect(ofSession(sent, "quiet", "session.request")).toHaveLength(1);
     expect(ofSession(sent, "s1", "session.request")).toHaveLength(1);
+  });
+});
+
+describe("a command's send, on the machine's own sessions", () => {
+  const sending = () => {
+    const { f, sent } = app();
+    vi.stubGlobal("fetch", f);
+    return sent;
+  };
+
+  it("leaves out a transcript's newest request while no entry follows it", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    writeFileSync(
+      transcriptOf("s1"),
+      [
+        reply("req_1"),
+        { type: "user", timestamp: "2026-11-29T12:02:00.000Z" },
+        reply("req_2", "2026-11-29T12:03:00.000Z"),
+      ]
+        .map((l) => JSON.stringify(l))
+        .join("\n"),
+    );
+    record("s1");
+    const sent = sending();
+
+    await machineSessions(env).send("s1", "acme/app", []);
+
+    expect(ofSession(sent, "s1", "session.request")).toHaveLength(1);
+  });
+
+  it("first sweeps the machine's other sessions that have gone quiet", async () => {
+    transcript("s1", "2026-11-29T12:30:00.000Z");
+    record("s1");
+    transcript("quiet", "2026-11-29T12:20:00.000Z", 2 * HOUR);
+    record("quiet");
+    const sent = sending();
+
+    await machineSessions(env).send("s1", "acme/app", []);
+
+    expect(ofSession(sent, "quiet", "session.request")).toHaveLength(1);
+  });
+
+  it("makes the record of a session it has none of, with the command's time as first seen, and keeps it", () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-11-29T14:00:00.000Z"));
+    const sessions = machineSessions(env);
+
+    expect(sessions.firstSeen("new", "acme/app")).toBe(
+      "2026-11-29T14:00:00.000Z",
+    );
+    vi.setSystemTime(new Date("2026-11-29T15:00:00.000Z"));
+    expect(sessions.firstSeen("new", "acme/app")).toBe(
+      "2026-11-29T14:00:00.000Z",
+    );
+    expect(readRecord(env, "new")).toEqual(
+      expect.objectContaining({
+        repo: "acme/app",
+        firstSeen: "2026-11-29T14:00:00.000Z",
+      }),
+    );
   });
 });

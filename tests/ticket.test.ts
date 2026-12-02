@@ -1332,8 +1332,8 @@ describe("what a session worked on", () => {
     const { d, clocks, machine } = deps();
     clocks.set(SESSION, {
       issue: "12",
-      pr: null,
-      stage: "refine",
+      pr: 34,
+      stage: "answer",
       start: EARLIER,
     });
 
@@ -1347,8 +1347,8 @@ describe("what a session worked on", () => {
             start: EARLIER,
             end: NOW.toISOString(),
             ticket: "12",
-            pr: null,
-            stage: "refine",
+            pr: 34,
+            stage: "answer",
           },
         ],
       },
@@ -1411,6 +1411,35 @@ describe("what a session worked on", () => {
     });
   });
 
+  it.each<[string, string[]]>([
+    ["a claim", ["claim", "7"]],
+    ["a cost note", ["waiting", "7"]],
+  ])(
+    "writes the clock only while it holds the session's lock, on %s",
+    async (_, argv) => {
+      const { d, clocks } = deps([{ number: 7 }]);
+      clocks.set(SESSION, { issue: "12", start: EARLIER });
+      let holding = false;
+      const wrote: boolean[] = [];
+      d.sessions.locked = async (_session, fn) => {
+        holding = true;
+        try {
+          fn();
+        } finally {
+          holding = false;
+        }
+      };
+      const write = d.clock.write;
+      d.clock.write = (session, clock) => {
+        wrote.push(holding);
+        write(session, clock);
+      };
+
+      await main(argv, d);
+      expect(wrote).toEqual([true]);
+    },
+  );
+
   it("closes nothing when the clock was already restarted at or after the end", async () => {
     const { d, clocks, machine } = deps([{ number: 9 }]);
     const later = { issue: "9", start: "2026-11-09T13:00:00.000Z" };
@@ -1440,6 +1469,39 @@ describe("what a session worked on", () => {
     expect(machine.sent).toEqual([]);
     expect(clocks.get(SESSION)).toEqual(clock);
   });
+  it.each<[string, string[]]>([
+    ["refined", ["refined", "9"]],
+    ["cost", ["cost", "9"]],
+    ["stop", ["stop", "9", "no gate"]],
+  ])(
+    "says it posted no cost first on %s too, sends nothing, and leaves the clock",
+    async (_, argv) => {
+      const { d, clocks, machine, out } = deps(
+        [
+          {
+            number: 9,
+            body: PLAIN_BODY,
+            comments: [marked(50, 1, "claim local 359bd84e")],
+          },
+        ],
+        { stored: 50 },
+      );
+      const clock = { issue: "9", start: EARLIER };
+      clocks.set(SESSION, clock);
+      d.measure = () => ({
+        ok: false,
+        reason: "this Lunamill can't read Claude Code 2.2.0's transcript",
+        unreadable: { version: "2.2.0" },
+      });
+
+      await main(argv, d);
+      expect(out[0]).toBe(
+        "? No cost posted: this Lunamill can't read Claude Code 2.2.0's transcript. Update Lunamill, then run lunamill ticket cost 9.",
+      );
+      expect(machine.sent).toEqual([]);
+      expect(clocks.get(SESSION)).toEqual(clock);
+    },
+  );
 });
 
 // The commands the skills read and write tickets with: one test per row of

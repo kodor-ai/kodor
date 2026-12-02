@@ -285,6 +285,24 @@ describe("measureSession", () => {
     expect(measured.ok && measured.spend.dollars).toBeCloseTo(0.02);
   });
 
+  it("says the transcripts are in a form it cannot read, with the version their entries carry", () => {
+    const root = projects();
+    const odd = JSON.stringify({
+      type: "assistant",
+      version: "2.2.0",
+      message: { content: [] },
+    });
+    const dir = join(root, "-home-user-widgets");
+    writeFileSync(join(dir, "s1.jsonl"), odd);
+    writeFileSync(join(dir, "s1", "subagents", "agent-a.jsonl"), odd);
+
+    expect(measureSession(root, "s1", null)).toEqual({
+      ok: false,
+      reason: "this Lunamill can't read Claude Code 2.2.0's transcript",
+      unreadable: { version: "2.2.0" },
+    });
+  });
+
   it("says so when the session has no transcript", () => {
     expect(measureSession(projects(), "s2", null)).toEqual({
       ok: false,
