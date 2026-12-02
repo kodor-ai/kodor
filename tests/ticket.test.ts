@@ -32,6 +32,17 @@ import { memoryRunner } from "./memory-runner";
 import { memoryTickets, type MemoryOptions, type Seed } from "./memory-tickets";
 import { CODE_HOST } from "./settings-fixture";
 import { NotSignedInError } from "../src/code-host/types.mts";
+import { record, recordReadyMoves } from "../src/telemetry/record.mts";
+
+// Passes through, so a test can see what `ticket ready` reads and records.
+vi.mock("../src/telemetry/record.mts", async (original) => {
+  const real = await original<typeof import("../src/telemetry/record.mts")>();
+  return {
+    ...real,
+    record: vi.fn(real.record),
+    recordReadyMoves: vi.fn(real.recordReadyMoves),
+  };
+});
 
 const AGENT = "<!-- agent -->";
 const marked = (
@@ -942,6 +953,36 @@ describe("ready", () => {
       { itemId: "I_10", writes: [{ field: "Status", optionName: "Ready" }] },
     ]);
     expect(memory.board.get("10")?.status).toBe("Ready");
+  });
+
+  it("reads the ticket's moves to Ready as the board records them, and builds none from its own clock", async () => {
+    const { d, memory } = onBoard();
+    vi.mocked(recordReadyMoves).mockClear().mockResolvedValueOnce(true);
+    vi.mocked(record).mockClear();
+
+    expect(await main(["ready", "10"], d)).toBe(0);
+    const [tickets, o] = vi.mocked(recordReadyMoves).mock.calls[0]!;
+    expect(tickets).toBe(memory.tickets);
+    expect(o).toMatchObject({
+      repo: "acme/widgets",
+      key: "10",
+      label: "lunamill",
+      columns: ["Ready"],
+    });
+    expect(
+      vi.mocked(record).mock.calls.filter(([e]) => e.type === "ticket.status"),
+    ).toEqual([]);
+  });
+
+  it("records a move to Ready as before where the ticket system keeps no record of board moves", async () => {
+    const { d } = onBoard();
+    vi.mocked(recordReadyMoves).mockClear().mockResolvedValueOnce(false);
+    vi.mocked(record).mockClear();
+
+    expect(await main(["ready", "10"], d)).toBe(0);
+    expect(vi.mocked(record).mock.calls.map(([e]) => [e.type, e.data])).toEqual(
+      [["ticket.status", { from: null, to: "ready" }]],
+    );
   });
 
   it("changes nothing on a card already in Ready", async () => {

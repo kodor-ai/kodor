@@ -53,7 +53,8 @@
 // A failed read exits 1 with the error; every other outcome is the one line
 // printed.
 import type { Stage } from "@lunamill-ai/telemetry";
-import { record, recordUsage } from "./telemetry/record.mts";
+import { record, recordReadyMoves, recordUsage } from "./telemetry/record.mts";
+import { TICKET_DAYS } from "./telemetry/report.mts";
 import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -1081,7 +1082,19 @@ async function command(argv: string[], deps: Deps): Promise<number> {
         await adoptNamed(d, issue);
         await moveToReady(issue, d);
         d.out("ready");
-        await telemetry(d, issue, { to: "ready", stage: "refine" });
+        if (
+          !(await recordReadyMoves(d.tickets, {
+            repo: d.repository,
+            key: issue,
+            label: d.labels.tickets.lunamill,
+            columns: d.config.columns.Ready ?? [],
+            since: new Date(
+              d.now().getTime() - TICKET_DAYS * 24 * 60 * 60 * 1000,
+            ),
+            env: d.env,
+          }))
+        )
+          await telemetry(d, issue, { to: "ready", stage: "refine" });
         return 0;
       case "refining":
         await adoptNamed(d, issue);
