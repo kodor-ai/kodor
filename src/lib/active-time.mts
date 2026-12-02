@@ -2,7 +2,7 @@
 // its spend: the time between consecutive entries that ends in the model's
 // reply or a tool's result. A gap that ends in anything else, such as a
 // message a person typed or a background task's notification, is waiting.
-// Only the total leaves the machine. Node built-ins only, like usage.mts.
+// Node built-ins only, like usage.mts.
 
 /** A gap longer than this is idle when a reply ends it, and counts this
  * long when a tool's result does: Claude Code stops a foreground command
@@ -93,6 +93,20 @@ function intervalsIn(text: string): [number, number][] {
   return out;
 }
 
+/** A session's working time, its main transcript's and its subagents',
+ * as stretches with no idle time inside them, in time order. Time two of
+ * them worked at once is in one stretch. */
+export function stretchesIn(texts: string[]): [number, number][] {
+  const intervals = texts.flatMap(intervalsIn).sort((x, y) => x[0] - y[0]);
+  const merged: [number, number][] = [];
+  for (const [a, b] of intervals) {
+    const last = merged.at(-1);
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b);
+    else merged.push([a, b]);
+  }
+  return merged;
+}
+
 /** The milliseconds a session's transcripts, the main one and its
  * subagents', spent working from `since` up to `until`. Time two of them
  * worked at once counts once. */
@@ -103,17 +117,8 @@ export function activeMs(
 ): number {
   const start = since === null ? -Infinity : Date.parse(since);
   const stop = until === null ? Infinity : Date.parse(until);
-  const intervals = texts
-    .flatMap(intervalsIn)
-    .map(([a, b]): [number, number] => [Math.max(a, start), Math.min(b, stop)])
-    .filter(([a, b]) => b > a)
-    .sort((x, y) => x[0] - y[0]);
   let total = 0;
-  let end = -Infinity;
-  for (const [a, b] of intervals) {
-    if (b <= end) continue;
-    total += b - Math.max(a, end);
-    end = b;
-  }
+  for (const [a, b] of stretchesIn(texts))
+    total += Math.max(0, Math.min(b, stop) - Math.max(a, start));
   return total;
 }

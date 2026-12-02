@@ -228,6 +228,141 @@ describe("the event schema", () => {
     ).toBe(true);
   });
 
+  const request = {
+    model: "claude-opus-5-5",
+    input: 2,
+    cacheWrite5m: 0,
+    cacheWrite1h: 33892,
+    cacheRead: 35513,
+    output: 484,
+  };
+
+  it.each([
+    ["no agent", { agent: null }],
+    [
+      "an agent and a price",
+      { agent: "toolu_01NcY5aPq8eLw2Zr6tDv0Hm9", usd: 0.24 },
+    ],
+    ["no price", { agent: null }],
+  ])("keeps a request with %s", (_, over) => {
+    const r = { ...event(), type: "session.request" as const, ticket: null };
+    const data = { ...request, ...over };
+    expect(validateEvent({ ...r, data })).toEqual({
+      ok: true,
+      event: { ...r, data },
+    });
+  });
+
+  it.each([
+    ["no model", { model: undefined }],
+    ["a fractional count", { output: 1.5 }],
+    ["a negative count", { cacheRead: -1 }],
+    ["a negative price", { usd: -0.01 }],
+    ["an agent that is a number", { agent: 7 }],
+  ])("refuses a request with %s", (_, over) => {
+    expect(
+      validateEvent({
+        ...event(),
+        type: "session.request",
+        data: { ...request, agent: null, ...over },
+      }).ok,
+    ).toBe(false);
+  });
+
+  it.each(["session.working", "session.work"] as const)(
+    "keeps a %s whose start is not after its time, and refuses one whose start is",
+    (type) => {
+      const at = "2026-11-29T12:00:00.000Z";
+      for (const start of [at, "2026-11-29T11:00:00.000Z"])
+        expect(
+          validateEvent({ ...event(), type, at, data: { start } }),
+        ).toEqual({
+          ok: true,
+          event: { ...event(), type, at, data: { start } },
+        });
+      for (const data of [
+        { start: "2026-11-29T12:00:01.000Z" },
+        { start: "soon" },
+        {},
+      ])
+        expect(validateEvent({ ...event(), type, at, data }).ok).toBe(false);
+    },
+  );
+
+  const started = {
+    run: "toolu_01Hx7qR2mVd9KpT4sWc8bN3e",
+    kind: "skill",
+    name: "lunamill-refine",
+    source: "lunamill",
+    parent: null,
+  };
+
+  it.each<[string, Record<string, unknown>]>([
+    ["a named skill", started],
+    [
+      "a personal agent with no name",
+      { run: "toolu_1", kind: "agent", source: "personal", parent: "toolu_0" },
+    ],
+    ...["repository", "plugin", "built-in"].map(
+      (source): [string, Record<string, unknown>] => [
+        `a ${source} skill`,
+        { ...started, source },
+      ],
+    ),
+  ])("keeps the start of %s", (_, data) => {
+    const r = { ...event(), type: "run.started" as const };
+    expect(validateEvent({ ...r, data })).toEqual({
+      ok: true,
+      event: { ...r, data },
+    });
+  });
+
+  it.each([
+    ["no run", { run: undefined }],
+    ["a kind it does not know", { kind: "hook" }],
+    ["a source it does not know", { source: "home" }],
+    ["a parent that is a number", { parent: 3 }],
+  ])("refuses a run's start with %s", (_, over) => {
+    expect(
+      validateEvent({
+        ...event(),
+        type: "run.started",
+        data: { ...started, ...over },
+      }).ok,
+    ).toBe(false);
+  });
+
+  it.each(["exact", "skill-end", "rule"])(
+    "keeps a run that ended by %s",
+    (ended) => {
+      const r = { ...event(), type: "run.ended" as const };
+      const data = { run: "toolu_1", ended };
+      expect(validateEvent({ ...r, data })).toEqual({
+        ok: true,
+        event: { ...r, data },
+      });
+    },
+  );
+
+  it.each([
+    ["no run", { ended: "exact" }],
+    ["an end it does not know", { run: "toolu_1", ended: "turn" }],
+  ])("refuses a run's end with %s", (_, data) => {
+    expect(validateEvent({ ...event(), type: "run.ended", data }).ok).toBe(
+      false,
+    );
+  });
+
+  it.each(["reviewer.run", "review.round"])(
+    "refuses a %s as a type that is not valid",
+    (type) => {
+      expect(validateEvent({ ...event(), type, data: {} })).toEqual({
+        ok: false,
+        reason: "type is not valid",
+      });
+    },
+  );
+
   it("refuses data a type requires and lacks", () => {
     expect(validateEvent({ ...event(), data: {} })).toEqual({
       ok: false,

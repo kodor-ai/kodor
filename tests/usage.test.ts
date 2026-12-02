@@ -7,9 +7,15 @@ import {
   costNote,
   noteText,
   measureSession,
+  readSession,
+  requestsOf,
   spendIn,
+  unreadable,
+  versionIn,
   type Spend,
+  type TranscriptFile,
 } from "../src/lib/usage.mts";
+import { stretchesIn } from "../src/lib/active-time.mts";
 
 const ZERO = {
   input: 0,
@@ -284,5 +290,196 @@ describe("measureSession", () => {
       ok: false,
       reason: "no transcript for s2",
     });
+  });
+});
+
+describe("requestsOf", () => {
+  const line = (o: Record<string, unknown>) =>
+    JSON.stringify({ type: "assistant", ...o });
+  const reply = (
+    requestId: string | undefined,
+    timestamp: string,
+    output: number,
+    over: Record<string, unknown> = {},
+  ) =>
+    line({
+      ...(requestId ? { requestId } : {}),
+      uuid: `u-${timestamp}-${output}`,
+      timestamp,
+      message: {
+        id: `msg-${requestId}`,
+        model: "claude-opus-5-5",
+        usage: { input_tokens: 2, output_tokens: output },
+      },
+      ...over,
+    });
+  const user = (timestamp: string) =>
+    JSON.stringify({ type: "user", timestamp, message: { content: "next" } });
+  const main = (...lines: string[]): TranscriptFile => ({
+    path: "/p/s.jsonl",
+    text: lines.join("\n"),
+    agent: null,
+    meta: null,
+  });
+  const agent = (id: string, ...lines: string[]): TranscriptFile => ({
+    path: `/p/s/subagents/agent-${id}.jsonl`,
+    text: lines.join("\n"),
+    agent: id,
+    meta: { agentType: "Explore", toolUseId: `toolu_${id}` },
+  });
+
+  it("gives a request written as several entries once, with its last entry's counts and time", () => {
+    const [r] = requestsOf([
+      main(
+        reply("req_1", "2026-12-02T22:00:01Z", 10),
+        reply("req_1", "2026-12-02T22:00:03Z", 484),
+        user("2026-12-02T22:00:04Z"),
+      ),
+    ]);
+    expect(r).toMatchObject({
+      ids: { requestId: "req_1" },
+      at: "2026-12-02T22:00:03.000Z",
+      agent: null,
+      followed: true,
+    });
+    expect(r!.tokens.output).toBe(484);
+  });
+
+  it("names the agent's call on an agent's request, and null on the session's own", () => {
+    const got = requestsOf([
+      main(
+        reply("req_1", "2026-12-02T22:00:01Z", 1),
+        user("2026-12-02T22:00:02Z"),
+      ),
+      agent("a1", reply("req_2", "2026-12-02T22:00:05Z", 1)),
+    ]);
+    expect(got.map((r) => [r.ids.requestId, r.agent])).toEqual([
+      ["req_1", null],
+      ["req_2", "toolu_a1"],
+    ]);
+  });
+
+  it("names an agent with no .meta.json by its own ID", () => {
+    const [r] = requestsOf([
+      { ...agent("a1", reply("req_2", "2026-12-02T22:00:05Z", 1)), meta: null },
+    ]);
+    expect(r!.agent).toBe("agent:a1");
+  });
+
+  it("keeps a forked agent's copies of its parent's requests as the parent's, whichever file is read first", () => {
+    const parent = main(
+      reply("req_1", "2026-12-02T22:00:01Z", 5),
+      user("2026-12-02T22:00:02Z"),
+    );
+    const fork = agent(
+      "a1",
+      reply("req_1", "2026-12-02T22:00:09Z", 5),
+      reply("req_2", "2026-12-02T22:00:10Z", 7),
+    );
+    for (const files of [
+      [parent, fork],
+      [fork, parent],
+    ]) {
+      const got = requestsOf(files);
+      expect(got.map((r) => [r.ids.requestId, r.agent])).toEqual([
+        ["req_1", null],
+        ["req_2", "toolu_a1"],
+      ]);
+    }
+  });
+
+  it("makes a request's ID from the message's ID, then the entry's, without a request ID", () => {
+    const got = requestsOf([
+      main(
+        reply(undefined, "2026-12-02T22:00:01Z", 1, {
+          message: { id: "msg_9", model: "m", usage: {} },
+        }),
+        reply(undefined, "2026-12-02T22:00:02Z", 1, {
+          uuid: "e-7",
+          message: { model: "m", usage: {} },
+        }),
+      ),
+    ]);
+    expect(got.map((r) => r.ids)).toEqual([
+      { message: "msg_9" },
+      { entry: "e-7" },
+    ]);
+  });
+
+  it("says a transcript's newest request is not followed until another entry comes after it", () => {
+    const first = reply("req_1", "2026-12-02T22:00:01Z", 1);
+    const newest = reply("req_2", "2026-12-02T22:00:03Z", 1);
+    const copy = reply("req_2", "2026-12-02T22:00:04Z", 2);
+    expect(
+      requestsOf([main(first, newest, copy)]).map((r) => r.followed),
+    ).toEqual([true, false]);
+    expect(
+      requestsOf([main(first, newest, copy, user("2026-12-02T22:00:05Z"))]).map(
+        (r) => r.followed,
+      ),
+    ).toEqual([true, true]);
+  });
+});
+
+describe("a transcript Lunamill cannot read", () => {
+  it("is one with assistant entries and no request in a known form", () => {
+    const odd = JSON.stringify({
+      type: "assistant",
+      version: "2.2.0",
+      message: { content: [] },
+    });
+    expect(unreadable([odd])).toBe(true);
+    expect(versionIn([odd])).toBe("2.2.0");
+    expect(unreadable([entry("req_1", "m", { output_tokens: 1 })])).toBe(false);
+    expect(unreadable([JSON.stringify({ type: "user" })])).toBe(false);
+  });
+});
+
+describe("stretchesIn", () => {
+  const at = (s: number) =>
+    new Date(Date.UTC(2026, 11, 2, 22, 0, s)).toISOString();
+  const e = (type: string, s: number) =>
+    JSON.stringify({ type, timestamp: at(s), message: { content: "x" } });
+
+  it("gives working time as stretches with no idle time inside, the subagents' merged in", () => {
+    const main = [
+      e("user", 0),
+      e("assistant", 10),
+      e("user", 20),
+      e("assistant", 30),
+    ].join("\n");
+    const sub = [e("user", 5), e("assistant", 15)].join("\n");
+    expect(stretchesIn([main, sub])).toEqual([
+      [Date.parse(at(0)), Date.parse(at(15))],
+      [Date.parse(at(20)), Date.parse(at(30))],
+    ]);
+  });
+});
+
+describe("readSession", () => {
+  it("reads the session's transcript, and each agent's with its .meta.json, or none", () => {
+    const root = mkdtempSync(join(tmpdir(), "projects-"));
+    try {
+      const dir = join(root, "p");
+      mkdirSync(join(dir, "s1", "subagents"), { recursive: true });
+      writeFileSync(join(dir, "s1.jsonl"), "main");
+      writeFileSync(join(dir, "s1", "subagents", "agent-a1.jsonl"), "one");
+      writeFileSync(
+        join(dir, "s1", "subagents", "agent-a1.meta.json"),
+        JSON.stringify({ agentType: "Explore", toolUseId: "toolu_1" }),
+      );
+      writeFileSync(join(dir, "s1", "subagents", "agent-a2.jsonl"), "two");
+      const files = readSession(root, "s1")!;
+      expect(
+        files.map((f) => [f.text, f.agent, f.meta?.toolUseId ?? null]),
+      ).toEqual([
+        ["main", null, null],
+        ["one", "a1", "toolu_1"],
+        ["two", "a2", null],
+      ]);
+      expect(readSession(root, "s2")).toBeNull();
+    } finally {
+      rmSync(root, { recursive: true, force: true });
+    }
   });
 });

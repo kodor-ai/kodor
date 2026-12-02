@@ -62,3 +62,34 @@ export function readyId(repo: string, ticket: string, at: string): string {
   const home = homeOf(repo, ticket);
   return factId(`ready:${home.repo}#${home.ticket}|${iso(at)}`);
 }
+
+/** One request to a model, by Claude Code's ID for it: the entry's
+ * `requestId`, or failing that its message's ID, or the entry's own. Never
+ * the session, whose fork repeats the request under another ID. */
+export function requestId(of: {
+  requestId?: string;
+  message?: string;
+  entry?: string;
+}): string {
+  const name = of.requestId
+    ? `request:${of.requestId}`
+    : of.message
+      ? `request:message:${of.message}`
+      : `request:entry:${of.entry ?? ""}`;
+  return factId(name);
+}
+
+/** One stretch of a session's working time. */
+export const workingId = (session: string, start: string, at: string) =>
+  factId(`working:${session}|${iso(start)}|${iso(at)}`);
+
+/** One window of what a session worked on, closed once. */
+export const workId = (session: string, start: string) =>
+  factId(`work:${session}|${iso(start)}`);
+
+/** A skill's or an agent's run, by the ID of the call that started it. */
+export const runStartedId = (run: string) => factId(`run:${run}`);
+
+/** One end of a run: a run that ends again later has another. */
+export const runEndedId = (run: string, at: string) =>
+  factId(`run.ended:${run}|${iso(at)}`);

@@ -2,14 +2,14 @@
 
 ## 1. The schema and the IDs
 
-- [ ] 1.1 Add the five types to `packages/telemetry/src/schema.mts` and remove `reviewer.run` and `review.round`. Tests in `tests/telemetry.test.ts` for lines 6, 10, 20, and 52, each seen failing first.
-- [ ] 1.2 The five IDs in the shared module. Tests for lines 4, 9, 17, 34, and 35.
+- [x] 1.1 Add the five types to `packages/telemetry/src/schema.mts` and remove `reviewer.run` and `review.round`. Tests in `tests/telemetry.test.ts` for lines 6, 10, 20, and 52, each seen failing first.
+- [x] 1.2 The five IDs in the shared module. Tests for lines 4, 9, 17, 34, and 35.
 
 ## 2. Reading a session
 
-- [ ] 2.1 `requestsIn` gives each request its ID, its time, its agent, and whether an entry follows it. Tests in `tests/usage.test.ts` for lines 1 to 3 and 5, a forked agent's copied requests included.
-- [ ] 2.2 The stretches from `src/lib/active-time.mts`. Tests for line 8 beside the active-time tests.
-- [ ] 2.3 `src/lib/runs.mts` with `runsIn`, tested in a new `tests/runs.test.ts` on transcripts built in the test. Starts: lines 30 to 33. Sources: lines 36 to 40, a worktree's repository included. Ends: lines 41 to 45 and 48 to 50, the `grep` of line 42 included. Parents: lines 46 and 47, a background agent outliving its skill included.
+- [x] 2.1 `requestsIn` gives each request its ID, its time, its agent, and whether an entry follows it. Tests in `tests/usage.test.ts` for lines 1 to 3 and 5, a forked agent's copied requests included.
+- [x] 2.2 The stretches from `src/lib/active-time.mts`. Tests for line 8 beside the active-time tests.
+- [x] 2.3 `src/lib/runs.mts` with `runsIn`, tested in a new `tests/runs.test.ts` on transcripts built in the test. Starts: lines 30 to 33. Sources: lines 36 to 40, a worktree's repository included. Ends: lines 41 to 45 and 48 to 50, the `grep` of line 42 included. Parents: lines 46 and 47, a background agent outliving its skill included.
 - [ ] 2.4 Record the fixture session into `packages/telemetry/fixtures/`, with the events it must produce, and a test that the transcripts give exactly those events.
 
 ## 3. The record, the clock, and the windows

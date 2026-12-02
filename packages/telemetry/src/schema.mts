@@ -49,6 +49,25 @@ export type CiResult = (typeof CI_RESULTS)[number];
 export const TICKET_STATES = ["open", "completed", "not planned"] as const;
 export type TicketState = (typeof TICKET_STATES)[number];
 
+/** Whether a run is a skill or an agent. */
+export const RUN_KINDS = ["skill", "agent"] as const;
+export type RunKind = (typeof RUN_KINDS)[number];
+
+/** Where a skill or an agent comes from. A `personal` run carries no
+ * name. */
+export const RUN_SOURCES = [
+  "lunamill",
+  "repository",
+  "plugin",
+  "built-in",
+  "personal",
+] as const;
+export type RunSource = (typeof RUN_SOURCES)[number];
+
+/** How a run's end is known. */
+export const RUN_ENDS = ["exact", "skill-end", "rule"] as const;
+export type RunEnd = (typeof RUN_ENDS)[number];
+
 /** What a field may hold: a check, and whether it may be left out. */
 type Field = { check: (value: unknown) => boolean; optional?: boolean };
 
@@ -119,14 +138,27 @@ const TYPES = {
     ms: optional(count()),
   },
   "session.active": { ms: count() },
-  "reviewer.run": {
-    reviewer: text(80),
-    model: optional(text(80)),
-    ms: optional(count()),
-    verdict: optional(text(40)),
-    findings: optional(count()),
+  /** One request to a model. `agent` is the ID of the call that started
+   * the agent that made it, or null for the session's own. */
+  "session.request": {
+    model: text(80),
+    ...TOKENS,
     usd: optional(amount()),
+    agent: nullable(text(80)),
   },
+  /** One stretch of working time, from `start` to `at`. */
+  "session.working": { start: time() },
+  /** From `start` to `at`, the session worked on the event's ticket, pull
+   * request, and stage. */
+  "session.work": { start: time() },
+  "run.started": {
+    run: text(80),
+    kind: oneOf(RUN_KINDS),
+    name: optional(text(80)),
+    source: oneOf(RUN_SOURCES),
+    parent: nullable(text(80)),
+  },
+  "run.ended": { run: text(80), ended: oneOf(RUN_ENDS) },
   "ticket.status": { from: nullable(text(40)), to: text(40) },
   "ticket.state": { state: oneOf(TICKET_STATES) },
   /** `draft` is whether an `opened` pull request opened as a draft. */
@@ -134,12 +166,6 @@ const TYPES = {
   /** Which ticket the pull request `pr` builds: `ticket`, or none when it
    * is null. */
   "pr.ticket": {},
-  "review.round": {
-    round: count(),
-    by: oneOf(["claude", "person"]),
-    fixed: optional(count()),
-    rejected: optional(count()),
-  },
   /** No longer sent: kept so an older Lunamill's events are still taken. */
   "ci.result": { passed: flag(), ms: optional(count()) },
   /** One attempt of one workflow run, at when it finished. `workflow` is
@@ -174,24 +200,25 @@ export type EventData = {
     ms?: number;
   };
   "session.active": { ms: number };
-  "reviewer.run": {
-    reviewer: string;
-    model?: string;
-    ms?: number;
-    verdict?: string;
-    findings?: number;
+  "session.request": Tokens & {
+    model: string;
     usd?: number;
+    agent: string | null;
   };
+  "session.working": { start: string };
+  "session.work": { start: string };
+  "run.started": {
+    run: string;
+    kind: RunKind;
+    name?: string;
+    source: RunSource;
+    parent: string | null;
+  };
+  "run.ended": { run: string; ended: RunEnd };
   "ticket.status": { from?: string | null; to: string };
   "ticket.state": { state: TicketState };
   "pr.state": { state: PrState; draft?: boolean };
   "pr.ticket": Record<string, never>;
-  "review.round": {
-    round: number;
-    by: "claude" | "person";
-    fixed?: number;
-    rejected?: number;
-  };
   "ci.result": { passed: boolean; ms?: number };
   "ci.run": {
     commit: string;
@@ -259,6 +286,12 @@ export function validateEvent(input: unknown): Checked {
     "data.",
   );
   if (!data.ok) return data;
+  const start = data.value.start;
+  if (
+    (type === "session.working" || type === "session.work") &&
+    Date.parse(start as string) > Date.parse(envelope.value.at as string)
+  )
+    return { ok: false, reason: "data.start is after at" };
   const event = {
     ...Object.fromEntries(Object.keys(ENVELOPE).map((k) => [k, null])),
     ...envelope.value,
