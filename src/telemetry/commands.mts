@@ -132,6 +132,9 @@ export async function telemetry(argv: string[], d: Deps): Promise<number> {
                 ? `On, but the last event was not recorded: ${state.notRecorded}.`
                 : `On: sending to ${apiUrl(d.env)}, with the key from ${key.source === "env" ? KEY_NAME : "lunamill login"}.`,
       );
+      if (!off && key && loads)
+        for (const type of Object.keys(state.refused).sort())
+          d.out(`Refused: ${state.refused[type]}.`);
       d.out(`Waiting to send: ${spool.list().length} events.`);
       if (state.lastSent) d.out(`Last sent: ${state.lastSent}.`);
       if (state.lastError) d.out(`Last error: ${state.lastError}.`);

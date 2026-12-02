@@ -19,7 +19,12 @@ import {
 import { activeMs } from "../src/lib/active-time.mts";
 import { usageByModel } from "../src/lib/usage.mts";
 import { run } from "../src/telemetry/commands.mts";
-import { emit, skillsHash } from "../src/telemetry/emit.mts";
+import {
+  emit,
+  loadTelemetry,
+  skillsHash,
+  telemetryModule,
+} from "../src/telemetry/emit.mts";
 import { requestKey } from "../src/telemetry/device.mts";
 import { recordRun, runEvents } from "../src/telemetry/publish.mts";
 import {
@@ -195,6 +200,25 @@ describe("whether telemetry is on", () => {
     expect(recording({ ...env, LUNAMILL_TELEMETRY_TOKEN: "lmk_1" })).toBe(
       false,
     );
+  });
+});
+
+describe("the telemetry package", () => {
+  it("is loaded from the checkout's source, not from its dist", async () => {
+    const source = await import("../packages/telemetry/src/index.mts");
+    expect((await loadTelemetry()).validateEvent).toBe(source.validateEvent);
+  });
+
+  it("is loaded from the package in compiled code", () => {
+    expect(
+      telemetryModule("file:///r/dist/telemetry/emit.mjs", () => true),
+    ).toBe("@lunamill-ai/telemetry");
+  });
+
+  it("is loaded from the package where the source is not there", () => {
+    expect(
+      telemetryModule("file:///r/src/telemetry/emit.mts", () => false),
+    ).toBe("@lunamill-ai/telemetry");
   });
 });
 
@@ -1091,7 +1115,7 @@ describe("an event that is not recorded", () => {
     );
   });
 
-  it("saves a refused event as not recorded, and sends the rest", async () => {
+  it("shows a refused event as a Refused line, and sends the rest", async () => {
     const { f, calls } = fakeFetch();
     const sent = await emit(
       [claimed, { type: "ticket.status", data: {} as never }],
@@ -1104,10 +1128,48 @@ describe("an event that is not recorded", () => {
     });
     expect(sentEvents(calls[0]!.init)).toHaveLength(1);
     const out = await status();
-    expect(out[0]).toBe(
-      "On, but the last event was not recorded: ticket.status: data.to is missing.",
-    );
+    expect(out.slice(0, 2)).toEqual([
+      "On: sending to http://api.test, with the key from LUNAMILL_TELEMETRY_TOKEN.",
+      "Refused: ticket.status: data.to is missing.",
+    ]);
     expect(out.some((l) => l.startsWith("Last error:"))).toBe(false);
+  });
+
+  it("keeps a refused type until an event of that type is recorded", async () => {
+    const send = (e: Parameters<typeof emit>[0]) =>
+      emit(e, { env: on(), fetch: fakeFetch().f });
+    await send({ type: "session.active", data: {} as never });
+    await send(claimed);
+    expect(await status()).toContain(
+      "Refused: session.active: data.ms is missing.",
+    );
+    await send({ type: "session.active", data: { ms: 5 } });
+    expect((await status()).some((l) => l.startsWith("Refused:"))).toBe(false);
+  });
+
+  it("keeps each refused type on a line of its own, in order", async () => {
+    await emit(
+      { type: "ticket.status", data: {} as never },
+      { env: on(), send: false },
+    );
+    await emit(
+      { type: "session.active", data: {} as never },
+      { env: on(), send: false },
+    );
+    expect((await status()).filter((l) => l.startsWith("Refused:"))).toEqual([
+      "Refused: session.active: data.ms is missing.",
+      "Refused: ticket.status: data.to is missing.",
+    ]);
+  });
+
+  it("shows no Refused line when the package can't be loaded", async () => {
+    await emit(
+      { type: "session.active", data: {} as never },
+      { env: on(), send: false },
+    );
+    expect(
+      (await status({ load: failing() })).some((l) => l.startsWith("Refused:")),
+    ).toBe(false);
   });
 
   it("is not cleared by a send", async () => {

@@ -4,6 +4,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import type {
   EventData,
   EventType,
@@ -35,10 +36,28 @@ export type EmitDeps = {
   fetch: typeof fetch;
   /** Send right away, or only add to the spool. */
   send: boolean;
-  load: () => Promise<typeof import("@lunamill-ai/telemetry")>;
+  load: () => Promise<Telemetry>;
 };
 
-export const loadTelemetry = () => import("@lunamill-ai/telemetry");
+type Telemetry = typeof import("@lunamill-ai/telemetry");
+
+/** What to import for the telemetry package. Run as TypeScript from a
+ * checkout, its source beside this one: the package's `dist/` is built only
+ * on `npm ci`, so after a pull it can lack event types the source has, and
+ * would refuse them. */
+export function telemetryModule(
+  from: string,
+  exists: (path: string) => boolean = existsSync,
+): string {
+  if (from.endsWith(".mts")) {
+    const source = new URL("../../packages/telemetry/src/index.mts", from);
+    if (exists(fileURLToPath(source))) return source.href;
+  }
+  return "@lunamill-ai/telemetry";
+}
+
+export const loadTelemetry = (): Promise<Telemetry> =>
+  import(telemetryModule(import.meta.url));
 
 const defaults = (): EmitDeps => ({
   env: process.env,
@@ -117,6 +136,7 @@ export async function emit(
     const where = d.env.GITHUB_ACTIONS === "true" ? "cloud" : "local";
     let recorded = 0;
     let refused: string | null = null;
+    const refusals = { ...spool.state().refused };
     for (const e of Array.isArray(events) ? events : [events]) {
       const checked = validateEvent({
         id: randomUUID(),
@@ -131,11 +151,18 @@ export async function emit(
       if (checked.ok) {
         spool.add(checked.event, d.now());
         recorded++;
-      } else refused = `${e.type}: ${checked.reason}`;
+        delete refusals[e.type];
+      } else {
+        refused = `${e.type}: ${checked.reason}`;
+        refusals[e.type] = reasonOf(refused, d.env);
+      }
     }
-    if (refused !== null) notRecorded(refused, d.env);
-    else if (recorded > 0 && spool.state().notRecorded)
-      spool.saveState({ ...spool.state(), notRecorded: null });
+    if (recorded > 0 || refused !== null)
+      spool.saveState({
+        ...spool.state(),
+        refused: refusals,
+        notRecorded: recorded > 0 ? null : spool.state().notRecorded,
+      });
     if (!d.send) return null;
     const sent = await send({
       spool,
