@@ -1,0 +1,48 @@
+name: Usage check
+
+# Lunamill reads what a session used from Claude Code's transcripts, whose
+# format is Claude Code's own. This fails within a day of a release that
+# changes it.
+on:
+  schedule:
+    - cron: "17 7 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    name: A session's transcript against Claude Code's own totals
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Install the newest Claude Code
+        run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code@latest
+
+      # A command makes it two requests, as a session at work is.
+      - name: Run a small session
+        env:
+          CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+        run: |
+          claude --version
+          claude -p "Run the command 'echo ok', then say what it printed." \
+            --allowedTools "Bash(echo ok)" \
+            --output-format json > "$RUNNER_TEMP/answer.json"
+
+      - name: Compare the transcript with Claude Code's totals
+        run: node scripts/usage-check.mts "$RUNNER_TEMP/answer.json"

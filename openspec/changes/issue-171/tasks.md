@@ -37,7 +37,7 @@
 
 ## 7. The check
 
-- [ ] 7.1 `.github/workflows/usage-check.yml` and its script. A test that reads the YAML for lines 64 and 65, and a unit test of the script's comparison, seen failing on a count that differs. GitHub runs a workflow by hand only once it is on the default branch, so run the script on the builder's own machine against a fresh headless session, and put its output in the pull request. Its first run as a workflow is by hand after the merge.
+- [x] 7.1 `.github/workflows/usage-check.yml` and its script. A test that reads the YAML for lines 64 and 65, and a unit test of the script's comparison, seen failing on a count that differs. GitHub runs a workflow by hand only once it is on the default branch, so run the script on the builder's own machine against a fresh headless session, and put its output in the pull request. Its first run as a workflow is by hand after the merge.
 
 ## 8. The skills
 
