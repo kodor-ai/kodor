@@ -168,8 +168,13 @@ export type Deps = {
     read: (session: string) => Clock | null;
     write: (session: string, clock: Clock) => void;
   };
-  /** What the session spent since `since`, or since it started. */
-  measure: (session: string, since: string | null) => Measured;
+  /** What the session spent from `since`, or since it started, up to
+   * `until`. */
+  measure: (
+    session: string,
+    since: string | null,
+    until: string | null,
+  ) => Measured;
   /** Who the code host's CLI is signed in as, for a branch name's
    * `{user}`. */
   signedInAs: (repository: string, codeHost: string) => Promise<string>;
@@ -214,9 +219,11 @@ export type CostDeps = Pick<Deps, "env" | "clock" | "now" | "measure">;
 export type TakenCost = {
   note: CostNote;
   restart: () => void;
-  /** The session, and when its clock started: what telemetry measures. */
+  /** The session, when its clock started, and the end time the note
+   * measured up to and the clock restarts at: what telemetry measures. */
   session: string;
   since: string | null;
+  until: string | null;
 };
 
 /** The cost note for what this session spent since its clock started. `on`
@@ -235,11 +242,12 @@ export function takeCost(on: string, d: CostDeps, total?: number): TakenCost {
       restart: () => {},
       session,
       since: null,
+      until: null,
     };
   const clock = d.clock.read(session);
-  const now = d.now().toISOString();
+  const until = d.now().toISOString();
   const note = costNote(
-    measure(d, session, clock?.start ?? null),
+    measure(d, session, clock?.start ?? null, until),
     on,
     session,
     total,
@@ -249,9 +257,13 @@ export function takeCost(on: string, d: CostDeps, total?: number): TakenCost {
     // Only claim and refining choose the issue: a note posted elsewhere,
     // such as on a pull request, keeps the clock's.
     restart: () =>
-      d.clock.write(session, { issue: clock ? clock.issue : null, start: now }),
+      d.clock.write(session, {
+        issue: clock ? clock.issue : null,
+        start: until,
+      }),
     session,
     since: clock?.start ?? null,
+    until,
   };
 }
 
@@ -273,6 +285,7 @@ async function telemetry(
       env: d.env,
       session: o.taken.session,
       since: o.taken.since,
+      until: o.taken.until,
     });
   if (o.to)
     await record(
@@ -290,9 +303,14 @@ async function ticketCost(issue: Key, d: Ctx): Promise<TakenCost> {
   return takeCost(d.tickets.ref(issue), d, total);
 }
 
-function measure(d: CostDeps, session: string, since: string | null): Measured {
+function measure(
+  d: CostDeps,
+  session: string,
+  since: string | null,
+  until: string | null,
+): Measured {
   try {
-    return d.measure(session, since);
+    return d.measure(session, since, until);
   } catch (error) {
     const reason = error instanceof Error ? error.message : String(error);
     return {
@@ -1196,8 +1214,8 @@ export function ticketDeps(): Deps {
     readFile: (path) => readFileSync(path, "utf8"),
     now: () => new Date(),
     clock: { read: readClock, write: writeClock },
-    measure: (session, since) =>
-      measureSession(projectsDir(process.env), session, since),
+    measure: (session, since, until) =>
+      measureSession(projectsDir(process.env), session, since, until),
     claimStore: {
       read: (issue) => {
         const path = claimPath(issue);

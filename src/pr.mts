@@ -596,6 +596,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
           env: d.cost.env,
           session: taken.session,
           since: taken.since,
+          until: taken.until,
         });
         return 0;
       }
@@ -942,8 +943,8 @@ export function prDeps(
       env: process.env,
       now: () => new Date(),
       clock: { read: readClock, write: writeClock },
-      measure: (session, since) =>
-        measureSession(projectsDir(process.env), session, since),
+      measure: (session, since, until) =>
+        measureSession(projectsDir(process.env), session, since, until),
     },
   };
 }

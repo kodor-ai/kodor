@@ -131,6 +131,50 @@ describe("spendIn", () => {
     expect(spend.dollars).toBeCloseTo(0.02);
   });
 
+  it("counts up to its end time, not including it, where the next window starts", () => {
+    const texts = [
+      [
+        entry(
+          "req_1",
+          "claude-sonnet-5-5",
+          { output_tokens: 1000 },
+          "2026-11-11T11:59:59Z",
+        ),
+        entry(
+          "req_2",
+          "claude-sonnet-5-5",
+          { output_tokens: 2000 },
+          "2026-11-11T12:00:00Z",
+        ),
+      ].join("\n"),
+    ];
+    const end = "2026-11-11T12:00:00Z";
+    expect(spendIn(texts, null, end).dollars).toBeCloseTo(0.01);
+    expect(spendIn(texts, end, null).dollars).toBeCloseTo(0.02);
+  });
+
+  it("counts a request whose entries straddle the end time in the window of its last entry", () => {
+    const texts = [
+      [
+        entry(
+          "req_1",
+          "claude-sonnet-5-5",
+          { output_tokens: 1 },
+          "2026-11-11T11:59:59Z",
+        ),
+        entry(
+          "req_1",
+          "claude-sonnet-5-5",
+          { output_tokens: 1000 },
+          "2026-11-11T12:00:01Z",
+        ),
+      ].join("\n"),
+    ];
+    const end = "2026-11-11T12:00:00Z";
+    expect(spendIn(texts, null, end).priced).toBe(0);
+    expect(spendIn(texts, end, null).dollars).toBeCloseTo(0.01);
+  });
+
   it("ignores lines that are not usage", () => {
     const spend = spendIn([
       'not json\n{"type":"user","message":{"content":"hi"}}\n',

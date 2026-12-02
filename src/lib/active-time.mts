@@ -94,13 +94,18 @@ function intervalsIn(text: string): [number, number][] {
 }
 
 /** The milliseconds a session's transcripts, the main one and its
- * subagents', spent working from `since` on. Time two of them worked at
- * once counts once. */
-export function activeMs(texts: string[], since: string | null = null): number {
+ * subagents', spent working from `since` up to `until`. Time two of them
+ * worked at once counts once. */
+export function activeMs(
+  texts: string[],
+  since: string | null = null,
+  until: string | null = null,
+): number {
   const start = since === null ? -Infinity : Date.parse(since);
+  const stop = until === null ? Infinity : Date.parse(until);
   const intervals = texts
     .flatMap(intervalsIn)
-    .map(([a, b]): [number, number] => [Math.max(a, start), b])
+    .map(([a, b]): [number, number] => [Math.max(a, start), Math.min(b, stop)])
     .filter(([a, b]) => b > a)
     .sort((x, y) => x[0] - y[0]);
   let total = 0;

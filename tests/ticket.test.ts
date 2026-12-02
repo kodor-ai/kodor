@@ -2,7 +2,13 @@ import { chmodSync, mkdtempSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { claimOutcome, main, type Clock, type Deps } from "../src/ticket.mts";
+import {
+  claimOutcome,
+  main,
+  takeCost,
+  type Clock,
+  type Deps,
+} from "../src/ticket.mts";
 import type { PullRequest } from "../src/lib/work-status.mts";
 import { sessionIdentity } from "../src/lib/gh.mts";
 import { githubActionsRunner } from "../src/runner/github-actions.mts";
@@ -1110,6 +1116,36 @@ describe("the cost clock", () => {
       issue: "9",
       start: NOW.toISOString(),
     });
+  });
+
+  it("reads its end time once, measures up to it, and restarts the clock at it", () => {
+    const clocks = new Map<string, Clock>([
+      [SESSION, { issue: "9", start: "2026-11-09T12:00:00Z" }],
+    ]);
+    const measured: unknown[][] = [];
+    const times = ["2026-11-09T13:00:00Z", "2026-11-09T13:05:00Z"];
+    const taken = takeCost("#9", {
+      env: { CLAUDE_CODE_SESSION_ID: SESSION },
+      now: () => new Date(times.shift()!),
+      clock: {
+        read: (s) => clocks.get(s) ?? null,
+        write: (s, c) => void clocks.set(s, c),
+      },
+      measure: (...args) => {
+        measured.push(args);
+        return {
+          ok: true,
+          spend: { dollars: 1, priced: 1, unpriced: new Map() },
+        };
+      },
+    });
+    taken.restart();
+
+    expect(measured).toEqual([
+      [SESSION, "2026-11-09T12:00:00Z", "2026-11-09T13:00:00.000Z"],
+    ]);
+    expect(taken.until).toBe("2026-11-09T13:00:00.000Z");
+    expect(clocks.get(SESSION)!.start).toBe("2026-11-09T13:00:00.000Z");
   });
 
   it("puts the cost note in the stopped comment", async () => {

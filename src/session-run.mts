@@ -21,6 +21,7 @@ import {
   readFileSync,
   writeFileSync,
 } from "node:fs";
+import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import type { CloudSession, SessionCommand } from "./agent/types.mts";
@@ -30,6 +31,7 @@ import {
   HANDOFF,
   type RunFile,
 } from "./handoff/index.mts";
+import { projectsDir, sessionTranscripts, usageByModel } from "./lib/usage.mts";
 
 type Env = Record<string, string | undefined>;
 
@@ -192,6 +194,7 @@ export async function runSession(d: SessionDeps): Promise<number> {
     readOnly: [at("in"), at("home"), at("others"), ...d.install],
     hosts: d.hosts,
     maxTurns: MAX_TURNS,
+    id: randomUUID(),
     ...(d.model ? { model: d.model } : {}),
     ...(d.schema ? { schema: d.schema } : {}),
   };
@@ -206,7 +209,11 @@ export async function runSession(d: SessionDeps): Promise<number> {
     minutes: d.minutes,
     line: (text) => lines.push(text),
   });
-  const cost = costIn(lines);
+  // Claude Code writes them outside the sandbox, where the session cannot.
+  const transcripts = sessionTranscripts(projectsDir(d.env), s.id)?.map((p) =>
+    readFileSync(p, "utf8"),
+  );
+  const cost = costIn(lines, transcripts ?? [], s.id);
   mkdirSync(at("clean"), { recursive: true });
   if (cost) writeFileSync(at("clean/cost.json"), JSON.stringify(cost));
   const dropped = collect(
@@ -233,7 +240,6 @@ type Result = {
   is_error?: boolean;
   structured_output?: unknown;
   total_cost_usd?: number;
-  session_id?: string;
   num_turns?: number;
   duration_ms?: number;
   modelUsage?: Record<
@@ -266,25 +272,48 @@ function answerIn(lines: string[]): unknown {
   return result?.is_error ? undefined : result?.structured_output;
 }
 
-/** What the session cost, as its own last word counts it, with its tokens
- * by model for telemetry. */
-export function costIn(lines: string[]) {
+/** What the session cost: its tokens by model for telemetry, from its
+ * transcripts, which keep each kind of cache write, or else from its own
+ * last word, which counts them as one; and its dollars, turns, and time
+ * from its last word alone. Undefined when neither has any. */
+export function costIn(
+  lines: string[],
+  transcripts: string[],
+  session: string,
+) {
   const result = resultIn(lines);
-  if (result?.total_cost_usd === undefined) return undefined;
+  const ended = result?.total_cost_usd !== undefined ? result : undefined;
   const count = (n: unknown) =>
     typeof n === "number" && Number.isInteger(n) && n >= 0 ? n : 0;
+  const counted = usageByModel(transcripts).map((row) => ({
+    model: row.model,
+    ...row.tokens,
+    ...(row.dollars === null
+      ? {}
+      : { usd: Math.round(row.dollars * 1e6) / 1e6 }),
+  }));
+  const models =
+    counted.length > 0
+      ? counted
+      : Object.entries(ended?.modelUsage ?? {}).map(([model, u]) => ({
+          model,
+          input: count(u.inputTokens),
+          cacheWrite5m: count(u.cacheCreationInputTokens),
+          cacheWrite1h: 0,
+          cacheRead: count(u.cacheReadInputTokens),
+          output: count(u.outputTokens),
+          ...(typeof u.costUSD === "number" ? { usd: u.costUSD } : {}),
+        }));
+  if (!ended && models.length === 0) return undefined;
   return {
-    dollars: result.total_cost_usd,
-    session: result.session_id ?? "",
-    turns: count(result.num_turns),
-    ms: count(result.duration_ms),
-    models: Object.entries(result.modelUsage ?? {}).map(([model, u]) => ({
-      model,
-      input: count(u.inputTokens),
-      output: count(u.outputTokens),
-      cacheRead: count(u.cacheReadInputTokens),
-      cacheWrite: count(u.cacheCreationInputTokens),
-      ...(typeof u.costUSD === "number" ? { usd: u.costUSD } : {}),
-    })),
+    session,
+    ...(ended
+      ? {
+          dollars: ended.total_cost_usd,
+          turns: count(ended.num_turns),
+          ms: count(ended.duration_ms),
+        }
+      : {}),
+    models,
   };
 }

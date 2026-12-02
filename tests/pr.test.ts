@@ -2088,4 +2088,27 @@ describe("which ticket a pull request's events name", () => {
       ticket: null,
     });
   });
+
+  it("passes the cost note's window to the usage record", async () => {
+    const { d } = session();
+    const cost: Deps["cost"] = {
+      env: { CLAUDE_CODE_SESSION_ID: "s1" },
+      now: () => new Date("2026-11-14T12:00:00Z"),
+      clock: {
+        read: () => ({ issue: "23", start: "2026-11-14T11:00:00Z" }),
+        write: () => {},
+      },
+      measure: () => ({
+        ok: true,
+        spend: { dollars: 1, priced: 1, unpriced: new Map() },
+      }),
+    };
+    vi.mocked(recordUsage).mockClear();
+
+    expect(await main(["cost", "7"], { ...d, cost })).toBe(0);
+    expect(vi.mocked(recordUsage).mock.calls[0]![0]).toMatchObject({
+      since: "2026-11-14T11:00:00Z",
+      until: "2026-11-14T12:00:00.000Z",
+    });
+  });
 });

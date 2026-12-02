@@ -454,8 +454,11 @@ describe("active time", () => {
   });
   const file = (...entries: object[]) =>
     entries.map((e) => JSON.stringify(e)).join("\n");
-  const minutes = (texts: string[], since: string | null = null) =>
-    activeMs(texts, since) / MIN;
+  const minutes = (
+    texts: string[],
+    since: string | null = null,
+    until: string | null = null,
+  ) => activeMs(texts, since, until) / MIN;
 
   it("counts the gaps that end in a model's reply or a tool's result", () => {
     expect(minutes([file(typed(0), reply(1), result(3), reply(4))])).toBe(4);
@@ -534,6 +537,12 @@ describe("active time", () => {
     expect(minutes([file(reply(0), reply(4))], at(3))).toBe(1);
   });
 
+  it("counts only the part of a gap before the end time, and the rest after it", () => {
+    const texts = [file(reply(0), reply(4))];
+    expect(minutes(texts, null, at(3))).toBe(3);
+    expect(minutes(texts, at(3), null)).toBe(1);
+  });
+
   it("skips a line that is not JSON, and an entry with no time", () => {
     expect(
       minutes([
@@ -567,7 +576,14 @@ describe("a cost note's events", () => {
       ...(usage ? { usage: { input_tokens: 10, output_tokens: 1 } } : {}),
     },
   });
-  const noted = async (config: string, read?: (path: string) => string) => {
+  const noted = async (
+    config: string,
+    read?: (path: string) => string,
+    window: { since: string | null; until: string | null } = {
+      since: null,
+      until: null,
+    },
+  ) => {
     const { f, calls } = fakeFetch();
     await recordUsage(
       {
@@ -577,7 +593,7 @@ describe("a cost note's events", () => {
           CLAUDE_CONFIG_DIR: config,
         },
         session: "s1",
-        since: null,
+        ...window,
         repo: "acme/app",
         ticket: "12",
         pr: 7,
@@ -613,6 +629,29 @@ describe("a cost note's events", () => {
     ]);
   });
 
+  it("sends usage and active time from its start up to its end time, and the rest from there", async () => {
+    const config = transcript(
+      reply("12:00", true),
+      reply("12:03", true),
+      reply("12:05", true),
+    );
+    const sent = async (since: string | null, until: string | null) =>
+      (await noted(config, undefined, { since, until })).map((e) => {
+        const data = e.data as { input?: number; ms?: number };
+        return [e.type, data.input ?? data.ms];
+      });
+    const end = "2026-11-29T12:04:00Z";
+
+    expect(await sent(null, end)).toEqual([
+      ["session.usage", 20],
+      ["session.active", 240_000],
+    ]);
+    expect(await sent(end, null)).toEqual([
+      ["session.usage", 10],
+      ["session.active", 60_000],
+    ]);
+  });
+
   it("sends no active time when the session did no work", async () => {
     const events = await noted(transcript(reply("12:00", true)));
     expect(events.map((e) => e.type)).toEqual(["session.usage"]);
@@ -633,6 +672,7 @@ describe("a cost note's events", () => {
         },
         session: "s1",
         since: null,
+        until: null,
         repo: "acme/app",
       },
       { read },
@@ -654,7 +694,8 @@ describe("a cloud run's events", () => {
             input: 1,
             output: 2,
             cacheRead: 3,
-            cacheWrite: 4,
+            cacheWrite5m: 4,
+            cacheWrite1h: 5,
             usd: 0.5,
           },
         ],
@@ -676,6 +717,15 @@ describe("a cloud run's events", () => {
         session: "s1",
       });
     expect(events.map((e) => e.ticket)).toEqual([null, null, "12", null, null]);
+    expect(events[0]!.data).toEqual({
+      model: "claude-opus-5-5",
+      input: 1,
+      cacheWrite5m: 4,
+      cacheWrite1h: 5,
+      cacheRead: 3,
+      output: 2,
+      usd: 0.5,
+    });
     expect(events[1]!.data).toEqual({ ms: 60000 });
     expect(events[2]!.data).toEqual({});
     expect(events[4]!.data).toEqual({ outcome: "pr", ms: 60000 });
@@ -981,6 +1031,7 @@ describe("an event that is not recorded", () => {
       env: { ...on(), CLAUDE_CONFIG_DIR: config },
       session: "s1",
       since: null,
+      until: null,
       repo: "acme/app",
     });
     expect((await status())[0]).toMatch(

@@ -52,10 +52,15 @@ export function usageEvents(
   }));
 }
 
-/** What this session spent since `since`, by model, and how long it
- * worked, as a cost note does. */
+/** What this session spent from `since` up to `until`, by model, and how
+ * long it worked, as a cost note does. */
 export async function recordUsage(
-  o: Place & { env: Env; session: string; since: string | null },
+  o: Place & {
+    env: Env;
+    session: string;
+    since: string | null;
+    until: string | null;
+  },
   {
     read = (path: string) => readFileSync(path, "utf8"),
     ...deps
@@ -66,8 +71,11 @@ export async function recordUsage(
     const paths = sessionTranscripts(projectsDir(o.env), o.session);
     if (!paths) return;
     const texts = paths.map(read);
-    const events: Emitted[] = usageEvents(usageByModel(texts, o.since), o);
-    const ms = activeMs(texts, o.since);
+    const events: Emitted[] = usageEvents(
+      usageByModel(texts, o.since, o.until),
+      o,
+    );
+    const ms = activeMs(texts, o.since, o.until);
     if (ms > 0)
       events.push({
         type: "session.active",
