@@ -1,6 +1,6 @@
 # The jobs of run.yml's "Tickets" group: what tells the other
-# repositories, opens the ticked tickets, syncs the board, and reports each
-# ticket's state to lunamill.ai. run.yml
+# repositories, opens the ticked tickets, syncs the board, and reports to
+# lunamill.ai what GitHub records of the tickets and pull requests. run.yml
 # calls this file only on the events one of them starts on.
 name: Lunamill tickets
 
@@ -161,6 +161,8 @@ jobs:
       contents: read
       issues: write
       pull-requests: read
+    outputs:
+      ready-moves: ${{ steps.moves.outputs.moves }}
     steps:
       - name: Checkout the default branch
         uses: actions/checkout@v7
@@ -222,19 +224,31 @@ jobs:
           GH_TOKEN: ${{ steps.app.outputs.token || secrets.board-token }}
         run: lunamill board apply --in "$RUNNER_TEMP/repo.json"
 
-  # Sends lunamill.ai whether each labeled ticket is done, as the ticket
-  # system says, every state of the last 180 days each time, so a run that
-  # failed or was skipped loses nothing. A ticket closed or reopened by hand
-  # shows by the next nightly run. It runs Lunamill's pinned release from the
-  # default branch, never the pull request's code, so the token stays out of
-  # a pull request's reach.
+      # The workflow's own token sees no moves on an organization's board,
+      # so the board's reads them for the job that reports them.
+      - name: Read the moves to Ready
+        id: moves
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ steps.app.outputs.token || secrets.board-token }}
+        run: |
+          lunamill board ready-moves --out "$RUNNER_TEMP/moves.json"
+          echo "moves=$(cat "$RUNNER_TEMP/moves.json")" >> "$GITHUB_OUTPUT"
+
+  # Sends lunamill.ai what GitHub records: each labeled ticket's state and
+  # move to Ready of the last 180 days, and the states and CI runs of the
+  # pull request the event names, or of every one updated in the last 14
+  # days. Each run sends it all again, so a run that failed or was skipped
+  # loses nothing. It runs Lunamill's pinned release from the default
+  # branch, never the pull request's code, so the token stays out of a pull
+  # request's reach.
   report:
-    name: Report ticket states
+    name: Report
     needs: [board]
     if: >-
       !cancelled() &&
       ((github.event_name == 'pull_request_target' &&
-        github.event.action == 'closed' &&
+        contains(fromJSON('["opened", "reopened", "ready_for_review", "converted_to_draft", "closed"]'), github.event.action) &&
         github.event.pull_request.user.login != 'dependabot[bot]' &&
         github.event.pull_request.head.repo.full_name == github.repository) ||
        (github.event_name == 'schedule' && github.event.schedule == '0 7 * * *') ||
@@ -244,9 +258,13 @@ jobs:
     permissions:
       contents: read
       issues: read
+      pull-requests: read
+      actions: read
     steps:
       - name: Checkout the default branch
         uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.repository.default_branch }}
 
       - name: Set up Node
         uses: actions/setup-node@v7
@@ -255,8 +273,11 @@ jobs:
 
       - *install
 
-      - name: Report ticket states
+      - name: Report
         env:
           GH_TOKEN: ${{ github.token }}
           LUNAMILL_TELEMETRY_TOKEN: ${{ secrets.telemetry-token }}
-        run: lunamill telemetry tickets
+          LUNAMILL_READY_MOVES: ${{ needs.board.outputs.ready-moves }}
+          LUNAMILL_BOARD_SYNC: ${{ needs.board.result }}
+          PR: ${{ github.event.pull_request.number }}
+        run: lunamill telemetry report ${PR:+--pr "$PR"}

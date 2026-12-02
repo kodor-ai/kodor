@@ -300,6 +300,7 @@ jobs:
       contents: read
       issues: write
       pull-requests: write
+      actions: read
     with:
       parts: ${{ inputs.parts }}
       job: ${{ inputs.job }}
