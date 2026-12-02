@@ -546,7 +546,7 @@ describe("lunamill telemetry report: moves to Ready", () => {
 });
 
 describe("lunamill telemetry report: cloud runs whose send failed", () => {
-  const actions = { ...env, GITHUB_ACTIONS: "true" };
+  const actions = () => ({ ...env, GITHUB_ACTIONS: "true" });
   const event = (id: string, over: Partial<TelemetryEvent> = {}) =>
     JSON.stringify({
       id,
@@ -579,7 +579,7 @@ describe("lunamill telemetry report: cloud runs whose send failed", () => {
     const { code, out, log } = await report({
       fetch: f,
       tickets: [],
-      env: actions,
+      env: actions(),
       kept: [
         kept(9001, 3, event(A1), event(A2)),
         kept(9002, 13, event(A3)),
@@ -614,7 +614,7 @@ describe("lunamill telemetry report: cloud runs whose send failed", () => {
     await report({
       fetch: f,
       tickets: [],
-      env: actions,
+      env: actions(),
       kept: ["build", "answer", "conflict", "dependency", "review"].map(
         (kind, i) => ({
           ...kept(9001 + i, 1, event(ids[i]!)),
@@ -634,7 +634,7 @@ describe("lunamill telemetry report: cloud runs whose send failed", () => {
     const { out } = await report({
       argv: ["--days", "2"],
       tickets: [labeled({ number: 4, state: "closed", closedAt: daysAgo(3) })],
-      env: actions,
+      env: actions(),
       kept: [kept(9001, 1, event(A1)), kept(9002, 3, event(A2))],
     });
 
@@ -645,11 +645,11 @@ describe("lunamill telemetry report: cloud runs whose send failed", () => {
 
   it.each([
     ["with --pr N", ["--pr", "31"], actions],
-    ["outside GitHub Actions", [], env],
+    ["outside GitHub Actions", [], () => env],
   ])("reads none %s", async (_, argv, given) => {
     const { log, err } = await report({
       argv,
-      env: given,
+      env: given(),
       tickets: [],
       histories: [history(31)],
       kept: [kept(9001, 1, event(A1))],
@@ -662,7 +662,7 @@ describe("lunamill telemetry report: cloud runs whose send failed", () => {
 
   it("says the kept runs could not be read, and goes on", async () => {
     const { code, err, out } = await report({
-      env: actions,
+      env: actions(),
       fail: { keptFiles: new Error("HTTP 403: Resource not accessible.") },
     });
 
@@ -680,7 +680,7 @@ describe("lunamill telemetry report: cloud runs whose send failed", () => {
     const { code, err } = await report({
       fetch: f,
       tickets: [],
-      env: actions,
+      env: actions(),
       kept: [kept(9001, 1, event(A1)), { ...kept(9002, 1), file: "{" }],
     });
 
