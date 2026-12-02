@@ -21,7 +21,10 @@ app.lunamill.ai answers four questions for a team:
    waiting on the owner, and waiting to start (lunamill.ai#45, #47).
 
 It has to hold whether a session runs on a person's machine or in the
-cloud, for GitHub today and Jira later. An event holds IDs, numbers,
+cloud, for GitHub today and Jira later. lunamill.ai is given no access to
+a customer's GitHub, board, or ticket system: everything it knows was sent
+to it by Lunamill, running where the customer's own sign-in or tokens
+already are. An event holds IDs, numbers,
 times, and the names of models, stages, skills, and agents. It never holds
 code, diffs, prompts, transcripts, ticket or pull request text, file
 paths, or branch names. With no key, nothing is read and nothing is sent.
@@ -47,13 +50,13 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
 
 ### GitHub holds what happened to the ticket and the pull request
 
-| Fact                                                | Where it is recorded                       | Kept                    | Sent today                                                 | Read by the app today |
-| --------------------------------------------------- | ------------------------------------------ | ----------------------- | ---------------------------------------------------------- | --------------------- |
-| A ticket closed or reopened                         | The issue                                  | No stated limit         | `ticket.state`, by a job that re-reads 180 days            | Yes                   |
-| A pull request opened, ready, draft, merged, closed | The pull request and its timeline          | No stated limit         | `pr.state`, only when a session runs the command           | No: discarded         |
-| Checks and statuses, with their times               | Check runs, workflow runs, commit statuses | 90 days by default (A7) | `ci.result`, only when a session waits on the checks       | No                    |
-| A card's moves on the board                         | The issue's timeline, in GraphQL only      | No stated limit         | `ticket.status` `ready`, only from `lunamill ticket ready` | No                    |
-| Reviews                                             | The pull request's reviews                 | No stated limit         | Not sent                                                   | No                    |
+| Fact                                                   | Where it is recorded                       | Kept                    | Sent today                                                 | Read by the app today |
+| ------------------------------------------------------ | ------------------------------------------ | ----------------------- | ---------------------------------------------------------- | --------------------- |
+| A ticket closed or reopened                            | The issue                                  | No stated limit         | `ticket.state`, by a job that re-reads 180 days            | Yes                   |
+| A pull request opened, ready, draft, merged, or closed | The pull request and its timeline          | No stated limit         | `pr.state`, only when a session runs the command           | No: discarded         |
+| Checks and statuses, with their times                  | Check runs, workflow runs, commit statuses | 90 days by default (A7) | `ci.result`, only when a session waits on the checks       | No                    |
+| A card's moves on the board                            | The issue's timeline, in GraphQL only      | No stated limit         | `ticket.status` `ready`, only from `lunamill ticket ready` | No                    |
+| Reviews                                                | The pull request's reviews                 | No stated limit         | Not sent                                                   | No                    |
 
 ## 3. The constraints
 
@@ -132,8 +135,39 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
   days by default,** since 2026-10-01, and a repository may set less
   (**doc**, Actions settings). A fact read from them is read within that
   time or lost.
+- **A8. The customer's own GitHub App is already in the tickets jobs and
+  the poller.** `lunamill init --org` registers it, and its key is the
+  organization's secret. The App may read and write the organization's
+  boards, issues, and pull requests, and read checks (**code**,
+  `src/code-host/github-app.mts`). Each job asks it for less: the board
+  sync's token is for the organization's boards and issues alone, and the
+  poller's reads no checks (**code**, `.github/workflows/run-tickets.yml`,
+  `poller.yml`). With no App, the board sync holds the board's own token.
+  A job that reads pull requests and checks either asks the App for
+  them, at 5,000 requests an hour or more, or uses the workflow's own
+  token (A4), which read a pull request's ready and draft history and
+  its checks' and statuses' times (**live**, 2026-12-02). The scratch
+  App's token in W4, below, is the kind the customer's own App makes. No
+  check has used a token of an App that `lunamill init --org` registered.
+- **A9. A pull request's events already start a run.** Opened, reopened,
+  closed, marked ready, and made a draft each start the tickets jobs, and
+  closed starts "Report ticket states" (**code**,
+  `.github/workflows/run.yml`, `run-tickets.yml`). In this repository's
+  last seven such runs, that job finished 43 to 78 seconds after the pull
+  request closed, and itself ran 10 to 26 seconds (**live**, 2026-12-02).
+  Every repository's file also starts a run at 01:00, 07:00, 09:00,
+  13:00, and 19:00 UTC (**code**, `src/workflow-files.mts`).
+- **A10. A workflow can start when another workflow's run completes.**
+  `workflow_run` "occurs when a workflow run is requested or completed",
+  and "will only trigger a workflow run if the workflow file exists on
+  the default branch" (**doc**, workflow events). Nothing of Lunamill's
+  uses it today.
 
 ### GitHub Apps and webhooks
+
+What an App of lunamill.ai's own could receive and read. Section 5's R10
+rules that App out. W4 is what any App installation's token can read,
+the customer's own included (A8).
 
 - **W1. An App can subscribe to pull requests, reviews, issues, check
   runs, check suites, and workflow runs** (**doc**, webhook events). It
@@ -150,8 +184,7 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
 - **W3. A webhook can be lost.** "GitHub does not automatically redeliver
   failed webhook deliveries." A delivery can be asked for again for 3
   days, order is not kept, and a server has 10 seconds to answer (**doc**,
-  failed deliveries, troubleshooting). So a webhook can say that
-  something changed. It cannot be the record. In the scratch repository a
+  failed deliveries, troubleshooting). In the scratch repository a
   merge's `pull_request` `closed` arrived 2 seconds after it, carrying
   the pull request's title and body (**live**, 2026-12-02).
 - **W4. An installation's token gets at least 5,000 requests an hour**
@@ -234,39 +267,94 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
   that reads it, and one fixture tests both.
 - **R9. A ticket rests on no platform fact that is not in section 3,**
   with its source.
+- **R10. lunamill.ai holds no access to a customer's systems.** No GitHub
+  App of its own on their organization, no app in their ticket system,
+  and no token of theirs. Every fact is sent to it by Lunamill, running
+  where the customer's own sign-in or tokens already are: a person's
+  machine, the customer's GitHub Actions, or a poller the customer hosts.
+- **R11. A fact a ticket system or a code host holds is read through its
+  adapter.** A new ticket system adds its adapter's reads, and is meant to
+  add no sender, no event type, and no change to lunamill.ai. The table
+  says where that is not yet shown.
+
+  | Fact                                                   | GitHub Issues with GitHub                                                                           | Jira with GitHub                                                                                                                            |
+  | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+  | A ticket closed or reopened                            | `Tickets.states`, from the issue (**code**, `src/tickets/types.mts`)                                | `Tickets.states`, from the issue's status. No Jira adapter exists yet (#63)                                                                 |
+  | A card's moves, with their times                       | The ticket adapter, from the issue's timeline (W4). The read is on branch `175`, not merged         | The ticket adapter, from the issue's changelog: each change's `created` time, and its `fromString` and `toString` (**doc**, Jira changelog) |
+  | Which pull requests built a ticket                     | GitHub's own links from a pull request to its issue (**code**, `src/code-host/types.mts`, `closes`) | Not settled. Finding a Jira ticket's closed pull requests is #63's to design                                                                |
+  | A pull request opened, ready, draft, merged, or closed | The code host adapter (**code**, `src/code-host/types.mts`)                                         | The same adapter: the code host has not changed                                                                                             |
+  | Checks and statuses, with their times                  | The code host adapter                                                                               | The same adapter                                                                                                                            |
+  | Reviews                                                | The code host adapter                                                                               | The same adapter                                                                                                                            |
+
+  Atlassian states no limit on how long a changelog is kept. A 2017
+  notice says a changelog "will now return the 100 most recent items",
+  without naming which API (**doc**, Jira changelog notice). Neither is
+  checked against a real site.
 
 ## 6. Decisions still open
 
-### D1. Where GitHub's record is read
+### D1. Where the record is read, and when
 
-W3 means a re-read of GitHub is needed whichever way is chosen. The
-decision is where that re-read runs, and with whose token.
+**Decided by the owner, 2026-12-02: lunamill.ai does not read a
+customer's GitHub.** His reasons: a company will not give a new AI
+company access to its board, pull requests, and issues, it turns
+Lunamill from something that sends into something that is read from,
+and he expects a ticket system added later to need telemetry built
+again.
+Everything below is proposed in its place, and is not yet his decision.
 
-|                           | A. A job in the customer's Actions                                  | B. lunamill.ai, through a GitHub App                                                                         |
-| ------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| What a customer does      | Nothing new                                                         | Installs lunamill.ai's App on the organization or account                                                    |
-| What lunamill.ai may read | Nothing                                                             | Issues, pull requests, checks, and boards. A payload carries titles and text, which it drops on arrival (W3) |
-| How soon a fact shows     | At the job's next run: a pull request event, or a schedule (A1, A2) | Within seconds (W1, W2, W3), and at its next re-read for a delivery that was lost                            |
-| Cost to the customer      | Runner time and the repository's 1,000 requests an hour (A4, A6)    | None                                                                                                         |
-| An organization's board   | Needs the board's token in the job (A3)                             | Readable, with each card's moves (W2, W4)                                                                    |
-| A board a user owns       | Needs the board's token in the job                                  | No webhook, and no App token over REST (W2)                                                                  |
-| A new fact later          | A workflow change in every repository, and a release (A6)           | A deploy of lunamill.ai                                                                                      |
-| Jira                      | The same job, through the ticket adapter                            | A second integration                                                                                         |
-| Without lunamill.ai's App | Works                                                               | No GitHub-held facts                                                                                         |
+Swarmia, which reads a customer's GitHub itself, asks for an App with
+"issues (read-only)", "projects (read-only)", "Git contents
+(read-only)", and "pull requests (read-write)" (**doc**, Swarmia). Two
+others also document a collector the customer runs. DX's is "for
+customers who need to keep API credentials within their network", and of
+Harness's, "the authentication tokens used for these connections remain
+within the user's environment" (**doc**, DX, Harness). Lunamill already
+runs in the customer's environment, so it is that collector.
 
-A third place, a person's machine with their own sign-in, can run the
-same re-read beside either, as `lunamill ticket ready` would for its own
-move.
+**Proposed:** the re-read is Lunamill's (R10), one command that reads the ticket system
+and the code host through their adapters (R11), and sends every fact
+inside its window under the fact's own ID (R2, R4). It runs in the
+customer's GitHub Actions with the customer's tokens (A8), and on a
+person's machine with their sign-in. A command that already knows a fact
+still sends it at once (R1). A card's moves are read by the step that
+holds the board's token, as the owner chose in #175's build (A3, A8).
 
-**Recommended: B.** Every fact section 2 lists under GitHub reached an App
-within 2 seconds and was readable again with its token, at no cost to the
-customer, and a new fact needs no change in anyone's repository. What it
-costs is the owner's to weigh: lunamill.ai holds read access to its
-customers' issues, pull requests, checks, and boards; a customer has one
-more thing to install; a customer who does not install it has no
-GitHub-held facts; and Jira is a second integration. It is work in
-lunamill.ai: an endpoint that checks each delivery's signature, a token
-for each installation, and the re-read.
+What is left to decide is which runs carry the re-read. Under R2 to R4
+that changes how soon a fact shows, never whether it is right: a fact
+read late is sent with the time it happened.
+
+| How soon the dashboard shows it         | With a session there                                                                                                          | 1. In the runs a pull request already starts, and the 07:00 run                               | 2. The same, and the 01:00, 13:00, and 19:00 runs    |
+| --------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
+| A pull request merged or closed         | At once, from `lunamill pr watch`                                                                                             | About a minute after (A9)                                                                     | The same                                             |
+| Opened, marked ready, or made a draft   | Opened and marked ready at once, from `lunamill pr open` and `lunamill pr ready`. No command sends made a draft               | About a minute after, if the job is as quick as it is for a close (A9)                        | The same                                             |
+| CI's result, and how long it took       | On a machine, at once, from `lunamill pr wait-checks`. A cloud build's Publish does not send it today: branch `175` adds that | At the pull request's next event, for most its merge. With none, at the next 07:00 UTC run    | At the next of four runs a day                       |
+| A card moved to Ready by hand           | `lunamill ticket ready` sends its own move at once                                                                            | At the next event of any pull request in the repository. With none, at the next 07:00 UTC run | At the next of four runs a day                       |
+| That a pull request waits on its owner  | As the fact that starts the wait: a draft left for them, or CI passed                                                         | As the fact that starts the wait, in the rows above                                           | The same                                             |
+| What it adds in a customer's repository | Nothing                                                                                                                       | One more job in runs that start today. No new run, trigger, or schedule                       | That job in three more runs a day, which start today |
+
+What each command sends today is in `src/pr.mts`, `src/pr-watch.mts`,
+and `src/ticket.mts` (**code**).
+
+The job that sends ticket states today runs 10 to 26 seconds (A9). How
+long it runs once it also reads pull requests, checks, and moves is not
+measured.
+
+A third way, a run that starts when CI completes (A10), would show a CI
+result with no session waiting on it at once. It adds a trigger to the
+file every repository gets (A6), and is not proposed now.
+
+**Recommended: 1.** What a person acts on, a merge, a close, or a draft
+left for them, has an event that starts a run today. A merge or a close
+shows about a minute later (A9), and a draft should, though only a close
+is measured. On a machine, a build's CI result is sent at once by the
+session that waits on it. A cloud build's shows at its merge, unless
+Publish is made to send it, as branch `175` does. What is left, CI
+on a commit nobody's session pushed and a card dragged to Ready, shows
+at the next event, by the next 07:00 UTC run at the latest, and with its
+true time either way. Nothing new starts in a
+customer's repository. 2 can be added later without changing an event or
+an ID.
 
 ### D2. How a session's usage is read
 
@@ -305,36 +393,46 @@ a handful of batches of 100 (**live**, 2026-12-02).
 
 ### D4. A board a user owns
 
-GitHub sends no webhook for it and refuses an App's token over REST (W2).
-Either its moves need a person's token, or they are not shown.
-
-**Recommended: not shown,** but for the move `lunamill ticket ready`
-makes itself, which a person's own sign-in can read back.
+**Recommended: read with the board's own token,** which the board sync
+on such a board already holds (A8). Whether that token gets a card's
+moves back for a board a user owns is not checked: A3's check was of an
+organization's board.
 
 ## 7. The checks run for these decisions
 
 Run on 2026-12-02, the first four with a scratch GitHub App installed on
 one scratch repository, its webhook pointed at an address that does not
-exist, and its deliveries read from GitHub's own log.
+exist, and its deliveries read from GitHub's own log. The first, second,
+and fourth are of what R10 rules out. The third used the kind of token the
+customer's own App makes (A8).
 
-| Check                                                                               | Result                                                                                                                               |
-| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
-| Does an App receive `check_suite` `completed` for a run GitHub Actions made? (W1)   | Yes, 2 seconds after the suite finished                                                                                              |
-| Does an App receive `projects_v2_item`, and what do `from` and `to` hold? (W2)      | Yes, about a second after each move. Each holds the option's ID, name, color, and description, or null                               |
-| Can an installation's token read an issue's card moves? (W4)                        | Yes, with the board, a pull request's timeline, and a commit's check runs                                                            |
-| How long after a merge does `pull_request` `closed` arrive? (W3)                    | 2 seconds                                                                                                                            |
-| Does Claude Code's export work in a cloud run, and what does it name an agent? (S5) | With a cloud session's flags and settings, yes. Under the sandbox itself: not run. An agent is `"custom"` unless tool details are on |
-| Does `SessionEnd` run when a session is stopped? (S3)                               | On SIGTERM, SIGINT, and SIGHUP, yes. On SIGKILL, no                                                                                  |
+| Check                                                                                                        | Result                                                                                                                                                                 |
+| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does an App receive `check_suite` `completed` for a run GitHub Actions made? (W1)                            | Yes, 2 seconds after the suite finished                                                                                                                                |
+| Does an App receive `projects_v2_item`, and what do `from` and `to` hold? (W2)                               | Yes, about a second after each move. Each holds the option's ID, name, color, and description, or null                                                                 |
+| Can an installation's token read an issue's card moves? (W4)                                                 | Yes, with the board, a pull request's timeline, and a commit's check runs                                                                                              |
+| How long after a merge does `pull_request` `closed` arrive? (W3)                                             | 2 seconds                                                                                                                                                              |
+| Does Claude Code's export work in a cloud run, and what does it name an agent? (S5)                          | With a cloud session's flags and settings, yes. Under the sandbox itself: not run. An agent is `"custom"` unless tool details are on                                   |
+| Does `SessionEnd` run when a session is stopped? (S3)                                                        | On SIGTERM, SIGINT, and SIGHUP, yes. On SIGKILL, no                                                                                                                    |
+| Can a workflow's own token read a card's moves, and a pull request's history and its checks' times? (A3, A8) | Moves on an organization's board: no. A pull request's ready and draft history, and its checks' and statuses' times: yes. Run in #175's build, in a scratch repository |
 
-Not checked: a real cloud run under its sandbox, a webhook's delay under
-load, and an interactive session whose terminal window closes, which
-SIGHUP to a headless one stands in for.
+Not checked:
+
+- A real cloud run under its sandbox.
+- An interactive session whose terminal window closes. SIGHUP to a
+  headless one stands in for it.
+- A card's moves read with the token of an App that `lunamill init --org`
+  registered.
+- The same read of a board a user owns (D4).
+- How long a Jira site keeps a changelog (R11).
 
 ## 8. What this means for open work
 
 - **#175** is parked on its branch, unpushed. Its window starts and stage
   starts fit R3. Its job that re-reads pull requests and its board read
-  are option A of D1, built before D1 was decided.
+  are D1's re-read, with IDs made from each fact (R2). It widens that job
+  to more runs than D1 recommends, and nothing in the app reads what it
+  sends (R8).
 - **#171** would read skills and agents from the transcripts, and add a
   command to mark where a skill ends. Claude Code names the skill on each
   request itself (S5). D2 and D3 decide what #171 still has to build.
@@ -360,3 +458,8 @@ SIGHUP to a headless one stands in for.
 - projects: https://docs.github.com/en/rest/projects/items
 - failed deliveries: https://docs.github.com/en/webhooks/using-webhooks/handling-failed-webhook-deliveries
 - troubleshooting: https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/troubleshooting-webhooks
+- Jira changelog: https://developer.atlassian.com/cloud/jira/platform/rest/v3/api-group-issues/#api-rest-api-3-issue-issueidorkey-changelog-get
+- Jira changelog notice: https://developer.atlassian.com/cloud/jira/platform/change-notice-changelogs-are-now-limited-to-the-100-most-recent-items
+- Swarmia: https://help.swarmia.com/resources/security-and-data-retention/data-access
+- DX: https://docs.getdx.com/data-extractor/
+- Harness: https://developer.harness.io/kb/reference-architectures/sei/sei-architecture
