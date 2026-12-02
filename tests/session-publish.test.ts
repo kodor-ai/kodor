@@ -1129,7 +1129,8 @@ describe("what a run sends with the telemetry key", () => {
             input: 1,
             output: 2,
             cacheRead: 3,
-            cacheWrite: 4,
+            cacheWrite5m: 4,
+            cacheWrite1h: 0,
           },
         ],
       }),
@@ -1146,6 +1147,39 @@ describe("what a run sends with the telemetry key", () => {
     for (const e of sent) expect(e).toMatchObject({ stage: "review", pr: 31 });
     expect(sent.find((e) => e.type === "stage.ended")!.data).toEqual({
       outcome: "nothing",
+    });
+  });
+
+  it("is a run's usage from its transcripts when it was stopped with no final result, with no note and no active time", async () => {
+    const usage = {
+      model: "claude-opus-5-5",
+      input: 100,
+      cacheWrite5m: 1000,
+      cacheWrite1h: 2000,
+      cacheRead: 10_000,
+      output: 1000,
+      usd: 0.0434,
+    };
+    writeFileSync(
+      join(dir, "out/cost.json"),
+      JSON.stringify({
+        session: "6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+        models: [usage],
+      }),
+    );
+    const w = world({ kind: "review", pull: 31 }, { pulls: [{ number: 31 }] });
+    const { record, sent } = sending();
+    w.d.recordRun = record;
+    w.d.session = "failure";
+    await reviewCost(w.d);
+    expect(await w.host.codeHost.comments(31)).toEqual([]);
+    expect(sent.map((e) => e.type).sort()).toEqual([
+      "session.usage",
+      "stage.ended",
+    ]);
+    expect(sent.find((e) => e.type === "session.usage")!.data).toEqual(usage);
+    expect(sent.find((e) => e.type === "stage.ended")!.data).toEqual({
+      outcome: "failed",
     });
   });
 });

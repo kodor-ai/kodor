@@ -19,9 +19,10 @@ type Cost = {
   models?: {
     model: string;
     input: number;
-    output: number;
+    cacheWrite5m: number;
+    cacheWrite1h: number;
     cacheRead: number;
-    cacheWrite: number;
+    output: number;
     usd?: number;
   }[];
 };
@@ -50,10 +51,8 @@ export function runEvents(
       data: {
         model: m.model,
         input: m.input,
-        // Claude Code reports cache writes as one count: the 5-minute kind
-        // unless the session asked for the hour.
-        cacheWrite5m: m.cacheWrite,
-        cacheWrite1h: 0,
+        cacheWrite5m: m.cacheWrite5m,
+        cacheWrite1h: m.cacheWrite1h,
         cacheRead: m.cacheRead,
         output: m.output,
         ...(typeof m.usd === "number" ? { usd: m.usd } : {}),

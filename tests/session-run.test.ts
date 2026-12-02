@@ -94,7 +94,7 @@ function world(
   const started: CloudSession[] = [];
   const d: SessionDeps = {
     dir,
-    env: { PATH: process.env.PATH },
+    env: { PATH: process.env.PATH, HOME: join(dir, "user") },
     hosts: ["repo.example.com"],
     prompt: "Answer it.",
     minutes: 10,
@@ -176,48 +176,6 @@ describe("a session in the cloud", () => {
     expect(
       JSON.parse(readFileSync(join(dir, "clean/ended.json"), "utf8")),
     ).toEqual({ dropped: ["build.bundle"] });
-  });
-
-  it("hands on what the agent says it cost", async () => {
-    const w = world((_, line) =>
-      line(
-        JSON.stringify({
-          type: "result",
-          total_cost_usd: 1.5,
-          session_id: "abc",
-          num_turns: 12,
-          duration_ms: 60000,
-          modelUsage: {
-            "claude-opus-5-5": {
-              inputTokens: 10,
-              outputTokens: 20,
-              cacheReadInputTokens: 30,
-              cacheCreationInputTokens: 40,
-              costUSD: 1.5,
-            },
-          },
-        }),
-      ),
-    );
-    await runSession(w.d);
-    expect(
-      JSON.parse(readFileSync(join(dir, "clean/cost.json"), "utf8")),
-    ).toEqual({
-      dollars: 1.5,
-      session: "abc",
-      turns: 12,
-      ms: 60000,
-      models: [
-        {
-          model: "claude-opus-5-5",
-          input: 10,
-          output: 20,
-          cacheRead: 30,
-          cacheWrite: 40,
-          usd: 1.5,
-        },
-      ],
-    });
   });
 
   it("starts with the default branch's dependencies", async () => {
@@ -314,6 +272,154 @@ describe("its environment", () => {
   });
 });
 
+describe("what a session in the cloud cost", () => {
+  /** The agent's last word, which counts every cache write as one. */
+  const result = (over: object = {}) =>
+    JSON.stringify({
+      type: "result",
+      total_cost_usd: 1.5,
+      session_id: "abc",
+      num_turns: 12,
+      duration_ms: 60000,
+      modelUsage: {
+        "claude-opus-5-5": {
+          inputTokens: 10,
+          outputTokens: 20,
+          cacheReadInputTokens: 30,
+          cacheCreationInputTokens: 40,
+          costUSD: 1.5,
+        },
+      },
+      ...over,
+    });
+  /** A transcript under the runner's own Claude Code folder. */
+  const transcript = (session: string, ...usage: object[]) => {
+    const project = join(dir, "user/.claude/projects/-s-home");
+    mkdirSync(project, { recursive: true });
+    writeFileSync(
+      join(project, `${session}.jsonl`),
+      usage
+        .map((u, i) =>
+          JSON.stringify({
+            type: "assistant",
+            timestamp: "2026-12-01T12:00:00Z",
+            requestId: `req_${session}_${i}`,
+            message: { model: "claude-opus-5-5", usage: u },
+          }),
+        )
+        .join("\n"),
+    );
+  };
+  const split = {
+    input_tokens: 100,
+    output_tokens: 1000,
+    cache_read_input_tokens: 10_000,
+    cache_creation_input_tokens: 3000,
+    cache_creation: {
+      ephemeral_5m_input_tokens: 1000,
+      ephemeral_1h_input_tokens: 2000,
+    },
+  };
+  /** Runs a session whose agent does `agent` with the ID it was started
+   * with, and gives that ID and what the job handed on. */
+  const ran = async (
+    agent: (id: string, line: (t: string) => void) => void,
+  ) => {
+    let id = "";
+    const w = world(() => {}, {
+      async agent({ command, line }) {
+        id = command.args[command.args.indexOf("--session-id") + 1]!;
+        agent(id, line);
+        return 0;
+      },
+    });
+    await runSession(w.d);
+    const file = join(dir, "clean/cost.json");
+    return {
+      id,
+      started: w.started[0]!,
+      cost: existsSync(file) ? JSON.parse(readFileSync(file, "utf8")) : null,
+    };
+  };
+  const fromTranscript = {
+    model: "claude-opus-5-5",
+    input: 100,
+    cacheWrite5m: 1000,
+    cacheWrite1h: 2000,
+    cacheRead: 10_000,
+    output: 1000,
+    // Each kind at its own rate a million tokens: 100 at $4, 1,000 at $5,
+    // 2,000 at $8, 10,000 at $0.20, and 1,000 at $20.
+    usd: 0.0434,
+  };
+
+  it("starts the agent with a new session ID of its own", async () => {
+    const { id, started } = await ran(() => {});
+    expect(id).toMatch(
+      /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
+    );
+    expect(started.id).toBe(id);
+  });
+
+  it("counts its usage from its transcripts, by that ID, keeping each kind of cache write", async () => {
+    const { id, cost } = await ran((id, line) => {
+      transcript(id, split);
+      // The final result's ID, which the job does not go by.
+      transcript("abc", { input_tokens: 999, output_tokens: 999 });
+      line(result());
+    });
+    expect(cost).toEqual({
+      session: id,
+      dollars: 1.5,
+      turns: 12,
+      ms: 60000,
+      models: [fromTranscript],
+    });
+  });
+
+  it("counts its usage from its transcripts when it is stopped with no final result", async () => {
+    const { id, cost } = await ran((id) => transcript(id, split));
+    expect(cost).toEqual({ session: id, models: [fromTranscript] });
+  });
+
+  it.each([
+    ["can't be found", () => {}],
+    [
+      "hold no usage",
+      (id: string) => transcript(id, { input_tokens: 0, output_tokens: 0 }),
+    ],
+  ])(
+    "hands on the final result's counts when its transcripts %s",
+    async (_, lay) => {
+      const { id, cost } = await ran((id, line) => {
+        lay(id);
+        line(result());
+      });
+      expect(cost).toEqual({
+        session: id,
+        dollars: 1.5,
+        turns: 12,
+        ms: 60000,
+        models: [
+          {
+            model: "claude-opus-5-5",
+            input: 10,
+            cacheWrite5m: 40,
+            cacheWrite1h: 0,
+            cacheRead: 30,
+            output: 20,
+            usd: 1.5,
+          },
+        ],
+      });
+    },
+  );
+
+  it("hands on no cost when neither its transcripts nor a final result has any", async () => {
+    expect((await ran(() => {})).cost).toBeNull();
+  });
+});
+
 describe("how Claude Code is confined", () => {
   const session: CloudSession = {
     prompt: "Do it.",
@@ -323,6 +429,7 @@ describe("how Claude Code is confined", () => {
     readOnly: ["/s/in", "/s/home"],
     hosts: ["repo.example.com"],
     maxTurns: 10,
+    id: "6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
   };
 
   it("is by settings that cannot be left, with its credentials kept from commands", () => {
@@ -377,6 +484,16 @@ describe("how Claude Code is confined", () => {
     expect(
       allowed({ ...session, schema: {} }).filter((t) => /Edit|Write/.test(t)),
     ).toEqual([]);
+  });
+
+  it("names the session, so its transcripts can be found", () => {
+    const { args } = sessionCommand(session, "/s/settings.json");
+    expect(args).toEqual(
+      expect.arrayContaining([
+        "--session-id",
+        "6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
+      ]),
+    );
   });
 
   it("passes its settings on the command line, where a repository's cannot loosen them", () => {

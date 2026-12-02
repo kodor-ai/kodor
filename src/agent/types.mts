@@ -35,6 +35,8 @@ export type CloudSession = {
   /** Hosts its commands may reach, besides the package registry. */
   hosts: string[];
   maxTurns: number;
+  /** The session's ID, which names its transcripts. */
+  id: string;
   model?: string;
   /** The shape of its answer, for a session that changes nothing. */
   schema?: object;

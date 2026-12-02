@@ -728,7 +728,8 @@ describe("a cloud run's events", () => {
             input: 1,
             output: 2,
             cacheRead: 3,
-            cacheWrite: 4,
+            cacheWrite5m: 4,
+            cacheWrite1h: 5,
             usd: 0.5,
           },
         ],
@@ -750,6 +751,15 @@ describe("a cloud run's events", () => {
         session: "s1",
       });
     expect(events.map((e) => e.ticket)).toEqual([null, null, "12", null, null]);
+    expect(events[0]!.data).toEqual({
+      model: "claude-opus-5-5",
+      input: 1,
+      cacheWrite5m: 4,
+      cacheWrite1h: 5,
+      cacheRead: 3,
+      output: 2,
+      usd: 0.5,
+    });
     expect(events[1]!.data).toEqual({ ms: 60000 });
     expect(events[2]!.data).toEqual({});
     expect(events[4]!.data).toEqual({ outcome: "pr", ms: 60000 });

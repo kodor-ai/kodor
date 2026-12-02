@@ -236,9 +236,12 @@ export function costNote(
   };
 }
 
-/** Where Claude Code keeps its transcripts. */
+/** Where Claude Code keeps its transcripts, for a process with `env`. */
 export function projectsDir(env: Record<string, string | undefined>): string {
-  return join(env.CLAUDE_CONFIG_DIR ?? join(homedir(), ".claude"), "projects");
+  return join(
+    env.CLAUDE_CONFIG_DIR ?? join(env.HOME ?? homedir(), ".claude"),
+    "projects",
+  );
 }
 
 /** The session's own transcript and its subagents', or null when the

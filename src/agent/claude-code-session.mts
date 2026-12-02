@@ -72,6 +72,8 @@ export function sessionCommand(s: CloudSession, file: string): SessionCommand {
       tools.join(","),
       "--max-turns",
       String(s.maxTurns),
+      "--session-id",
+      s.id,
       ...(s.model ? ["--model", s.model] : []),
       ...(s.schema
         ? ["--output-format", "json", "--json-schema", JSON.stringify(s.schema)]
