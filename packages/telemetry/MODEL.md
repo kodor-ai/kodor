@@ -3,7 +3,7 @@
 **Draft for the owner's review, 2026-12-02. Nothing in it is built.**
 Sections 1 to 4 say what is true today, each claim with where it comes
 from. Section 5 proposes rules. Section 6 lists the decisions still open,
-and section 7 the checks they wait on.
+each with a recommendation, and section 7 the checks run for them.
 
 A claim marked **doc** quotes the page linked under Sources. One marked
 **live** was run on the date given. One marked **code** names the file. A
@@ -71,9 +71,11 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
   commands.** Nothing of Lunamill's runs when a session just ends. Claude
   Code has hooks for it: `Stop` after each turn, though not after an
   interrupt, and `SessionEnd`, with 1.5 seconds to finish. Both get the
-  session's ID and its transcript's path. The docs do not say whether
-  `SessionEnd` runs when a terminal closes or the process is killed
-  (**doc**, hooks).
+  session's ID and its transcript's path (**doc**, hooks). `SessionEnd`
+  ran when a headless session, busy in a command, was stopped by SIGTERM,
+  SIGINT, or SIGHUP, and did not run on SIGKILL. Only the SIGINT run
+  printed a result (**live**, 2026-12-02). A cloud session runs with every
+  hook off (**code**, `src/agent/claude-code-session.mts`).
 - **S4. In the cloud, the session has no network and no key.** The
   Session job reads what it left, and Publish sends (**code**,
   `src/session-run.mts`, `src/telemetry/publish.mts`). A run stopped with
@@ -84,13 +86,22 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
   writes split into five-minute and one-hour kinds, and `skill.name` on
   the request a skill made. It also sent an `active_time` counter
   (**live**, 2026-12-02). Its limits:
-  - An agent a repository defines is named `"custom"`, and a third-party
-    plugin's skill `"third-party"` (**doc**, monitoring). Not tried live.
+  - An agent a repository defines is named `"custom"` (**live**,
+    2026-12-02), and the docs say a third-party plugin's skill is named
+    `"third-party"` (**doc**, monitoring). With `OTEL_LOG_TOOL_DETAILS=1`
+    the agent's own name is sent, and so is each tool's input, such as a
+    command or a file path (**live**, 2026-12-02).
   - It sends to an HTTP endpoint. The console exporter printed nothing in
     a headless run (**live**, 2026-12-02).
-  - It carries account fields and prompt fields, which Lunamill must not
-    forward.
-  - Whether a cloud run's sandbox can use it is not tried.
+  - It carries account fields, and a prompt's text arrives as
+    `<REDACTED>` (**live**, 2026-12-02). Whatever receives it forwards
+    only what the schema lists.
+  - It ran with a cloud session's own flags and settings, under the
+    session ID Lunamill passes, with the sandbox itself left out: the
+    machine it ran on has no bubblewrap. The sandbox confines the commands
+    a session runs, not Claude Code's own process (**live**, 2026-12-02;
+    **code**, `src/agent/claude-code-session.mts`). Whether a sandboxed
+    command can reach the receiver, and so forge usage, is **not tried.**
 - **S6. A headless run's own totals are estimates.** "`total_cost_usd`
   and `costUSD` fields are client-side estimates, not authoritative
   billing data." (**doc**, cost tracking)
@@ -125,24 +136,30 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
 ### GitHub Apps and webhooks
 
 - **W1. An App can subscribe to pull requests, reviews, issues, check
-  runs, check suites, and workflow runs** (**doc**, webhook events). The
-  docs do not say whether a check suite GitHub Actions created is
-  delivered to an App. **Not known.**
-- **W2. Card moves are an organization's event, in public preview.**
-  `projects_v2_item` is listed for organizations only, though the same
-  page names the App permission to subscribe. A board a user owns sends
-  no webhook, and the REST API refuses an App's token for it (**doc**,
-  webhook events, projects). Whether an App receives it is **not known.**
+  runs, check suites, and workflow runs** (**doc**, webhook events). It
+  receives `check_suite` `completed` for a suite GitHub Actions created:
+  in a scratch repository, 2 seconds after the suite finished (**live**,
+  2026-12-02).
+- **W2. Card moves on an organization's board reach an App, in public
+  preview.** An App subscribed to `projects_v2_item` received each Status
+  change about a second after it, with the old and the new option's name
+  and ID in `changes.field_value.from` and `to`. The payload names the
+  issue by its node ID, not its number (**live**, 2026-12-02). A board a
+  user owns sends no webhook, and the REST API refuses an App's token for
+  it (**doc**, webhook events, projects).
 - **W3. A webhook can be lost.** "GitHub does not automatically redeliver
   failed webhook deliveries." A delivery can be asked for again for 3
   days, order is not kept, and a server has 10 seconds to answer (**doc**,
   failed deliveries, troubleshooting). So a webhook can say that
-  something changed. It cannot be the record.
-- **W4. An installation's token gets at least 5,000 requests an hour,**
-  and can read an organization's boards (**doc**, rate limits, projects).
-  Whether it can read a card's moves from an issue's timeline is **not
-  known**: for GraphQL, "you should test that your app has the required
-  permissions."
+  something changed. It cannot be the record. In the scratch repository a
+  merge's `pull_request` `closed` arrived 2 seconds after it, carrying
+  the pull request's title and body (**live**, 2026-12-02).
+- **W4. An installation's token gets at least 5,000 requests an hour**
+  (**doc**, rate limits). In one GraphQL query that cost 1 point, it read
+  an organization's board and a card's Status, an issue's card moves with
+  their times, and a pull request's ready, draft, and merged events. Over
+  REST it read a commit's check runs with their times (**live**,
+  2026-12-02).
 - **W5. lunamill.ai reaches GitHub for sign-in alone,** and asks for no
   scope (**code**, lunamill.ai `apps/app/src/github.ts`).
 
@@ -225,21 +242,31 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
 W3 means a re-read of GitHub is needed whichever way is chosen. The
 decision is where that re-read runs, and with whose token.
 
-|                           | A. A job in the customer's Actions                                  | B. lunamill.ai, through a GitHub App                                             |
-| ------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
-| What a customer does      | Nothing new                                                         | Installs lunamill.ai's App on the organization or account                        |
-| What lunamill.ai may read | Nothing                                                             | Issues, pull requests, checks, and boards, as metadata                           |
-| How soon a fact shows     | At the job's next run: a pull request event, or a schedule (A1, A2) | Within minutes where a webhook arrives (W1, W2 not known), else its next re-read |
-| Cost to the customer      | Runner time and the repository's 1,000 requests an hour (A4, A6)    | None                                                                             |
-| An organization's board   | Needs the board's token in the job (A3)                             | Readable (W4); moves from the timeline not known                                 |
-| A board a user owns       | Needs the board's token in the job                                  | No webhook, and no App token over REST (W2)                                      |
-| A new fact later          | A workflow change in every repository, and a release (A6)           | A deploy of lunamill.ai                                                          |
-| Jira                      | The same job, through the ticket adapter                            | A second integration                                                             |
-| Without lunamill.ai's App | Works                                                               | No GitHub-held facts                                                             |
+|                           | A. A job in the customer's Actions                                  | B. lunamill.ai, through a GitHub App                                                                         |
+| ------------------------- | ------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| What a customer does      | Nothing new                                                         | Installs lunamill.ai's App on the organization or account                                                    |
+| What lunamill.ai may read | Nothing                                                             | Issues, pull requests, checks, and boards. A payload carries titles and text, which it drops on arrival (W3) |
+| How soon a fact shows     | At the job's next run: a pull request event, or a schedule (A1, A2) | Within seconds (W1, W2, W3), and at its next re-read for a delivery that was lost                            |
+| Cost to the customer      | Runner time and the repository's 1,000 requests an hour (A4, A6)    | None                                                                                                         |
+| An organization's board   | Needs the board's token in the job (A3)                             | Readable, with each card's moves (W2, W4)                                                                    |
+| A board a user owns       | Needs the board's token in the job                                  | No webhook, and no App token over REST (W2)                                                                  |
+| A new fact later          | A workflow change in every repository, and a release (A6)           | A deploy of lunamill.ai                                                                                      |
+| Jira                      | The same job, through the ticket adapter                            | A second integration                                                                                         |
+| Without lunamill.ai's App | Works                                                               | No GitHub-held facts                                                                                         |
 
 A third place, a person's machine with their own sign-in, can run the
 same re-read beside either, as `lunamill ticket ready` would for its own
 move.
+
+**Recommended: B.** Every fact section 2 lists under GitHub reached an App
+within 2 seconds and was readable again with its token, at no cost to the
+customer, and a new fact needs no change in anyone's repository. What it
+costs is the owner's to weigh: lunamill.ai holds read access to its
+customers' issues, pull requests, checks, and boards; a customer has one
+more thing to install; a customer who does not install it has no
+GitHub-held facts; and Jira is a second integration. It is work in
+lunamill.ai: an endpoint that checks each delivery's signature, a token
+for each installation, and the re-read.
 
 ### D2. How a session's usage is read
 
@@ -248,9 +275,19 @@ move.
   equal Claude Code's own (S5, S6). They hold every agent's name and need
   nothing running beside the session.
 - **Take Claude Code's export.** It is supported and per request (S5). It
-  needs something listening on the machine or in the Session job, hides a
-  repository's own agents' names, and is not tried in the cloud.
+  needs something listening on the machine or in the Session job, and
+  names a repository's own agent only with tool details on, which also
+  sends each tool's input to that listener.
 - **Both:** the transcripts as the record, the export as the check.
+
+**Recommended: keep the transcripts as the record, and check them against
+Claude Code's own numbers.** On a machine nothing listens for an export,
+and a transcript is still there after a session is killed (S3). A cloud
+run already has both a transcript and Claude Code's own totals, so each
+run can compare them and say when they part. Two additions close what is
+lost today: a `SessionEnd` hook that sends what a session did after its
+last checkpoint, and a sweep, at the next Lunamill command, of sessions
+that ended with no hook, inside the 30 days a transcript lasts (S2).
 
 ### D3. What a usage event is
 
@@ -260,34 +297,47 @@ move.
   work was for sent apart (R5). A session that never reaches a checkpoint
   still has its spend, shown as not yet placed.
 
+**Recommended: one event for each request.** It is what makes a second
+send harmless (R2) and a sweep possible (R4), and what lets a correction
+to what work was for be one fact (R5). Of 17 recent sessions on one
+machine, the median made 71 requests and the largest 504, so a session is
+a handful of batches of 100 (**live**, 2026-12-02).
+
 ### D4. A board a user owns
 
 GitHub sends no webhook for it and refuses an App's token over REST (W2).
 Either its moves need a person's token, or they are not shown.
 
-## 7. Checks these decisions wait on
+**Recommended: not shown,** but for the move `lunamill ticket ready`
+makes itself, which a person's own sign-in can read back.
 
-None is run yet. The first four need a scratch GitHub App.
+## 7. The checks run for these decisions
 
-1. Does an App receive `check_suite` `completed` for a run GitHub Actions
-   made? (W1)
-2. Does an App receive `projects_v2_item`, and what do `from` and `to`
-   hold for a Status change? (W2)
-3. Can an installation's token read `ProjectV2ItemStatusChangedEvent`
-   from an issue's timeline? (W4)
-4. How long after a merge does `pull_request` `closed` arrive? (W3)
-5. Does Claude Code's export work inside a cloud run's sandbox, and what
-   does it name an agent from `.claude/agents/`? (S5)
-6. Does `SessionEnd` run when a terminal closes, and when the process is
-   killed? (S3)
+Run on 2026-12-02, the first four with a scratch GitHub App installed on
+one scratch repository, its webhook pointed at an address that does not
+exist, and its deliveries read from GitHub's own log.
+
+| Check                                                                               | Result                                                                                                                               |
+| ----------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| Does an App receive `check_suite` `completed` for a run GitHub Actions made? (W1)   | Yes, 2 seconds after the suite finished                                                                                              |
+| Does an App receive `projects_v2_item`, and what do `from` and `to` hold? (W2)      | Yes, about a second after each move. Each holds the option's ID, name, color, and description, or null                               |
+| Can an installation's token read an issue's card moves? (W4)                        | Yes, with the board, a pull request's timeline, and a commit's check runs                                                            |
+| How long after a merge does `pull_request` `closed` arrive? (W3)                    | 2 seconds                                                                                                                            |
+| Does Claude Code's export work in a cloud run, and what does it name an agent? (S5) | With a cloud session's flags and settings, yes. Under the sandbox itself: not run. An agent is `"custom"` unless tool details are on |
+| Does `SessionEnd` run when a session is stopped? (S3)                               | On SIGTERM, SIGINT, and SIGHUP, yes. On SIGKILL, no                                                                                  |
+
+Not checked: a real cloud run under its sandbox, a webhook's delay under
+load, and an interactive session whose terminal window closes, which
+SIGHUP to a headless one stands in for.
 
 ## 8. What this means for open work
 
 - **#175** is parked on its branch, unpushed. Its window starts and stage
   starts fit R3. Its job that re-reads pull requests and its board read
   are option A of D1, built before D1 was decided.
-- **#171** would read skills and agents from the transcripts. D2 decides
-  whether it should.
+- **#171** would read skills and agents from the transcripts, and add a
+  command to mark where a skill ends. Claude Code names the skill on each
+  request itself (S5). D2 and D3 decide what #171 still has to build.
 - **#153**, the setting that turns telemetry off, stands apart from every
   decision here.
 - **lunamill.ai#45, #46, and #47** each wait on facts section 2 shows as
