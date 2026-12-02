@@ -10,7 +10,7 @@
 - [x] 2.1 `requestsIn` gives each request its ID, its time, its agent, and whether an entry follows it. Tests in `tests/usage.test.ts` for lines 1 to 3 and 5, a forked agent's copied requests included.
 - [x] 2.2 The stretches from `src/lib/active-time.mts`. Tests for line 8 beside the active-time tests.
 - [x] 2.3 `src/lib/runs.mts` with `runsIn`, tested in a new `tests/runs.test.ts` on transcripts built in the test. Starts: lines 30 to 33. Sources: lines 36 to 40, a worktree's repository included. Ends: lines 41 to 45 and 48 to 50, the `grep` of line 42 included. Parents: lines 46 and 47, a background agent outliving its skill included.
-- [ ] 2.4 Record the fixture session into `packages/telemetry/fixtures/`, with the events it must produce, and a test that the transcripts give exactly those events.
+- [x] 2.4 Record the fixture session into `packages/telemetry/fixtures/`, with the events it must produce, and a test that the transcripts give exactly those events.
 
 ## 3. The record, the clock, and the windows
 
@@ -47,7 +47,7 @@
 
 ## 9. The model and the docs
 
-- [ ] 9.1 Add the facts to `packages/telemetry/MODEL.md`. Add the rows `docs/reference/cli-internal.md` needs.
+- [x] 9.1 Add the facts to `packages/telemetry/MODEL.md`. Add the rows `docs/reference/cli-internal.md` needs.
 - [ ] 9.2 Run the `lunamill-trace` skill before the pull request is marked ready, and fix what holds up.
 
 ## 10. lunamill.ai

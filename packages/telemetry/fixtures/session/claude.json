@@ -1,0 +1,14 @@
+{
+  "type": "result",
+  "session_id": "b0876795-e54e-44ce-8b24-4aebe7d7719d",
+  "total_cost_usd": 0.009857479999999998,
+  "modelUsage": {
+    "claude-haiku-5-5": {
+      "inputTokens": 14,
+      "outputTokens": 561,
+      "cacheReadInputTokens": 189018,
+      "cacheCreationInputTokens": 49986,
+      "costUSD": 0.009857479999999998
+    }
+  }
+}

@@ -35,18 +35,18 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
 
 ### Claude Code holds what a session did
 
-| Fact                                                  | Where it is recorded                                                                                         | Kept                 | Sent today                                                                         | Read by the app today |
-| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------- | --------------------- |
-| Each model request: model, tokens by kind, cost, time | The session's transcripts; Claude Code's own telemetry export; a headless run's final result, as totals only | 30 days, transcripts | `session.usage`: totals for a window, when a cost-note command runs, or by Publish | Yes                   |
-| Working time                                          | Worked out from the transcripts' entry times, by Lunamill's own rule; Claude Code's `active_time` counter    | 30 days              | `session.active`, with the same commands                                           | Yes                   |
-| Which skill or agent made a request                   | The transcripts; the export's `skill.name` and `agent.name`                                                  | 30 days              | Not sent (#171)                                                                    | No                    |
+| Fact                                                  | Where it is recorded                                                                                         | Kept                 | Sent today                                                                                                                       | Read by the app today |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------- | -------------------------------------------------------------------------------------------------------------------------------- | --------------------- |
+| Each model request: model, tokens by kind, cost, time | The session's transcripts; Claude Code's own telemetry export; a headless run's final result, as totals only | 30 days, transcripts | `session.request`: one for each request, with the request's own ID, by a cost-note command, when the session ends, or by Publish | Yes                   |
+| Working time                                          | Worked out from the transcripts' entry times, by Lunamill's own rule; Claude Code's `active_time` counter    | 30 days              | `session.working`: one for each stretch, with the same sends                                                                     | Yes                   |
+| Which skill or agent made a request                   | The transcripts; the export's `skill.name` and `agent.name`                                                  | 30 days              | `run.started` and `run.ended` for each skill's and agent's run, and each request's `agent`                                       | No                    |
 
 ### Lunamill holds what the work was for
 
-| Fact                                                             | Where it is recorded                                                                            | Kept            | Sent today                                                | Read by the app today             |
-| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------- | --------------------------------------------------------- | --------------------------------- |
-| Which ticket, pull request, and stage a session works, from when | The command that says so; the ticket's marker comments; the session's clock file on the machine | No stated limit | The envelope of every event; `ticket.status`; `pr.ticket` | The envelope and `pr.ticket`: yes |
-| A cloud run's kind, start, and end                               | The Session job and Publish                                                                     | The run's logs  | `stage.ended`; its start is not sent                      | No                                |
+| Fact                                                             | Where it is recorded                                                                            | Kept            | Sent today                                                                         | Read by the app today             |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------- | ---------------------------------------------------------------------------------- | --------------------------------- |
+| Which ticket, pull request, and stage a session works, from when | The command that says so; the ticket's marker comments; the session's clock file on the machine | No stated limit | `session.work`: one for each window a command closed; `ticket.status`; `pr.ticket` | The envelope and `pr.ticket`: yes |
+| A cloud run's kind, start, and end                               | The Session job and Publish                                                                     | The run's logs  | `stage.ended`; its start is not sent                                               | No                                |
 
 ### GitHub holds what happened to the ticket and the pull request
 
@@ -108,6 +108,47 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
 - **S6. A headless run's own totals are estimates.** "`total_cost_usd`
   and `costUSD` fields are client-side estimates, not authoritative
   billing data." (**doc**, cost tracking)
+- **S7. A hook that returns at once may leave a process running,** and a
+  slow one is cut off about 2 seconds in (**live**, 2026-12-02, Claude
+  Code 2.1.310, headless, Linux). When a session ends, the hook's input,
+  on standard input, holds `transcript_path`, and the transcript's file
+  name is the session's ID (**live**, 2026-12-02, Claude Code 2.1.310).
+- **S8. A transcript holds several copies of a request,** and a request
+  may have no request ID (**live**, 2026-12-02, Claude Code 2.1.332).
+- **S9. A small headless session's transcript and Claude Code's own
+  totals match exactly** (**live**, 2026-12-02, Claude Code 2.1.310). So
+  do those of a session that ran an agent, with the agent's transcript
+  added in: 10 tokens in, 412 out, 111,469 read from the cache, and
+  55,472 written to it, by both counts. The totals are the `modelUsage`
+  of the session's answer. Its `usage` field held less, 4 in and 35 out,
+  so it is not the one to compare. The session recorded as
+  `fixtures/session/`, which ran a skill and an agent, matches too: 14
+  in, 561 out, 189,018 read, and 49,986 written (**live**, 2026-12-02,
+  Claude Code 2.1.310).
+- **S10. Claude Code writes a skill's name on a request itself,** as
+  `attributionSkill`, and that lasts only until the next message a person
+  types: in one build, the 198 requests after a one-line answer carried
+  no skill (**live**, 2026-12-02, Claude Code 2.1.332). So it does not
+  replace reading where a skill starts and ends.
+- **S11. A resumed session keeps its ID and its transcript.** A forked
+  one gets a new ID and a transcript that repeats the earlier requests,
+  with the same request IDs (**live**, 2026-12-02, Claude Code 2.1.310).
+- **S12. Claude Code writes the ID of the `Agent` call that started an
+  agent beside the agent's transcript,** as `toolUseId` in its
+  `.meta.json` (**live**, 2026-12-02, Claude Code 2.1.334).
+- **S13. A skill a person types is a `user` entry** holding
+  `<command-name>/NAME</command-name>`, and the next entry starts
+  `Base directory for this skill:` (a local transcript, Claude Code
+  2.1.325).
+- **S14. A plugin installed from a marketplace** is in
+  `plugins/cache/MARKETPLACE/PLUGIN/VERSION/` in the coding agent's
+  config folder, and `plugins/installed_plugins.json` lists it as
+  `PLUGIN@MARKETPLACE` with that folder. Its skill is called as
+  `plugin:skill` and its `Base directory for this skill:` entry holds
+  that folder. Its agent's `.meta.json` has `agentType` `plugin:agent`
+  and `isBuiltIn` false (**live**, 2026-12-02, Claude Code 2.1.310:
+  installed into a scratch config folder, then loaded from that folder
+  with `--plugin-dir`).
 
 ### GitHub Actions, in the customer's repository
 
@@ -205,6 +246,8 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
   repository). This repository had 2,024 runs created in 14 days, and the
   eleventh page of a list since then came back empty, so runs are listed
   one day at a time (**live**, 2026-12-02).
+- **A18. A job with read access to workflow runs can read a file another
+  run kept,** for 90 days by default (**live**, 2026-12-02).
 
 ### GitHub Apps and webhooks
 
@@ -246,11 +289,13 @@ the customer's own included (A8).
   `src/schema.mts`, lunamill.ai `packages/db/src/ingest.ts`).
 - **L2. An event is stored once for its ID.** The same fact under another
   ID counts twice (**code**, `ingest.ts`).
-- **L3. The app reads 4 of the 11 event types:** `session.usage`,
+- **L3. The app reads 4 of the 15 event types:** `session.usage`,
   `session.active`, `ticket.state`, and `pr.ticket`. It discards
   `pr.state`, and reads nothing inside `stage.started`, `stage.ended`,
-  `ticket.status`, `ci.result`, `reviewer.run`, or `review.round`
-  (**code**, lunamill.ai `packages/db/src/rollup.ts`).
+  `ticket.status`, or `ci.result`. Its copy of the schema lacks
+  `session.request`, `session.working`, `session.work`, `run.started`,
+  and `run.ended` until #171's part there syncs it, and rejects them
+  until then (L1) (**code**, lunamill.ai `packages/db/src/rollup.ts`).
 - **L4. The app takes `at` as when the thing happened.** All of a
   window's spend lands on the UTC day of its event's `at` (**code**,
   `rollup.ts`).
@@ -485,9 +530,13 @@ Not checked:
   (R2), read from GitHub by the Report job on the runs D1 allows, and by
   the commands a session runs. lunamill.ai's half of the ticket reads
   them (R8). Its window starts and stage starts went to #171.
-- **#171** would read skills and agents from the transcripts, and add a
-  command to mark where a skill ends. Claude Code names the skill on each
-  request itself (S5). What #171 still has to build follows from D2 and D3.
+- **#171** sends one event for each request (D3), each stretch of
+  working time, each window a command closed, and each skill's and
+  agent's run, read from the transcripts (D2), with `lunamill skill end`
+  marking where a skill ends, since Claude Code's own name for the skill
+  does not last (S10). It adds the `SessionEnd` hook, the sweep, and the
+  daily check of D2. lunamill.ai's half of the ticket reads the five new
+  types (R8, L3).
 - **#153**, the setting that turns telemetry off, stands apart from every
   decision here.
 - **lunamill.ai#45, #46, and #47** each wait on facts section 2 shows as
