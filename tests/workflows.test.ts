@@ -18,6 +18,7 @@ import { START } from "../src/follow-ups.mts";
 import { manifestOf } from "../src/code-host/github-app.mts";
 import { SESSION_MINUTES } from "../src/config.mts";
 import { answerName, REVIEW_JOBS } from "../src/runner/github-actions.mts";
+import { UNSENT } from "../src/telemetry/publish.mts";
 import {
   LUNAMILL_FILE,
   factoryWorkflow,
@@ -1490,7 +1491,22 @@ describe("the job that publishes what a session left", () => {
       "Start the next answer",
       "Publish what the session left",
       "Release the ticket",
+      "Keep the usage that was not sent",
     ]);
+  });
+
+  it("keeps the events of a send that failed on the run for 14 days, whatever else happened, and nothing when all were sent", () => {
+    const keep = step(publishJob, "Keep the usage that was not sent");
+    expect(keep.if).toBe("always()");
+    expect(keep.uses).toBe(
+      step(sessionJob, "Hand on what the session left").uses,
+    );
+    expect(keep.with).toEqual({
+      name: "lunamill-unsent-${{ inputs.kind }}",
+      path: `\${{ runner.temp }}/factory/${UNSENT}`,
+      "if-no-files-found": "ignore",
+      "retention-days": 14,
+    });
   });
 
   it("looks again for what the session left, as the session's job does", () => {
@@ -2692,6 +2708,8 @@ describe("the two jobs around a session, which have a sign-in", () => {
           job === prepareJob
             ? "actions/upload-artifact"
             : "actions/download-artifact",
+          // Publish keeps the events of a send that failed.
+          ...(job === publishJob ? ["actions/upload-artifact"] : []),
         ]),
       );
     },

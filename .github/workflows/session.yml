@@ -479,3 +479,14 @@ jobs:
           GH_TOKEN: *publisher
           ID: ${{ inputs.id }}
         run: lunamill ticket end "$ID"
+
+      # A send that failed leaves its events here, and the daily report
+      # sends them.
+      - name: Keep the usage that was not sent
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: lunamill-unsent-${{ inputs.kind }}
+          path: ${{ runner.temp }}/factory/unsent
+          if-no-files-found: ignore
+          retention-days: 14

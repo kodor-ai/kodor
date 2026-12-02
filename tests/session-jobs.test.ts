@@ -166,6 +166,8 @@ describe("a ticket command Publish runs for a session", () => {
       vi.stubEnv("LUNAMILL_TELEMETRY_TOKEN", "lm_key");
       vi.stubEnv("LUNAMILL_TELEMETRY_SPOOL", join(dir, "spool"));
       vi.stubEnv("LUNAMILL_TELEMETRY_URL", "http://api.test");
+      // Publish's runner has no session, whatever runs these tests.
+      vi.stubEnv("CLAUDE_CODE_SESSION_ID", "");
       fetch.mockClear();
       vi.stubGlobal("fetch", fetch);
     });

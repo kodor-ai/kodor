@@ -18,7 +18,7 @@ import {
   type Clock,
 } from "../lib/clock.mts";
 import { requestPrice, type Tokens } from "../lib/pricing.mts";
-import { runsIn, type Plugin, type Where } from "../lib/runs.mts";
+import { runsIn, type Plugin, type Run, type Where } from "../lib/runs.mts";
 import {
   projectsDir,
   readSession,
@@ -47,7 +47,7 @@ import { spoolDir } from "./settings.mts";
 import { Spool } from "./spool.mts";
 
 type Env = Record<string, string | undefined>;
-type Ids = Awaited<ReturnType<typeof loadTelemetry>>;
+export type Ids = Awaited<ReturnType<typeof loadTelemetry>>;
 
 /** A stretch of time a session worked on one ticket, pull request, and
  * stage. */
@@ -235,27 +235,7 @@ export function sessionEvents(
   try {
     for (const run of runsIn(files, { ...o.where, final: o.final })) {
       if (Date.parse(run.at) < from) continue;
-      events.push({
-        ...place,
-        id: o.ids.runStartedId(run.run),
-        at: run.at,
-        type: "run.started",
-        data: {
-          run: run.run,
-          kind: run.kind,
-          ...(run.name === undefined ? {} : { name: run.name }),
-          source: run.source,
-          parent: run.parent,
-        },
-      });
-      for (const end of run.ends)
-        events.push({
-          ...place,
-          id: o.ids.runEndedId(run.run, end.at),
-          at: end.at,
-          type: "run.ended",
-          data: { run: run.run, ended: end.ended },
-        });
+      events.push(...runEventsOf(run, place, o.ids));
     }
   } catch (error) {
     o.failed?.(error);
@@ -263,7 +243,37 @@ export function sessionEvents(
   return events;
 }
 
-function requestUsd(model: string, tokens: Tokens): number | null {
+/** A run's start, and each of its ends. */
+export function runEventsOf(
+  run: Run,
+  place: Pick<Emitted, "repo" | "session" | "ticket" | "pr" | "stage">,
+  ids: Ids,
+): Emitted[] {
+  return [
+    {
+      ...place,
+      id: ids.runStartedId(run.run),
+      at: run.at,
+      type: "run.started",
+      data: {
+        run: run.run,
+        kind: run.kind,
+        ...(run.name === undefined ? {} : { name: run.name }),
+        source: run.source,
+        parent: run.parent,
+      },
+    },
+    ...run.ends.map((end): Emitted => ({
+      ...place,
+      id: ids.runEndedId(run.run, end.at),
+      at: end.at,
+      type: "run.ended",
+      data: { run: run.run, ended: end.ended },
+    })),
+  ];
+}
+
+export function requestUsd(model: string, tokens: Tokens): number | null {
   const price = requestPrice(model, tokens);
   return price === null ? null : Math.round(price * 1e6) / 1e6;
 }

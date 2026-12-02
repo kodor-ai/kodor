@@ -30,9 +30,9 @@
 
 ## 6. The cloud
 
-- [ ] 6.1 The Session job writes `clean/usage.json`, tested in `tests/session-run.test.ts` with a transcript laid out under a temporary `HOME`. Line 51.
-- [ ] 6.2 Publish sends from it. Tests in `tests/session-publish.test.ts` for lines 11 and 57 to 60.
-- [ ] 6.3 The upload step in `.github/workflows/session.yml`, with a test in `tests/workflows.test.ts` that reads the YAML (line 60).
+- [x] 6.1 The Session job writes `clean/usage.json`, tested in `tests/session-run.test.ts` with a transcript laid out under a temporary `HOME`. Line 51.
+- [x] 6.2 Publish sends from it. Tests in `tests/session-publish.test.ts` for lines 11 and 57 to 60.
+- [x] 6.3 The upload step in `.github/workflows/session.yml`, with a test in `tests/workflows.test.ts` that reads the YAML (line 60).
 - [ ] 6.4 The report command sends the kept files. Tests for lines 61 and 62 beside #175's tests of the command.
 
 ## 7. The check
@@ -43,7 +43,7 @@
 
 - [ ] 8.1 End marks in `skills/*/SKILL.md`, and `lunamill-build`'s `pr cost` moved, then `node bin/lunamill.js sync`. A test reads each skill under `skills/` and fails when one has no `lunamill skill end` with its own name.
 - [ ] 8.2 End marks in `.claude/skills/dx-first/SKILL.md` and `.claude/skills/ticket-order/SKILL.md`.
-- [ ] 8.3 Line 53: a test that an event `emit` is stubbed to drop reaches neither the queue nor the file a cloud run keeps.
+- [x] 8.3 Line 53: a test that an event `emit` is stubbed to drop reaches neither the queue nor the file a cloud run keeps.
 
 ## 9. The model and the docs
 
