@@ -121,10 +121,15 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
   scoped to the repository level and cannot access projects." (**doc**,
   automating projects) A workflow's token got no moves back for an issue
   on an organization's board, where an owner's token got both (**live**,
-  2026-12-02).
+  2026-12-02). A token that cannot see a board gets an empty list back,
+  with no error (**live**, 2026-12-02): a reader cannot tell "no moves"
+  from "a board it cannot see" by the answer alone.
 - **A4. That token gets 1,000 requests an hour for the repository,**
   shared with every other job, the verdict and the merge policy among
-  them (**doc**, rate limits).
+  them (**doc**, rate limits). In one run, in an organization on the
+  Team plan, GitHub's own rate limit read-out gave that token 5,000 an
+  hour (**live**, 2026-12-02). Which of the two holds is not settled, and
+  a design counts on the 1,000.
 - **A5. On a review, a checkout with no `ref` takes the pull request's
   code,** `refs/pull/N/merge` (**doc**, workflow events). A job that
   holds a key pins its checkout to the default branch.
@@ -146,9 +151,11 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
   A job that reads pull requests and checks either asks the App for
   them, at 5,000 requests an hour or more, or uses the workflow's own
   token (A4), which read a pull request's ready and draft history and
-  its checks' and statuses' times (**live**, 2026-12-02). The scratch
-  App's token in W4, below, is the kind the customer's own App makes. No
-  check has used a token of an App that `lunamill init --org` registered.
+  its checks' and statuses' times (**live**, 2026-12-02). A token made
+  from an App that `lunamill init --org` registered, asked for boards and
+  issues alone as the board sync asks, read both moves of a card on the
+  organization's board, at 5,000 requests an hour. It got none back for
+  a card on a board a user owns (**live**, 2026-12-02).
 - **A9. A pull request's events already start a run.** Opened, reopened,
   closed, marked ready, and made a draft each start the tickets jobs, and
   closed starts "Report ticket states" (**code**,
@@ -396,10 +403,11 @@ a handful of batches of 100 (**live**, 2026-12-02).
 
 ### D4. A board a user owns
 
-**Decided by the owner, 2026-12-02: read with the board's own token,** which the board sync
-on such a board already holds (A8). Whether that token gets a card's
-moves back for a board a user owns is not checked: A3's check was of an
-organization's board.
+**Decided by the owner, 2026-12-02: read with the board's own token,**
+which the board sync on such a board already holds (A8). A person's own
+sign-in, standing in for that token, read both moves of a card on a
+board a user owns. An organization's App and the workflow's own token
+each got none, with no error (A3) (**live**, 2026-12-02).
 
 ## 7. The checks run for these decisions
 
@@ -409,24 +417,26 @@ exist, and its deliveries read from GitHub's own log. The first, second,
 and fourth are of what R10 rules out. The third used the kind of token the
 customer's own App makes (A8).
 
-| Check                                                                                                        | Result                                                                                                                                                                 |
-| ------------------------------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Does an App receive `check_suite` `completed` for a run GitHub Actions made? (W1)                            | Yes, 2 seconds after the suite finished                                                                                                                                |
-| Does an App receive `projects_v2_item`, and what do `from` and `to` hold? (W2)                               | Yes, about a second after each move. Each holds the option's ID, name, color, and description, or null                                                                 |
-| Can an installation's token read an issue's card moves? (W4)                                                 | Yes, with the board, a pull request's timeline, and a commit's check runs                                                                                              |
-| How long after a merge does `pull_request` `closed` arrive? (W3)                                             | 2 seconds                                                                                                                                                              |
-| Does Claude Code's export work in a cloud run, and what does it name an agent? (S5)                          | With a cloud session's flags and settings, yes. Under the sandbox itself: not run. An agent is `"custom"` unless tool details are on                                   |
-| Does `SessionEnd` run when a session is stopped? (S3)                                                        | On SIGTERM, SIGINT, and SIGHUP, yes. On SIGKILL, no                                                                                                                    |
-| Can a workflow's own token read a card's moves, and a pull request's history and its checks' times? (A3, A8) | Moves on an organization's board: no. A pull request's ready and draft history, and its checks' and statuses' times: yes. Run in #175's build, in a scratch repository |
+| Check                                                                                                                 | Result                                                                                                                                                                 |
+| --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Does an App receive `check_suite` `completed` for a run GitHub Actions made? (W1)                                     | Yes, 2 seconds after the suite finished                                                                                                                                |
+| Does an App receive `projects_v2_item`, and what do `from` and `to` hold? (W2)                                        | Yes, about a second after each move. Each holds the option's ID, name, color, and description, or null                                                                 |
+| Can an installation's token read an issue's card moves? (W4)                                                          | Yes, with the board, a pull request's timeline, and a commit's check runs                                                                                              |
+| How long after a merge does `pull_request` `closed` arrive? (W3)                                                      | 2 seconds                                                                                                                                                              |
+| Does Claude Code's export work in a cloud run, and what does it name an agent? (S5)                                   | With a cloud session's flags and settings, yes. Under the sandbox itself: not run. An agent is `"custom"` unless tool details are on                                   |
+| Does `SessionEnd` run when a session is stopped? (S3)                                                                 | On SIGTERM, SIGINT, and SIGHUP, yes. On SIGKILL, no                                                                                                                    |
+| Can a workflow's own token read a card's moves, and a pull request's history and its checks' times? (A3, A8)          | Moves on an organization's board: no. A pull request's ready and draft history, and its checks' and statuses' times: yes. Run in #175's build, in a scratch repository |
+| Does a token of the App `lunamill init --org` registers, asked for boards and issues alone, read a card's moves? (A8) | On the organization's board: yes, both moves, at 5,000 requests an hour. On a board a user owns: none, with no error                                                   |
+| Can a board a user owns have its card's moves read at all? (D4)                                                       | Yes, with its owner's own sign-in. The workflow's own token got none, with no error                                                                                    |
 
 Not checked:
 
 - A real cloud run under its sandbox.
 - An interactive session whose terminal window closes. SIGHUP to a
   headless one stands in for it.
-- A card's moves read with the token of an App that `lunamill init --org`
-  registered.
-- The same read of a board a user owns (D4).
+- A user-owned board's moves read with a personal access token a person
+  made for the board. A person's `gh` sign-in stood in for it (D4).
+- The workflow's own token's real limit (A4).
 - How long a Jira site keeps a changelog (R11).
 
 ## 8. What this means for open work
