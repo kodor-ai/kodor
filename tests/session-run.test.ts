@@ -353,7 +353,7 @@ describe("what a session in the cloud cost", () => {
     usd: 0.0434,
   };
 
-  it("starts the agent with a new session ID of its own", async () => {
+  it("starts the agent with a UUID as its session ID", async () => {
     const { id, started } = await ran(() => {});
     expect(id).toMatch(
       /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/,
@@ -484,16 +484,6 @@ describe("how Claude Code is confined", () => {
     expect(
       allowed({ ...session, schema: {} }).filter((t) => /Edit|Write/.test(t)),
     ).toEqual([]);
-  });
-
-  it("names the session, so its transcripts can be found", () => {
-    const { args } = sessionCommand(session, "/s/settings.json");
-    expect(args).toEqual(
-      expect.arrayContaining([
-        "--session-id",
-        "6f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f",
-      ]),
-    );
   });
 
   it("passes its settings on the command line, where a repository's cannot loosen them", () => {

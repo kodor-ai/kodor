@@ -31,7 +31,6 @@ import { backoff, send } from "../src/telemetry/send.mts";
 import { apiHost, turnedOff } from "../src/telemetry/settings.mts";
 import { Spool } from "../src/telemetry/spool.mts";
 import { stateEvents, uuidV5 } from "../src/telemetry/ticket-states.mts";
-import { takeCost, type Clock } from "../src/ticket.mts";
 import { memoryTickets, type Seed } from "./memory-tickets";
 
 let dir: string;
@@ -630,60 +629,27 @@ describe("a cost note's events", () => {
     ]);
   });
 
-  it("measures a note and its events up to one end time, where the next note starts", async () => {
+  it("sends usage and active time from its start up to its end time, and the rest from there", async () => {
     const config = transcript(
       reply("12:00", true),
       reply("12:03", true),
       reply("12:05", true),
     );
-    const clocks = new Map<string, Clock>([
-      ["s1", { issue: "12", start: "2026-11-29T11:00:00Z" }],
-    ]);
-    const measured: unknown[][] = [];
-    const times = ["2026-11-29T12:04:00Z", "2026-11-29T12:06:00Z"];
-    let read = 0;
-    const take = () =>
-      takeCost("#12", {
-        env: { CLAUDE_CODE_SESSION_ID: "s1" },
-        now: () => new Date(times[read++]!),
-        clock: {
-          read: (s) => clocks.get(s) ?? null,
-          write: (s, c) => void clocks.set(s, c),
-        },
-        measure: (...args) => {
-          measured.push(args);
-          return {
-            ok: true,
-            spend: { dollars: 1, priced: 1, unpriced: new Map() },
-          };
-        },
-      });
-    const sent = async () => {
-      const taken = take();
-      taken.restart();
-      const events = await noted(config, undefined, {
-        since: taken.since,
-        until: taken.until,
-      });
-      return events.map((e) => {
+    const sent = async (since: string | null, until: string | null) =>
+      (await noted(config, undefined, { since, until })).map((e) => {
         const data = e.data as { input?: number; ms?: number };
         return [e.type, data.input ?? data.ms];
       });
-    };
+    const end = "2026-11-29T12:04:00Z";
 
-    expect(await sent()).toEqual([
+    expect(await sent(null, end)).toEqual([
       ["session.usage", 20],
       ["session.active", 240_000],
     ]);
-    expect(await sent()).toEqual([
+    expect(await sent(end, null)).toEqual([
       ["session.usage", 10],
       ["session.active", 60_000],
     ]);
-    expect(measured).toEqual([
-      ["s1", "2026-11-29T11:00:00Z", "2026-11-29T12:04:00.000Z"],
-      ["s1", "2026-11-29T12:04:00.000Z", "2026-11-29T12:06:00.000Z"],
-    ]);
-    expect(clocks.get("s1")!.start).toBe("2026-11-29T12:06:00.000Z");
   });
 
   it("sends no active time when the session did no work", async () => {

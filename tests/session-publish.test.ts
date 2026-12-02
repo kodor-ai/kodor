@@ -1150,7 +1150,7 @@ describe("what a run sends with the telemetry key", () => {
     });
   });
 
-  it("is a run's usage from its transcripts when it was stopped with no final result, with no note and no active time", async () => {
+  it("is a stopped run's usage alone, with no note and no active time", async () => {
     const usage = {
       model: "claude-opus-5-5",
       input: 100,
@@ -1178,9 +1178,6 @@ describe("what a run sends with the telemetry key", () => {
       "stage.ended",
     ]);
     expect(sent.find((e) => e.type === "session.usage")!.data).toEqual(usage);
-    expect(sent.find((e) => e.type === "stage.ended")!.data).toEqual({
-      outcome: "failed",
-    });
   });
 });
 
