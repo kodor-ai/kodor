@@ -155,6 +155,34 @@ describe("usage-check.yml", () => {
     });
   });
 
+  it("gives the job that starts the session nothing to sign in to the code host with, and no cache another workflow reads", () => {
+    const job = Object.values(workflow.jobs)[0]! as unknown as {
+      permissions?: unknown;
+      steps: (Step & { uses?: string; with?: Record<string, unknown> })[];
+    };
+    expect(Object.keys(workflow.jobs)).toHaveLength(1);
+    expect(job.permissions).toBeUndefined();
+    const checkout = job.steps.find((s) =>
+      s.uses?.startsWith("actions/checkout@"),
+    )!;
+    expect(checkout.with).toEqual({ "persist-credentials": false });
+    for (const s of job.steps) {
+      expect(JSON.stringify(s), s.name).not.toMatch(
+        /github\.token|GITHUB_TOKEN|GH_TOKEN|cache/,
+      );
+      expect(s.run ?? "", s.name).not.toMatch(
+        /\bnpm (?:ci|install)\b(?! --global)/,
+      );
+    }
+    expect(
+      job.steps
+        .filter((s) => JSON.stringify(s).includes("secrets."))
+        .map((s) => s.name),
+    ).toEqual(["Run a small session"]);
+    // The session may run the one command, and nothing else.
+    expect(runs).toContain(`--allowedTools "Bash(echo ok)"`);
+  });
+
   it("is in no file a repository that uses Lunamill gets", () => {
     expect(text("src/workflow-files.mts")).not.toMatch(/usage.check/i);
     expect(text("src/sync.mts")).not.toMatch(/usage.check/i);

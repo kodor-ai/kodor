@@ -2505,17 +2505,23 @@ describe("the AI and a sign-in to the code host, which are never in the same job
     expect(startsAi({ name: "s", run: script })).toBe(false);
   });
 
-  it("starts an AI in one job of every workflow there is: the session's", () => {
-    expect(AI.map(([name]) => name)).toEqual(["session.yml session"]);
+  it("starts an AI in two jobs of every workflow there is: the session's, and this repository's own check of Claude Code's totals", () => {
+    expect(AI.map(([name]) => name)).toEqual([
+      "session.yml session",
+      "usage-check.yml check",
+    ]);
+  });
+
+  it("gives the session's install the workflow's own token, which reads packages", () => {
+    expect(
+      step(sessionJob, "Install the repository's dependencies").env,
+    ).toEqual({ GITHUB_TOKEN: "${{ github.token }}" });
   });
 
   it.each(AI)(
-    "names no sign-in in any step or value of %s but the install's, which reads packages",
+    "names no sign-in in any step or value of %s but the session's install",
     (_, job) => {
       const { steps, ...own } = job;
-      expect(step(job, "Install the repository's dependencies").env).toEqual({
-        GITHUB_TOKEN: "${{ github.token }}",
-      });
       const found = [
         ...steps!
           .filter((s) => s.name !== "Install the repository's dependencies")

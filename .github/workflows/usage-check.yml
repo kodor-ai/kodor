@@ -22,14 +22,12 @@ jobs:
         with:
           persist-credentials: false
 
+      # No cache, which a job that starts an AI could change for the next
+      # workflow to read. The script needs no dependency.
       - name: Set up Node
         uses: actions/setup-node@v7
         with:
           node-version: 22
-          cache: npm
-
-      - name: Install dependencies
-        run: npm ci
 
       - name: Install the newest Claude Code
         run: npm install --global --no-audit --no-fund @anthropic-ai/claude-code@latest
