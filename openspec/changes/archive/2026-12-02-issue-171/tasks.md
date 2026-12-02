@@ -48,7 +48,7 @@
 ## 9. The model and the docs
 
 - [x] 9.1 Add the facts to `packages/telemetry/MODEL.md`. Add the rows `docs/reference/cli-internal.md` needs.
-- [ ] 9.2 Run the `lunamill-trace` skill before the pull request is marked ready, and fix what holds up.
+- [x] 9.2 Run the `lunamill-trace` skill before the pull request is marked ready, and fix what holds up.
 
 ## 10. lunamill.ai
 
@@ -59,6 +59,6 @@
 
 ## 11. Verify
 
-- [ ] 11.1 Map every Spec line to the test that exercises it, in each pull request's body, and write any that is missing.
-- [ ] 11.2 Put the real output of lines 28, 58, 59, 61, and 62 beside the transcripts in "Proposed docs", in the pull request.
+- [x] 11.1 Map every Spec line to the test that exercises it, in each pull request's body, and write any that is missing.
+- [x] 11.2 Put the real output of lines 28, 58, 59, 61, and 62 beside the transcripts in "Proposed docs", in the pull request.
 - [ ] 11.3 Run `lunamill gate` in lunamill-ai/lunamill, and `npm run check` in lunamill-ai/lunamill.ai.

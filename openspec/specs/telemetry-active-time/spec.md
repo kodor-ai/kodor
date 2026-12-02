@@ -6,24 +6,6 @@ How long a session worked, as Lunamill measures it from a session's transcripts 
 
 ## Requirements
 
-### Requirement: Active time sent with a cost note
-
-Lunamill SHALL behave as this line says: When a session's cost note is recorded (`lunamill ticket` with a cost, or `lunamill pr cost`) and telemetry is on, one `session.active` event is sent with the active time since the last note, in milliseconds, and the same `repo`, `ticket`, `pr`, `stage`, and `session` as that note's `session.usage` events.
-
-#### Scenario: Active time sent with a cost note
-
-- **WHEN** a session's cost note is recorded (`lunamill ticket` with a cost, or `lunamill pr cost`) and telemetry is on
-- **THEN** one `session.active` event is sent with the active time since the last note, in milliseconds, and the same `repo`, `ticket`, `pr`, `stage`, and `session` as that note's `session.usage` events.
-
-### Requirement: No event for no work
-
-Lunamill SHALL behave as this line says: When the active time since the last note is 0, no `session.active` event is sent.
-
-#### Scenario: No event for no work
-
-- **WHEN** the active time since the last note is 0
-- **THEN** no `session.active` event is sent.
-
 ### Requirement: Nothing read with telemetry off
 
 Lunamill SHALL behave as this line says: When telemetry is off or there is no key, no transcript is read for active time and nothing is sent.
@@ -87,42 +69,6 @@ Lunamill SHALL behave as this line says: Each transcript file's active gaps beco
 - **WHEN** a session's transcripts are read for active time
 - **THEN** each transcript file's active gaps become time intervals, and the intervals of the main transcript and its subagents' are merged before summing, so time where they overlap counts once.
 
-### Requirement: Only time after the last note
-
-Lunamill SHALL behave as this line says: When only part of a gap falls after the last note, only that part counts.
-
-#### Scenario: Only time after the last note
-
-- **WHEN** only part of a gap falls after the last note
-- **THEN** only that part counts.
-
-### Requirement: A cloud run's active time
-
-Lunamill SHALL behave as this line says: When a cloud run finishes, Publish sends one `session.active` event with the run's `ms` from `out/cost.json`, the run's kind as its stage, and its ticket and pull request.
-
-#### Scenario: A cloud run's active time
-
-- **WHEN** a cloud run finishes
-- **THEN** Publish sends one `session.active` event with the run's `ms` from `out/cost.json`, the run's kind as its stage, and its ticket and pull request.
-
-### Requirement: A review run's active time
-
-Lunamill SHALL behave as this line says: When a cloud review run finishes, Publish sends its `session.usage`, `session.active`, and `stage.ended` events with stage `review`, as it does for the other kinds.
-
-#### Scenario: A review run's active time
-
-- **WHEN** a cloud review run finishes
-- **THEN** Publish sends its `session.usage`, `session.active`, and `stage.ended` events with stage `review`, as it does for the other kinds.
-
-### Requirement: The stage of pr cost
-
-Lunamill SHALL behave as this line says: When `lunamill pr cost PR --stage answer` runs, its `session.usage` and `session.active` events carry stage `answer`. Without `--stage`, the stage is `build`, as it is today.
-
-#### Scenario: The stage of pr cost
-
-- **WHEN** `lunamill pr cost PR` runs with `--stage answer`, or without `--stage`
-- **THEN** its `session.usage` and `session.active` events carry stage `answer`, or `build` without the flag.
-
 ### Requirement: An unknown stage
 
 Lunamill SHALL behave as this line says: When `--stage` names anything other than `build` or `answer`, `lunamill pr cost` prints its usage and exits 1, and posts no note.
@@ -149,3 +95,39 @@ Lunamill SHALL behave as this line says: When a `session.active` event's `data.m
 
 - **WHEN** a `session.active` event's `data.ms` is missing, negative, or not an integer, or its data has another field
 - **THEN** `validateEvent` refuses it in the first case, and drops the other field in the second.
+
+### Requirement: Stretches of working time
+
+Lunamill SHALL behave as this line says: With telemetry on, a send sends one `session.working` for each stretch of the session's active time that ends at or after first seen. A stretch is the active time with no idle time inside it, across the session's transcripts. Its `data.start` is the stretch's start, or first seen when that is later, and its `at` is its end. Its `ticket`, `pr`, and `stage` are null.
+
+#### Scenario: Stretches of working time
+
+- **WHEN** a send is made with telemetry on
+- **THEN** With telemetry on, a send sends one `session.working` for each stretch of the session's active time that ends at or after first seen. A stretch is the active time with no idle time inside it, across the session's transcripts. Its `data.start` is the stretch's start, or first seen when that is later, and its `at` is its end. Its `ticket`, `pr`, and `stage` are null.
+
+### Requirement: One ID for a stretch
+
+Lunamill SHALL behave as this line says: A `session.working`'s `id` is the same for the same session, start, and end, and differs when any differs. A stretch that has grown since it was sent is sent again with its new end.
+
+#### Scenario: One ID for a stretch
+
+- **WHEN** a `session.working` is made
+- **THEN** A `session.working`'s `id` is the same for the same session, start, and end, and differs when any differs. A stretch that has grown since it was sent is sent again with its new end.
+
+### Requirement: The stretch event's schema
+
+Lunamill SHALL behave as this line says: `validateEvent` accepts a `session.working` whose `data.start` is a time not after its `at`, and refuses any other.
+
+#### Scenario: The stretch event's schema
+
+- **WHEN** `validateEvent` checks a `session.working`
+- **THEN** `validateEvent` accepts a `session.working` whose `data.start` is a time not after its `at`, and refuses any other.
+
+### Requirement: A cloud run's working time
+
+Lunamill SHALL behave as this line says: A cloud run's Publish sends one `session.working` from when the Session job started the agent to when it ended.
+
+#### Scenario: A cloud run's working time
+
+- **WHEN** a cloud run's Publish sends its events
+- **THEN** A cloud run's Publish sends one `session.working` from when the Session job started the agent to when it ended.
