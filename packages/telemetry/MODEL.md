@@ -198,6 +198,13 @@ Three parties keep a record. Every fact telemetry needs is in one of them.
   empty list and no error, so pull requests are listed from the
   repository and never by search. A merge writes a closed entry beside
   its merged one, at the same moment (**live**, 2026-12-02).
+- **A17. A filtered list of workflow runs stops at 1,000,** with no
+  error: "This endpoint will return up to 1,000 results for each search
+  when using the following parameters: actor, branch, check_suite_id,
+  created, event, head_sha, status" (**doc**, list workflow runs for a
+  repository). This repository had 2,024 runs created in 14 days, and the
+  eleventh page of a list since then came back empty, so runs are listed
+  one day at a time (**live**, 2026-12-02).
 
 ### GitHub Apps and webhooks
 

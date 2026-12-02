@@ -797,15 +797,39 @@ export function githubCodeHost(o: {
       return histories;
     },
     async workflowRuns(of) {
-      const filter =
-        "since" in of
-          ? `created=>=${of.since.slice(0, 10)}`
-          : `branch=${encodeURIComponent(of.branch)}`;
-      const runs = await paged<RestRun>(
-        t,
-        `${API}/actions/runs?${filter}`,
-        "workflow_runs",
-      );
+      // GitHub lists at most 1,000 runs for a filtered read, and drops the
+      // rest without an error, so a window is read one day at a time.
+      const read = async (filter: string, what: string) => {
+        const runs: RestRun[] = [];
+        for (let page = 1; ; page++) {
+          const listed = await t.rest<{
+            total_count?: number;
+            workflow_runs?: RestRun[];
+          }>("GET", `${API}/actions/runs?${filter}&per_page=100&page=${page}`);
+          if ((listed.total_count ?? 0) > 1000)
+            throw new Error(
+              `GitHub lists only 1,000 of the ${listed.total_count} workflow runs ${what}`,
+            );
+          const items = listed.workflow_runs ?? [];
+          runs.push(...items);
+          if (items.length < 100) return runs;
+        }
+      };
+      if ("branch" in of)
+        return (
+          await read(
+            `branch=${encodeURIComponent(of.branch)}`,
+            `on branch ${of.branch}`,
+          )
+        ).map(runOf);
+      const runs: RestRun[] = [];
+      const end = new Date().toISOString().slice(0, 10);
+      for (
+        let day = of.since.slice(0, 10);
+        day <= end;
+        day = new Date(Date.parse(day) + 86_400_000).toISOString().slice(0, 10)
+      )
+        runs.push(...(await read(`created=${day}`, `created on ${day}`)));
       return runs.map(runOf);
     },
     async runAttempt(run, attempt) {

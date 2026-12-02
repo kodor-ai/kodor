@@ -1,6 +1,6 @@
 import { generateKeyPairSync } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, onTestFinished, vi } from "vitest";
 import {
   githubCodeHost,
   githubOrganization,
@@ -2145,22 +2145,50 @@ describe("a pull request's history", () => {
     updatedAt: "2026-11-01T10:04:00Z",
   };
 
-  it("lists the workflow runs created since a day, a hundred at a time", async () => {
+  const today = (iso: string) => {
+    vi.useFakeTimers({ toFake: ["Date"], now: new Date(iso) });
+    onTestFinished(() => {
+      vi.useRealTimers();
+    });
+  };
+
+  it("lists the workflow runs created on each day since a day, a hundred at a time", async () => {
+    today("2026-11-02T12:00:00Z");
     const full = Array.from({ length: 100 }, () => rawRun());
     const { p, calls } = pulls([
       [
-        /actions\/runs\?created=>=2026-11-01&per_page=100&page=1$/,
-        { workflow_runs: full },
+        /actions\/runs\?created=2026-11-01&per_page=100&page=1$/,
+        { total_count: 101, workflow_runs: full },
       ],
       [
-        /actions\/runs\?created=>=2026-11-01&per_page=100&page=2$/,
-        { workflow_runs: [rawRun({ id: 9002 })] },
+        /actions\/runs\?created=2026-11-01&per_page=100&page=2$/,
+        { total_count: 101, workflow_runs: [rawRun({ id: 9002 })] },
+      ],
+      [
+        /actions\/runs\?created=2026-11-02&per_page=100&page=1$/,
+        { total_count: 1, workflow_runs: [rawRun({ id: 9003 })] },
       ],
     ]);
     const runs = await p.workflowRuns({ since: "2026-11-01T08:00:00Z" });
-    expect(runs).toHaveLength(101);
+    expect(runs).toHaveLength(102);
     expect(runs[0]).toEqual(runOf);
-    expect(calls).toHaveLength(2);
+    expect(runs.at(-1)?.id).toBe(9003);
+    expect(calls).toHaveLength(3);
+  });
+
+  it("fails, naming the day, when GitHub would list only 1,000 of its runs", async () => {
+    today("2026-11-01T12:00:00Z");
+    const { p } = pulls([
+      [
+        /actions\/runs\?created=2026-11-01&per_page=100&page=1$/,
+        { total_count: 1001, workflow_runs: [rawRun()] },
+      ],
+    ]);
+    await expect(
+      p.workflowRuns({ since: "2026-11-01T08:00:00Z" }),
+    ).rejects.toThrow(
+      "GitHub lists only 1,000 of the 1001 workflow runs created on 2026-11-01",
+    );
   });
 
   it("lists the workflow runs on a branch", async () => {
@@ -2171,6 +2199,18 @@ describe("a pull request's history", () => {
       ],
     ]);
     expect(await p.workflowRuns({ branch: "fix/one" })).toEqual([runOf]);
+  });
+
+  it("fails when GitHub would list only 1,000 of a branch's runs", async () => {
+    const { p } = pulls([
+      [
+        /actions\/runs\?branch=fix%2Fone&per_page=100&page=1$/,
+        { total_count: 1500, workflow_runs: [rawRun()] },
+      ],
+    ]);
+    await expect(p.workflowRuns({ branch: "fix/one" })).rejects.toThrow(
+      "GitHub lists only 1,000 of the 1500 workflow runs on branch fix/one",
+    );
   });
 
   it("reads one earlier attempt of a run", async () => {
