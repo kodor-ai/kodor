@@ -1,0 +1,312 @@
+# The telemetry model
+
+**Draft for the owner's review, 2026-12-02. Nothing in it is built.**
+Sections 1 to 4 say what is true today, each claim with where it comes
+from. Section 5 proposes rules. Section 6 lists the decisions still open,
+and section 7 the checks they wait on.
+
+A claim marked **doc** quotes the page linked under Sources. One marked
+**live** was run on the date given. One marked **code** names the file. A
+claim with none of the three does not belong here.
+
+## 1. What telemetry is for
+
+app.lunamill.ai answers four questions for a team:
+
+1. **What did each ticket cost, and what in it cost the money?** By stage,
+   skill, agent, and model (lunamill.ai#23, #45, #46).
+2. **How long did agents work on it?**
+3. **Is it done, and which pull requests built it?** (lunamill.ai#36, #37)
+4. **Where did the time from spec to merge go?** Agents working, CI,
+   waiting on the owner, and waiting to start (lunamill.ai#45, #47).
+
+It has to hold whether a session runs on a person's machine or in the
+cloud, for GitHub today and Jira later. An event holds IDs, numbers,
+times, and the names of models, stages, skills, and agents. It never holds
+code, diffs, prompts, transcripts, ticket or pull request text, file
+paths, or branch names. With no key, nothing is read and nothing is sent.
+
+## 2. The facts, and who holds each
+
+Three parties keep a record. Every fact telemetry needs is in one of them.
+
+### Claude Code holds what a session did
+
+| Fact                                                  | Where it is recorded                                                                                         | Kept                 | Sent today                                                                         | Read by the app today |
+| ----------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ | -------------------- | ---------------------------------------------------------------------------------- | --------------------- |
+| Each model request: model, tokens by kind, cost, time | The session's transcripts; Claude Code's own telemetry export; a headless run's final result, as totals only | 30 days, transcripts | `session.usage`: totals for a window, when a cost-note command runs, or by Publish | Yes                   |
+| Working time                                          | Worked out from the transcripts' entry times, by Lunamill's own rule; Claude Code's `active_time` counter    | 30 days              | `session.active`, with the same commands                                           | Yes                   |
+| Which skill or agent made a request                   | The transcripts; the export's `skill.name` and `agent.name`                                                  | 30 days              | Not sent (#171)                                                                    | No                    |
+
+### Lunamill holds what the work was for
+
+| Fact                                                             | Where it is recorded                                                                            | Kept            | Sent today                                                | Read by the app today             |
+| ---------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | --------------- | --------------------------------------------------------- | --------------------------------- |
+| Which ticket, pull request, and stage a session works, from when | The command that says so; the ticket's marker comments; the session's clock file on the machine | No stated limit | The envelope of every event; `ticket.status`; `pr.ticket` | The envelope and `pr.ticket`: yes |
+| A cloud run's kind, start, and end                               | The Session job and Publish                                                                     | The run's logs  | `stage.ended`; its start is not sent                      | No                                |
+
+### GitHub holds what happened to the ticket and the pull request
+
+| Fact                                                | Where it is recorded                       | Kept                    | Sent today                                                 | Read by the app today |
+| --------------------------------------------------- | ------------------------------------------ | ----------------------- | ---------------------------------------------------------- | --------------------- |
+| A ticket closed or reopened                         | The issue                                  | No stated limit         | `ticket.state`, by a job that re-reads 180 days            | Yes                   |
+| A pull request opened, ready, draft, merged, closed | The pull request and its timeline          | No stated limit         | `pr.state`, only when a session runs the command           | No: discarded         |
+| Checks and statuses, with their times               | Check runs, workflow runs, commit statuses | 90 days by default (A7) | `ci.result`, only when a session waits on the checks       | No                    |
+| A card's moves on the board                         | The issue's timeline, in GraphQL only      | No stated limit         | `ticket.status` `ready`, only from `lunamill ticket ready` | No                    |
+| Reviews                                             | The pull request's reviews                 | No stated limit         | Not sent                                                   | No                    |
+
+## 3. The constraints
+
+### Sessions
+
+- **S1. The transcript format is not a supported interface.** "The entry
+  format is internal to Claude Code and changes between versions, so
+  scripts that parse these files directly can break on any release."
+  (**doc**, sessions) Every spend and working-time number Lunamill sends
+  is read from those files (**code**, `src/lib/usage.mts`,
+  `src/lib/active-time.mts`).
+- **S2. Transcripts are deleted after 30 days by default** (**doc**, data
+  usage).
+- **S3. On a machine, Lunamill runs only when a session runs one of its
+  commands.** Nothing of Lunamill's runs when a session just ends. Claude
+  Code has hooks for it: `Stop` after each turn, though not after an
+  interrupt, and `SessionEnd`, with 1.5 seconds to finish. Both get the
+  session's ID and its transcript's path. The docs do not say whether
+  `SessionEnd` runs when a terminal closes or the process is killed
+  (**doc**, hooks).
+- **S4. In the cloud, the session has no network and no key.** The
+  Session job reads what it left, and Publish sends (**code**,
+  `src/session-run.mts`, `src/telemetry/publish.mts`). A run stopped with
+  SIGTERM "records no result" (**doc**, headless).
+- **S5. Claude Code exports each request itself.** With its telemetry on,
+  a headless run on Claude Code 2.1.310 sent one `api_request` event per
+  request, with the request's ID, model, cost, and token counts, cache
+  writes split into five-minute and one-hour kinds, and `skill.name` on
+  the request a skill made. It also sent an `active_time` counter
+  (**live**, 2026-12-02). Its limits:
+  - An agent a repository defines is named `"custom"`, and a third-party
+    plugin's skill `"third-party"` (**doc**, monitoring). Not tried live.
+  - It sends to an HTTP endpoint. The console exporter printed nothing in
+    a headless run (**live**, 2026-12-02).
+  - It carries account fields and prompt fields, which Lunamill must not
+    forward.
+  - Whether a cloud run's sandbox can use it is not tried.
+- **S6. A headless run's own totals are estimates.** "`total_cost_usd`
+  and `costUSD` fields are client-side estimates, not authoritative
+  billing data." (**doc**, cost tracking)
+
+### GitHub Actions, in the customer's repository
+
+- **A1. No workflow starts when GitHub Actions' own checks finish.** "To
+  prevent recursive workflows, this event does not trigger workflows if
+  the check suite was created by GitHub Actions." (**doc**, workflow
+  events)
+- **A2. No workflow starts when a card moves.** `projects_v2_item` is not
+  among the events that trigger workflows (**doc**, workflow events).
+- **A3. The workflow's own token cannot see a board.** "`GITHUB_TOKEN` is
+  scoped to the repository level and cannot access projects." (**doc**,
+  automating projects) A workflow's token got no moves back for an issue
+  on an organization's board, where an owner's token got both (**live**,
+  2026-12-02).
+- **A4. That token gets 1,000 requests an hour for the repository,**
+  shared with every other job, the verdict and the merge policy among
+  them (**doc**, rate limits).
+- **A5. On a review, a checkout with no `ref` takes the pull request's
+  code,** `refs/pull/N/merge` (**doc**, workflow events). A job that
+  holds a key pins its checkout to the default branch.
+- **A6. Every run is the customer's runner time, and every new trigger or
+  job changes the workflow file in every repository** (**code**,
+  `src/workflow-files.mts`, `.github/workflows/run.yml`).
+- **A7. Checks, workflow runs, and commit statuses are deleted after 90
+  days by default,** since 2026-10-01, and a repository may set less
+  (**doc**, Actions settings). A fact read from them is read within that
+  time or lost.
+
+### GitHub Apps and webhooks
+
+- **W1. An App can subscribe to pull requests, reviews, issues, check
+  runs, check suites, and workflow runs** (**doc**, webhook events). The
+  docs do not say whether a check suite GitHub Actions created is
+  delivered to an App. **Not known.**
+- **W2. Card moves are an organization's event, in public preview.**
+  `projects_v2_item` is listed for organizations only, though the same
+  page names the App permission to subscribe. A board a user owns sends
+  no webhook, and the REST API refuses an App's token for it (**doc**,
+  webhook events, projects). Whether an App receives it is **not known.**
+- **W3. A webhook can be lost.** "GitHub does not automatically redeliver
+  failed webhook deliveries." A delivery can be asked for again for 3
+  days, order is not kept, and a server has 10 seconds to answer (**doc**,
+  failed deliveries, troubleshooting). So a webhook can say that
+  something changed. It cannot be the record.
+- **W4. An installation's token gets at least 5,000 requests an hour,**
+  and can read an organization's boards (**doc**, rate limits, projects).
+  Whether it can read a card's moves from an issue's timeline is **not
+  known**: for GraphQL, "you should test that your app has the required
+  permissions."
+- **W5. lunamill.ai reaches GitHub for sign-in alone,** and asks for no
+  scope (**code**, lunamill.ai `apps/app/src/github.ts`).
+
+### lunamill.ai
+
+- **L1. An event of a type the app's copy lacks is rejected. A field it
+  lacks is dropped, and no rebuild brings it back** (**code**,
+  `src/schema.mts`, lunamill.ai `packages/db/src/ingest.ts`).
+- **L2. An event is stored once for its ID.** The same fact under another
+  ID counts twice (**code**, `ingest.ts`).
+- **L3. The app reads 4 of the 11 event types:** `session.usage`,
+  `session.active`, `ticket.state`, and `pr.ticket`. It discards
+  `pr.state`, and reads nothing inside `stage.started`, `stage.ended`,
+  `ticket.status`, `ci.result`, `reviewer.run`, or `review.round`
+  (**code**, lunamill.ai `packages/db/src/rollup.ts`).
+- **L4. The app takes `at` as when the thing happened.** All of a
+  window's spend lands on the UTC day of its event's `at` (**code**,
+  `rollup.ts`).
+- **L5. Every rollup can be rebuilt from the stored events,** which are
+  never changed or deleted (**code**, `rollup.ts`, migration 001).
+- **L6. Nothing compares the app's numbers with another source**
+  (**code**: no such test or job in either repository).
+- **L7. The app deploys its copy of the schema before a Lunamill release
+  that sends something new** (**code**, lunamill.ai
+  `scripts/sync-telemetry.sh`).
+
+## 4. What is wrong today
+
+1. **A fact GitHub holds is sent only if a session's command runs near
+   it.** A merge is sent by `lunamill pr watch`, a move to Ready by
+   `lunamill ticket ready`, and CI's result by `lunamill pr wait-checks`.
+   With no session there, the fact is never sent. lunamill.ai#36,
+   lunamill.ai#37, and #175 are this one defect.
+2. **Most events get a random ID.** A fact sent twice, by a second run or
+   a second sender, counts twice (L2). Only `ticket.state` has an ID made
+   from its fact.
+3. **`at` means "sent" on most events and "happened" on one,** and the
+   app reads every one as "happened" (L4).
+4. **Usage is sent as a window's totals, at a checkpoint.**
+   - What a session does after its last checkpoint is never sent.
+   - Which ticket, pull request, and stage the spend belongs to is fixed
+     when it is sent. Getting it wrong meant SQL against production
+     (lunamill.ai#37).
+5. **The session half stands on an internal file format** (S1), with
+   nothing checking its numbers against Claude Code's own.
+6. **There is no audit** (L6). Every defect so far was found by a person
+   looking at the dashboard.
+7. **Seven event types are sent that nothing reads** (L3), while the
+   app's open tickets wait on Lunamill tickets, and those on the app's.
+
+## 5. Proposed rules
+
+- **R1. One record for each fact.** Section 2 names it. A fact is sent by
+  reading its record, never because a command happened to run. A command
+  that knows a fact may send it at once, as the same fact.
+- **R2. An event's ID is made from its fact.** The same fact has the same
+  ID whoever sends it and however often.
+- **R3. `at` is when it happened.** A fact that spans time carries its
+  start and its end.
+- **R4. Every sender can run again and lose nothing.** Each says how far
+  back it re-reads, inside what its record keeps (S2, A7).
+- **R5. What work was for is its own fact.** Usage is sent with its
+  session and its time. "This session worked this ticket, pull request,
+  and stage, from this time" is sent beside it, and the app joins them.
+  Changing what work was for is then one corrected fact, not surgery.
+  This rule rests on decision D3.
+- **R6. A new source's fields are dropped unless the schema lists them,**
+  as today.
+- **R7. An audit exists.** For a repository and a period, it reads the
+  records again and compares them with what the app holds.
+- **R8. No event without a reader.** An event type ships with the rollup
+  that reads it, and one fixture tests both.
+- **R9. A ticket rests on no platform fact that is not in section 3,**
+  with its source.
+
+## 6. Decisions still open
+
+### D1. Where GitHub's record is read
+
+W3 means a re-read of GitHub is needed whichever way is chosen. The
+decision is where that re-read runs, and with whose token.
+
+|                           | A. A job in the customer's Actions                                  | B. lunamill.ai, through a GitHub App                                             |
+| ------------------------- | ------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+| What a customer does      | Nothing new                                                         | Installs lunamill.ai's App on the organization or account                        |
+| What lunamill.ai may read | Nothing                                                             | Issues, pull requests, checks, and boards, as metadata                           |
+| How soon a fact shows     | At the job's next run: a pull request event, or a schedule (A1, A2) | Within minutes where a webhook arrives (W1, W2 not known), else its next re-read |
+| Cost to the customer      | Runner time and the repository's 1,000 requests an hour (A4, A6)    | None                                                                             |
+| An organization's board   | Needs the board's token in the job (A3)                             | Readable (W4); moves from the timeline not known                                 |
+| A board a user owns       | Needs the board's token in the job                                  | No webhook, and no App token over REST (W2)                                      |
+| A new fact later          | A workflow change in every repository, and a release (A6)           | A deploy of lunamill.ai                                                          |
+| Jira                      | The same job, through the ticket adapter                            | A second integration                                                             |
+| Without lunamill.ai's App | Works                                                               | No GitHub-held facts                                                             |
+
+A third place, a person's machine with their own sign-in, can run the
+same re-read beside either, as `lunamill ticket ready` would for its own
+move.
+
+### D2. How a session's usage is read
+
+- **Keep the transcripts,** and add a check that fails when Claude Code
+  changes their format: a real, small session whose parsed totals must
+  equal Claude Code's own (S5, S6). They hold every agent's name and need
+  nothing running beside the session.
+- **Take Claude Code's export.** It is supported and per request (S5). It
+  needs something listening on the machine or in the Session job, hides a
+  repository's own agents' names, and is not tried in the cloud.
+- **Both:** the transcripts as the record, the export as the check.
+
+### D3. What a usage event is
+
+- **A window's totals,** as today, with an ID made from the session and
+  the window.
+- **One event for each request,** with the request's own ID, and what the
+  work was for sent apart (R5). A session that never reaches a checkpoint
+  still has its spend, shown as not yet placed.
+
+### D4. A board a user owns
+
+GitHub sends no webhook for it and refuses an App's token over REST (W2).
+Either its moves need a person's token, or they are not shown.
+
+## 7. Checks these decisions wait on
+
+None is run yet. The first four need a scratch GitHub App.
+
+1. Does an App receive `check_suite` `completed` for a run GitHub Actions
+   made? (W1)
+2. Does an App receive `projects_v2_item`, and what do `from` and `to`
+   hold for a Status change? (W2)
+3. Can an installation's token read `ProjectV2ItemStatusChangedEvent`
+   from an issue's timeline? (W4)
+4. How long after a merge does `pull_request` `closed` arrive? (W3)
+5. Does Claude Code's export work inside a cloud run's sandbox, and what
+   does it name an agent from `.claude/agents/`? (S5)
+6. Does `SessionEnd` run when a terminal closes, and when the process is
+   killed? (S3)
+
+## 8. What this means for open work
+
+- **#175** is parked on its branch, unpushed. Its window starts and stage
+  starts fit R3. Its job that re-reads pull requests and its board read
+  are option A of D1, built before D1 was decided.
+- **#171** would read skills and agents from the transcripts. D2 decides
+  whether it should.
+- **#153**, the setting that turns telemetry off, stands apart from every
+  decision here.
+- **lunamill.ai#45, #46, and #47** each wait on facts section 2 shows as
+  unread or unsent. Each is cut again once D1 to D3 are decided, with its
+  reader (R8).
+
+## Sources
+
+- sessions: https://code.claude.com/docs/en/sessions.md
+- data usage: https://code.claude.com/docs/en/data-usage.md
+- hooks: https://code.claude.com/docs/en/hooks.md
+- headless: https://code.claude.com/docs/en/headless.md
+- monitoring: https://code.claude.com/docs/en/monitoring-usage.md
+- cost tracking: https://code.claude.com/docs/en/agent-sdk/cost-tracking.md
+- workflow events: https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
+- automating projects: https://docs.github.com/en/issues/planning-and-tracking-with-projects/automating-your-project/automating-projects-using-actions
+- rate limits: https://docs.github.com/en/rest/using-the-rest-api/rate-limits-for-the-rest-api
+- Actions settings: https://docs.github.com/en/repositories/managing-your-repositorys-settings-and-features/enabling-features-for-your-repository/managing-github-actions-settings-for-a-repository
+- webhook events: https://docs.github.com/en/webhooks/webhook-events-and-payloads
+- projects: https://docs.github.com/en/rest/projects/items
+- failed deliveries: https://docs.github.com/en/webhooks/using-webhooks/handling-failed-webhook-deliveries
+- troubleshooting: https://docs.github.com/en/webhooks/testing-and-troubleshooting-webhooks/troubleshooting-webhooks
