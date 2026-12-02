@@ -1412,6 +1412,32 @@ describe("a cloud run's events", () => {
     ).toMatchObject({ input: 1_204_317 });
   });
 
+  it("adds every model's totals up before it compares, and sends a total for each when no request was read", () => {
+    const haiku = {
+      model: "claude-haiku-5-5",
+      input: 100,
+      output: 0,
+      cacheRead: 0,
+      cacheWrite: 0,
+    };
+    const opus = usage().claude[0]!;
+    // One request of 115 tokens, against 15 on one model and 100 on another.
+    const whole = made(
+      usage({
+        requests: [request("11111111-1111-5111-8111-111111111111", 101)],
+        claude: [opus, haiku],
+      }),
+    );
+    expect(whole.notes).toEqual([]);
+
+    const none = made(usage({ requests: [], claude: [opus, haiku] }));
+    expect(
+      none.events
+        .filter((e) => e.type === "session.usage")
+        .map((e) => (e.data as { model: string }).model),
+    ).toEqual(["claude-opus-5-5", "claude-haiku-5-5"]);
+  });
+
   it("compares nothing when the session left no last word", () => {
     expect(made(usage({ claude: [] })).notes).toEqual([]);
   });

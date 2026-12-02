@@ -1,6 +1,16 @@
-import { readFileSync } from "node:fs";
+import { spawnSync } from "node:child_process";
+import {
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { load } from "js-yaml";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { check } from "../scripts/usage-check.mts";
 import type { TranscriptFile } from "../src/lib/usage.mts";
 
@@ -119,6 +129,49 @@ describe("the usage check's comparison", () => {
       ok: false,
       lines: ["✗ Claude Code's answer holds no session and totals to compare."],
     });
+  });
+});
+
+describe("the usage check, run as the workflow runs it", () => {
+  let dir = "";
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  const run = (given: string) => {
+    dir = mkdtempSync(join(tmpdir(), "usage-check-"));
+    mkdirSync(join(dir, "claude", "projects", "p"), { recursive: true });
+    writeFileSync(
+      join(dir, "claude", "projects", "p", "s1.jsonl"),
+      transcript()[0]!.text,
+    );
+    writeFileSync(join(dir, "answer.json"), given);
+    return spawnSync(
+      process.execPath,
+      [
+        fileURLToPath(new URL("../scripts/usage-check.mts", import.meta.url)),
+        join(dir, "answer.json"),
+      ],
+      {
+        env: { ...process.env, CLAUDE_CONFIG_DIR: join(dir, "claude") },
+        encoding: "utf8",
+      },
+    );
+  };
+
+  it("exits 0 and prints each count when they are Claude Code's own", () => {
+    const r = run(answer());
+
+    expect(r.stdout.trim().split("\n")).toEqual([
+      "Session s1: 2 requests in its transcript.",
+      "✓ in: 4",
+      "✓ out: 78",
+      "✓ read from the cache: 61,269",
+      "✓ written to the cache: 16,209",
+    ]);
+    expect(r.status).toBe(0);
+  });
+
+  it("exits 1 when a count differs", () => {
+    expect(run(answer({ outputTokens: 9 })).status).toBe(1);
   });
 });
 

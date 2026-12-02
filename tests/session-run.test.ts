@@ -575,6 +575,20 @@ describe("what a session in the cloud hands on for telemetry", () => {
     ]);
   });
 
+  it.each<[typeof run.kind, string]>([
+    ["build", "lunamill-build"],
+    ["answer", "lunamill-address-review"],
+    ["conflict", "lunamill-resolve-conflicts"],
+    ["dependency", "lunamill-deps"],
+  ])("ends a %s run's %s with the session", async (kind, skill) => {
+    const { usage } = await ran((id) => transcript(id, skill), kind);
+
+    expect(usage.runs[0]).toMatchObject({
+      name: skill,
+      ends: [{ at: at(4), ended: "exact" }],
+    });
+  });
+
   it("ends another kind's skill at its own end mark", async () => {
     const { usage } = await ran(
       (id) => transcript(id, "lunamill-address-review"),

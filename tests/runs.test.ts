@@ -102,6 +102,19 @@ class Transcript {
     return at;
   }
 
+  /** A `Skill` call whose result is an error, with instructions after it. */
+  erroredSkill(id: string, name: string): void {
+    this.call("Skill", id, { skill: name });
+    this.result(id, "Interrupted", true);
+    this.loaded(`${REPO}/.claude/skills/${name}`, "Do it.", id);
+  }
+
+  /** A `Skill` call that answers and loads no instructions. */
+  emptySkill(id: string, name: string): void {
+    this.call("Skill", id, { skill: name });
+    this.result(id, `Launching skill: ${name}`);
+  }
+
   /** A skill a person typed; the time of their entry. */
   typed(name: string, o: { dir?: string; marked?: boolean } = {}): string {
     const at = this.push({
@@ -191,6 +204,19 @@ describe("where a run starts", () => {
     expect(runsIn([main(t)], where())).toEqual([]);
   });
 
+  it("starts no run for a Skill call whose result is an error, though instructions follow it", () => {
+    const t = new Transcript();
+    t.erroredSkill("toolu_x", "lint");
+    expect(runsIn([main(t)], where())).toEqual([]);
+  });
+
+  it("starts no run for a Skill call that answers and loads no instructions", () => {
+    const t = new Transcript();
+    t.emptySkill("toolu_x", "lint");
+    t.bash("toolu_b", "ls", "a");
+    expect(runsIn([main(t)], where())).toEqual([]);
+  });
+
   it("starts an agent at its transcript's first entry, named by its type, and ends it exactly at its last", () => {
     const t = new Transcript();
     t.agent("toolu_a1");
@@ -249,6 +275,15 @@ describe("where a run comes from", () => {
     ).toMatchObject({ source: "plugin", name: "acme:lint" });
   });
 
+  it("names an allowed plugin's skill plugin:skill when it was called by its bare name", () => {
+    expect(
+      skillFrom(
+        "/home/me/.claude/plugins/cache/official/acme/1.0.0/skills/lint",
+        "lint",
+      ),
+    ).toMatchObject({ source: "plugin", name: "acme:lint" });
+  });
+
   it("is built-in for a skill from a bundled-skills folder", () => {
     expect(
       skillFrom("/opt/claude/bundled-skills/dataviz", "dataviz"),
@@ -295,6 +330,30 @@ describe("where a run comes from", () => {
     ],
   ])("gives %s its source", (_, meta, source) => {
     expect(agentFrom(meta)).toMatchObject({ source, name: meta.agentType });
+  });
+
+  it.each([
+    "general-purpose",
+    "Explore",
+    "Plan",
+    "fork",
+    "web-fetch",
+    "claude-code-guide",
+    "statusline-setup",
+  ])(
+    "is built-in for the coding agent's own %s with no isBuiltIn",
+    (agentType) => {
+      expect(agentFrom({ agentType })).toMatchObject({
+        source: "built-in",
+        name: agentType,
+      });
+    },
+  );
+
+  it("is personal for an agent with one of those names that is marked not built in", () => {
+    const run = agentFrom({ agentType: "Explore", isBuiltIn: false });
+    expect(run.source).toBe("personal");
+    expect(run.name).toBeUndefined();
   });
 
   it.each<[string, AgentMeta | null]>([
@@ -483,16 +542,37 @@ describe("where a skill ends", () => {
     expect(runs.get("toolu_b")!.ends).toEqual([]);
   });
 
-  it("starts new work at claim: the skill running it has no parent, and what was open before it ends at its start", () => {
+  it.each(["lunamill ticket claim 13", "lunamill ticket refining 13"])(
+    "starts new work at %s: the skill running it has no parent, and what was open before it ends at its start",
+    (command) => {
+      const t = new Transcript();
+      t.skill("toolu_r", "lunamill-refine", { marked: true });
+      const b = t.skill("toolu_b", "lunamill-build", { marked: true });
+      t.agent("toolu_a");
+      t.bash("toolu_c", command, "ok");
+      const runs = byRun(runsIn([main(t)], where()));
+      expect(runs.get("toolu_b")!.parent).toBeNull();
+      expect(runs.get("toolu_b")!.ends).toEqual([]);
+      expect(endOf(runs.get("toolu_r"))).toEqual({ at: b, ended: "rule" });
+    },
+  );
+
+  it("moves a marked skill's end to a second end mark naming it", () => {
     const t = new Transcript();
-    t.skill("toolu_r", "lunamill-refine", { marked: true });
-    const b = t.skill("toolu_b", "lunamill-build", { marked: true });
-    t.agent("toolu_a");
-    t.bash("toolu_c", "lunamill ticket claim 13", "claimed");
-    const runs = byRun(runsIn([main(t)], where()));
-    expect(runs.get("toolu_b")!.parent).toBeNull();
-    expect(runs.get("toolu_b")!.ends).toEqual([]);
-    expect(endOf(runs.get("toolu_r"))).toEqual({ at: b, ended: "rule" });
+    t.skill("toolu_b", "lunamill-build", { marked: true });
+    t.bash(
+      "toolu_m1",
+      "lunamill skill end lunamill-build",
+      "ended lunamill-build",
+    );
+    const second = t.bash(
+      "toolu_m2",
+      "lunamill skill end lunamill-build && lunamill pr cost 7",
+      "ended lunamill-build\nposted",
+    );
+    expect(runsIn([main(t)], where())[0]!.ends).toEqual([
+      { at: second, ended: "skill-end" },
+    ]);
   });
 
   it("leaves a skill open at a command's send, and ends it at the session's last entry when the session has ended", () => {
@@ -519,6 +599,24 @@ describe("where a skill ends", () => {
       where({ cloudSkill: "lunamill-build", final: true }),
     );
     expect(run!.ends).toEqual([{ at: last, ended: "exact" }]);
+  });
+  it("ends the first run of a cloud run's own skill with the session, and a later run of it as any other", () => {
+    const t = new Transcript();
+    t.skill("toolu_b", "lunamill-build", { marked: true });
+    t.skill("toolu_b2", "lunamill-build", { marked: true });
+    const mark = t.bash(
+      "toolu_m",
+      "lunamill skill end lunamill-build",
+      "ended lunamill-build",
+    );
+    const last = t.say("done");
+    const runs = byRun(
+      runsIn([main(t)], where({ cloudSkill: "lunamill-build", final: true })),
+    );
+    expect(runs.get("toolu_b")!.ends).toEqual([{ at: last, ended: "exact" }]);
+    expect(runs.get("toolu_b2")!.ends).toEqual([
+      { at: mark, ended: "skill-end" },
+    ]);
   });
 });
 
@@ -551,6 +649,27 @@ describe("what a run ran inside", () => {
       ),
     );
     expect(runs.get("toolu_a")!.parent).toBe("toolu_d");
+  });
+
+  it("nests an agent under the agent that called it with no skill open", () => {
+    const t = new Transcript();
+    t.agent("toolu_a");
+    const a = new Transcript(Date.UTC(2026, 11, 2, 23, 0, 0));
+    a.agent("toolu_a2");
+    const a2 = new Transcript(Date.UTC(2026, 11, 2, 23, 5, 0));
+    a2.say();
+    const runs = byRun(
+      runsIn(
+        [
+          main(t),
+          sub("x", a, { agentType: "Explore", toolUseId: "toolu_a" }),
+          sub("y", a2, { agentType: "Plan", toolUseId: "toolu_a2" }),
+        ],
+        where(),
+      ),
+    );
+    expect(runs.get("toolu_a")!.parent).toBeNull();
+    expect(runs.get("toolu_a2")!.parent).toBe("toolu_a");
   });
 
   it("nests a skill or agent an agent started under that agent, and keeps a background agent's parent after its skill ends", () => {

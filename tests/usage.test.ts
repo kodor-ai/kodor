@@ -406,6 +406,25 @@ describe("requestsOf", () => {
     }
   });
 
+  it("gives a request both transcripts hold to the agent when the agent's entry for it is the earlier", () => {
+    const parent = main(
+      reply("req_1", "2026-12-02T22:00:09Z", 5),
+      user("2026-12-02T22:00:10Z"),
+    );
+    const child = agent(
+      "a1",
+      reply("req_1", "2026-12-02T22:00:01Z", 5),
+      user("2026-12-02T22:00:02Z"),
+    );
+    for (const files of [
+      [parent, child],
+      [child, parent],
+    ])
+      expect(requestsOf(files).map((r) => [r.ids.requestId, r.agent])).toEqual([
+        ["req_1", "toolu_a1"],
+      ]);
+  });
+
   it("makes a request's ID from the message's ID, then the entry's, without a request ID", () => {
     const got = requestsOf([
       main(

@@ -602,6 +602,34 @@ describe("lunamill telemetry report: cloud runs whose send failed", () => {
     expect(log.filter((l) => l.startsWith("keptFiles"))).toHaveLength(1);
   });
 
+  it("reads the files every kind of cloud run kept", async () => {
+    const ids = [
+      A1,
+      A2,
+      A3,
+      "44444444-4444-5444-8444-444444444444",
+      "55555555-5555-5555-8555-555555555555",
+    ];
+    const { f, calls } = fakeFetch();
+    await report({
+      fetch: f,
+      tickets: [],
+      env: actions,
+      kept: ["build", "answer", "conflict", "dependency", "review"].map(
+        (kind, i) => ({
+          ...kept(9001 + i, 1, event(ids[i]!)),
+          name: `lunamill-unsent-${kind}`,
+        }),
+      ),
+    });
+
+    expect(
+      sentEvents(calls)
+        .map((e) => e.id)
+        .sort(),
+    ).toEqual(ids);
+  });
+
   it("reads the runs of the last D days with --days D, and writes one event from one run so", async () => {
     const { out } = await report({
       argv: ["--days", "2"],
