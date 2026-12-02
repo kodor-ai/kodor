@@ -303,7 +303,7 @@ and he expects a ticket system added later to need telemetry built
 again.
 He also decided which runs carry the re-read that takes its place:
 column 1 of the table below. How the re-read works is proposed, and
-rests on rules he has not yet approved.
+rests on the rules of section 5, which he has not yet approved.
 
 Swarmia, which reads a customer's GitHub itself, asks for an App with
 "issues (read-only)", "projects (read-only)", "Git contents
@@ -371,8 +371,8 @@ an ID.
   sends each tool's input to that listener.
 - **Both:** the transcripts as the record, the export as the check.
 
-**Recommended: keep the transcripts as the record, and check them against
-Claude Code's own numbers.** On a machine nothing listens for an export,
+**Decided by the owner, 2026-12-02: keep the transcripts as the record,
+and check them against Claude Code's own numbers.** On a machine nothing listens for an export,
 and a transcript is still there after a session is killed (S3). A cloud
 run already has both a transcript and Claude Code's own totals, so each
 run can compare them and say when they part. Two additions close what is
@@ -388,7 +388,7 @@ that ended with no hook, inside the 30 days a transcript lasts (S2).
   work was for sent apart (R5). A session that never reaches a checkpoint
   still has its spend, shown as not yet placed.
 
-**Recommended: one event for each request.** It is what makes a second
+**Decided by the owner, 2026-12-02: one event for each request.** It is what makes a second
 send harmless (R2) and a sweep possible (R4), and what lets a correction
 to what work was for be one fact (R5). Of 17 recent sessions on one
 machine, the median made 71 requests and the largest 504, so a session is
@@ -396,7 +396,7 @@ a handful of batches of 100 (**live**, 2026-12-02).
 
 ### D4. A board a user owns
 
-**Recommended: read with the board's own token,** which the board sync
+**Decided by the owner, 2026-12-02: read with the board's own token,** which the board sync
 on such a board already holds (A8). Whether that token gets a card's
 moves back for a board a user owns is not checked: A3's check was of an
 organization's board.
@@ -438,11 +438,11 @@ Not checked:
   sends (R8).
 - **#171** would read skills and agents from the transcripts, and add a
   command to mark where a skill ends. Claude Code names the skill on each
-  request itself (S5). D2 and D3 decide what #171 still has to build.
+  request itself (S5). What #171 still has to build follows from D2 and D3.
 - **#153**, the setting that turns telemetry off, stands apart from every
   decision here.
 - **lunamill.ai#45, #46, and #47** each wait on facts section 2 shows as
-  unread or unsent. Each is cut again once D2 and D3 are decided, with its
+  unread or unsent. Each is cut again against D1 to D3, with its
   reader (R8).
 
 ## Sources
