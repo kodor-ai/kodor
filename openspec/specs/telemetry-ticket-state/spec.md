@@ -8,12 +8,12 @@ Whether each ticket is done, as its ticket system says: the `ticket.state` event
 
 ### Requirement: Which tickets are sent
 
-Lunamill SHALL behave as this line says: When `lunamill telemetry tickets` runs with telemetry on, it sends one `ticket.state` event for each ticket with the lunamill label that its ticket system shows closed in the last 180 days, and one for each ticket with the label that is open after being reopened, however long ago it was reopened.
+Lunamill SHALL behave as this line says: When `lunamill telemetry report` runs with telemetry on, it sends one `ticket.state` event for each ticket with the lunamill label that its ticket system shows closed in the last 180 days, and one for each ticket with the label that is open after being reopened, however long ago it was reopened. Each one's state, time, and `id` are as before.
 
 #### Scenario: Which tickets are sent
 
-- **WHEN** `lunamill telemetry tickets` runs with telemetry on
-- **THEN** it sends one `ticket.state` event for each ticket with the lunamill label that its ticket system shows closed in the last 180 days, and one for each ticket with the label that is open after being reopened, however long ago it was reopened.
+- **WHEN** `lunamill telemetry report` runs with telemetry on
+- **THEN** it sends one `ticket.state` event for each ticket with the lunamill label that its ticket system shows closed in the last 180 days, and one for each ticket with the label that is open after being reopened, however long ago it was reopened. Each one's state, time, and `id` are as before.
 
 ### Requirement: A ticket's state
 
@@ -60,33 +60,6 @@ Lunamill SHALL behave as this line says: It sends the events in the same run and
 - **WHEN** the app cannot be reached or refuses the request
 - **THEN** it prints the reason and exits 1, keeps none of the events for a later run, and neither sends nor removes any other event waiting to be sent from the machine.
 
-### Requirement: What a send prints
-
-Lunamill SHALL behave as this line says: When the app accepts the request, it prints `Sent N ticket states.`, or `No ticket states to send.` when there were none, and exits 0. When the app lists some of them as rejected, as an app that does not know `ticket.state` yet does, it prints `Sent N ticket states; the app rejected M.` and exits 0.
-
-#### Scenario: What a send prints
-
-- **WHEN** the app accepts the request
-- **THEN** it prints `Sent N ticket states.`, or `No ticket states to send.` when there were none, and exits 0; when the app lists some of them as rejected, it prints `Sent N ticket states; the app rejected M.` and exits 0.
-
-### Requirement: The job that reports ticket states
-
-Lunamill SHALL behave as this line says: A job named "Report ticket states" in `run-tickets.yml` runs it when a pull request from the repository itself, not Dependabot's, closes; at the nightly 07:00 UTC run; and when the board sync is started by hand. It runs after "Sync the board" when that runs, and whether or not the repository has the board part on.
-
-#### Scenario: The job that reports ticket states
-
-- **WHEN** a pull request from the repository itself, not Dependabot's, closes; the nightly 07:00 UTC run starts; or the board sync is started by hand
-- **THEN** a job named "Report ticket states" in `run-tickets.yml` runs it, after "Sync the board" when that runs, and whether or not the repository has the board part on.
-
-### Requirement: The job's token and permissions
-
-Lunamill SHALL behave as this line says: Only that job gets the telemetry token, and it may only read the repository's contents and issues.
-
-#### Scenario: The job's token and permissions
-
-- **WHEN** `run-tickets.yml` runs
-- **THEN** only the "Report ticket states" job gets the telemetry token, and it may only read the repository's contents and issues.
-
 ### Requirement: The ticket.state event
 
 Lunamill SHALL behave as this line says: `validateEvent` accepts a `ticket.state` event whose `data.state` is `open`, `completed`, or `not planned`, and refuses any other.
@@ -96,11 +69,56 @@ Lunamill SHALL behave as this line says: `validateEvent` accepts a `ticket.state
 - **WHEN** `validateEvent` checks a `ticket.state` event
 - **THEN** it accepts one whose `data.state` is `open`, `completed`, or `not planned`, and refuses any other.
 
-### Requirement: The command is hidden
+### Requirement: Moves to Ready from the board sync
 
-Lunamill SHALL behave as this line says: `lunamill --help` and the docs do not show `lunamill telemetry tickets`, as for the rest of `lunamill telemetry`.
+Lunamill SHALL behave as this line says: When the board sync succeeded in the same workflow run, `lunamill telemetry report` also sends one `ticket.status` with `to` `ready`, `from` null, and stage `refine` for each move of a ticket with the lunamill label to the board's Ready column in the last 180 days, as the board sync's job read them, with the move's time as `at`.
 
-#### Scenario: The command is hidden
+#### Scenario: Moves to Ready from the board sync
 
-- **WHEN** a person reads `lunamill --help` or the docs
-- **THEN** neither shows `lunamill telemetry tickets`, as for the rest of `lunamill telemetry`.
+- **WHEN** the board sync succeeded in the same workflow run
+- **THEN** `lunamill telemetry report` also sends one `ticket.status` with `to` `ready`, `from` null, and stage `refine` for each move of a ticket with the lunamill label to the board's Ready column in the last 180 days, as the board sync's job read them, with the move's time as `at`.
+
+### Requirement: One ID for a move to Ready
+
+Lunamill SHALL behave as this line says: When a `ticket.status` to `ready` read from the board's record is sent, its `id` is made from the ticket's home repository, its key there, and `at`, so it is the same whoever sends it. The home is read from the event's own `repo` and `ticket`: a `ticket` written `owner/name#N` is ticket N of `owner/name`, and any other is that key in `repo`.
+
+#### Scenario: One ID for a move to Ready
+
+- **WHEN** a `ticket.status` to `ready` read from the board's record is sent
+- **THEN** its `id` is made from the ticket's home repository, its key there, and `at`, so it is the same whoever sends it. The home is read from the event's own `repo` and `ticket`: a `ticket` written `owner/name#N` is ticket N of `owner/name`, and any other is that key in `repo`.
+
+### Requirement: Moves that were not handed over
+
+Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
+
+#### Scenario: Moves that were not handed over
+
+- **WHEN** the board sync failed, or it succeeded and `LUNAMILL_READY_MOVES` is not set or is not the list the board job writes
+- **THEN** the command prints `✗ Could not read the board's moves: the board sync failed.` for a failed sync, and `✗ Could not read the board's moves: the board sync did not hand them over.` otherwise, and goes on as a failed read does. An empty list is no moves to send, and prints no line. When the board sync was skipped or canceled, there are no moves to send and no line about them.
+
+### Requirement: Moves read outside GitHub Actions
+
+Lunamill SHALL behave as this line says: When the command runs outside GitHub Actions, it reads the board with the person's sign-in, then the moves. When that sign-in cannot read the board, it prints `✗ Could not read the board's moves: your sign-in can't see board B.`, with the board's number, and goes on as a failed read does. With the board part off it reads no moves and prints no line about them.
+
+#### Scenario: Moves read outside GitHub Actions
+
+- **WHEN** the command runs outside GitHub Actions
+- **THEN** it reads the board with the person's sign-in, then the moves. When that sign-in cannot read the board, it prints `✗ Could not read the board's moves: your sign-in can't see board B.`, with the board's number, and goes on as a failed read does. With the board part off it reads no moves and prints no line about them.
+
+### Requirement: The board job reads the moves
+
+Lunamill SHALL behave as this line says: When the board sync's job runs, it reads the moves in a step of its own after "Write the board", with the token that step holds. A failure of that step does not fail the board sync.
+
+#### Scenario: The board job reads the moves
+
+- **WHEN** the board sync's job runs
+- **THEN** it reads the moves in a step of its own after "Write the board", with the token that step holds. A failure of that step does not fail the board sync.
+
+### Requirement: A move to Ready from ticket ready
+
+Lunamill SHALL behave as this line says: When telemetry is on and `lunamill ticket ready N` has moved the card, it reads ticket N's moves with the person's sign-in and puts one `ticket.status` for each in the machine's queue, as the board sync's moves are sent. It builds none from its own clock. Where the ticket system keeps no record of board moves, it sends as it does today.
+
+#### Scenario: A move to Ready from ticket ready
+
+- **WHEN** telemetry is on and `lunamill ticket ready N` has moved the card
+- **THEN** it reads ticket N's moves with the person's sign-in and puts one `ticket.status` for each in the machine's queue, as the board sync's moves are sent. It builds none from its own clock. Where the ticket system keeps no record of board moves, it sends as it does today.
