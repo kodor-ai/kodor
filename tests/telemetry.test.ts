@@ -160,6 +160,65 @@ describe("the event schema", () => {
     },
   );
 
+  it.each(["opened", "ready", "draft", "merged", "closed", "reopened"])(
+    "keeps a pull request's state %s, with or without whether it opened as a draft",
+    (state) => {
+      const pr = { ...event(), type: "pr.state" as const, pr: 31 };
+      for (const data of [
+        { state },
+        { state, draft: true },
+        { state, draft: false },
+      ])
+        expect(validateEvent({ ...pr, data })).toEqual({
+          ok: true,
+          event: { ...pr, data },
+        });
+    },
+  );
+
+  it.each([
+    ["state", { state: "waiting" }],
+    ["draft", { state: "opened", draft: "yes" }],
+  ])("refuses a pull request's %s it does not know", (_, data) => {
+    expect(
+      validateEvent({ ...event(), type: "pr.state", pr: 31, data }).ok,
+    ).toBe(false);
+  });
+
+  const ciRun = {
+    commit: "0123456789abcdef0123456789abcdef01234567",
+    workflow: "71234567",
+    start: "2026-11-29T11:58:00.000Z",
+    result: "passed",
+  };
+
+  it.each(["passed", "failed", "canceled", "skipped"])(
+    "keeps a CI attempt that %s",
+    (result) => {
+      const run = { ...event(), type: "ci.run" as const, pr: 31 };
+      expect(validateEvent({ ...run, data: { ...ciRun, result } })).toEqual({
+        ok: true,
+        event: { ...run, data: { ...ciRun, result } },
+      });
+    },
+  );
+
+  it.each([
+    ["no commit", { commit: undefined }],
+    ["no workflow", { workflow: undefined }],
+    ["a start that is not a time", { start: "soon" }],
+    ["a result it does not know", { result: "success" }],
+  ])("refuses a CI attempt with %s", (_, over) => {
+    expect(
+      validateEvent({
+        ...event(),
+        type: "ci.run",
+        pr: 31,
+        data: { ...ciRun, ...over },
+      }).ok,
+    ).toBe(false);
+  });
+
   it("refuses data a type requires and lacks", () => {
     expect(validateEvent({ ...event(), data: {} })).toEqual({
       ok: false,
