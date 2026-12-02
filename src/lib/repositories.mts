@@ -59,6 +59,18 @@ export function listIn(body: string): Listed[] | null {
   return list.length ? list : null;
 }
 
+/** Why a body given in FILE can't be written to a ticket, as its
+ * Repositories section is not a list, or null. */
+export function sectionRefusal(body: string, file: string): string | null {
+  try {
+    listIn(body);
+    return null;
+  } catch (error) {
+    if (!(error instanceof SectionError)) throw error;
+    return `${file}'s Repositories section: ${error.message}. ${HEADING} holds the list of repositories a ticket builds in, one "- owner/name" line each: give that section another heading.`;
+  }
+}
+
 const lineOf = (r: Listed) =>
   `- ${r.name}${r.after.map((name) => `, after ${name}`).join("")}`;
 

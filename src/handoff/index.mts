@@ -10,6 +10,7 @@
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { refuseBareTags } from "../guard-ticket-text.mts";
+import { sectionRefusal } from "../lib/repositories.mts";
 import { replaying, type Call, type On } from "./replay.mts";
 import {
   allow,
@@ -163,6 +164,11 @@ function textRefused(
   } catch (error) {
     return (error as Error).message;
   }
+  if (name === "ticket edit" || name === "ticket open")
+    for (const [file, body] of Object.entries(asked.files)) {
+      const refusal = sectionRefusal(body, file);
+      if (refusal) return refusal;
+    }
   const found =
     name === "pr open" || follows
       ? fault(wordsOf(may).join("\n\n"))

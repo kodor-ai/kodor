@@ -93,7 +93,12 @@ import {
   notBuildable,
   repositories,
 } from "./ticket-repositories.mts";
-import { sectionOf, withSection, wordOf } from "./lib/repositories.mts";
+import {
+  sectionOf,
+  sectionRefusal,
+  withSection,
+  wordOf,
+} from "./lib/repositories.mts";
 import type { CodeHost } from "./code-host/index.mts";
 import { costNote, measureSession, projectsDir } from "./lib/usage.mts";
 import type { CostNote, Measured } from "./lib/usage.mts";
@@ -368,8 +373,14 @@ const sameComment =
   (a: string, b: string): boolean =>
     t.sameComment ? t.sameComment(a, b) : a === b;
 
-/** A ticket's repositories keep a build of it from starting here. */
-class NotBuildable extends Error {}
+/** A command that writes nothing and says why, on one `✗` line. */
+class Refused extends Error {}
+
+/** Refuses a body that uses the Repositories heading for anything else. */
+function refuseUnreadSection(body: string, file: string): void {
+  const refusal = sectionRefusal(body, file);
+  if (refusal) throw new Refused(refusal);
+}
 
 /** What the ticket's repositories ask of this checkout. */
 const place = (d: Ctx) => ({
@@ -417,7 +428,7 @@ async function claim(issue: Key, who: Identity, d: Ctx) {
   }
   if (fault !== null) {
     await stopUnattended(fault);
-    throw new NotBuildable(fault);
+    throw new Refused(fault);
   }
 
   const mine = await post(d, issue, { kind: "claim", who });
@@ -797,7 +808,14 @@ async function ticketCommand(
       let body = d.readFile(file);
       refuseBareTags(body);
       if (command === "edit") {
-        const section = sectionOf((await t.read(ticket)).body);
+        refuseUnreadSection(body, file);
+        const had = (await t.read(ticket)).body;
+        // A section that can't be read is not carried over, so an edit
+        // can take it out.
+        const section =
+          d.fromCloudSession || !sectionRefusal(had, "")
+            ? sectionOf(had)
+            : null;
         if (
           section ? d.fromCloudSession || !sectionOf(body) : d.fromCloudSession
         )
@@ -828,6 +846,7 @@ async function ticketCommand(
       const body = d.readFile(file);
       refuseBareTags(title);
       refuseBareTags(body);
+      refuseUnreadSection(body, file);
       const labels = [
         ...new Set([
           ...options(args, "--label").map((l) => labelOf(names, l)),
@@ -1140,7 +1159,7 @@ async function command(argv: string[], deps: Deps): Promise<number> {
     d.out("posted");
     return 0;
   } catch (error) {
-    if (error instanceof NotBuildable) {
+    if (error instanceof Refused) {
       deps.out(`✗ ${error.message}`);
       return 1;
     }

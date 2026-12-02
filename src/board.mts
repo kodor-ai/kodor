@@ -407,6 +407,8 @@ export type Plan = {
   /** Why the repositories of a ticket that names several could not be
    * read: the sync leaves such a card alone. */
   unread?: string;
+  /** Why its section could not be read, for a card added all the same. */
+  unlisted?: string;
   /** The column the card sits in when no state names it: the sync leaves
    * such a card alone. */
   unmapped?: string;
@@ -421,6 +423,9 @@ export function planSync(
   runPage: (id: string) => string,
   cfg: BoardConfig = DEFAULT_BOARD,
   unread?: Map<Key, string>,
+  /** The tickets whose own section could not be read: one with no card
+   * yet gets one, since nothing else would bring it to the board. */
+  unlisted?: Set<Key>,
 ): Plan[] {
   const everyPull = [...snapshot.pulls, ...(snapshot.donePulls ?? [])];
   const fields = checkFields(board.fields, cfg, board.columnField);
@@ -445,8 +450,9 @@ export function planSync(
       cost,
     };
     const why = unread?.get(issue.key);
-    if (why !== undefined)
+    if (why !== undefined && (item || !unlisted?.has(issue.key)))
       return { ...base, column: null, writes: [], unread: why };
+    const said = why === undefined ? {} : { unlisted: why };
     if (
       item?.status != null &&
       statusOfColumn(item.status, cfg.columns) === null
@@ -489,7 +495,7 @@ export function planSync(
           ? { field: fields.cost.name, clear: true }
           : { field: fields.cost.name, number: cost },
       );
-    return { ...base, column: move, writes };
+    return { ...base, ...said, column: move, writes };
   });
 }
 
@@ -509,7 +515,11 @@ export function logLine(plan: Plan, ref: (key: Key) => string): string {
     ...(plan.column === null ? [] : ["Status"]),
     ...plan.writes.map((w) => w.field),
   ];
-  return `${name} ${values} (${added}set ${set.join(", ")})`;
+  const unlisted =
+    plan.unlisted === undefined
+      ? ""
+      : `; repositories could not be read: ${plan.unlisted}`;
+  return `${name} ${values} (${added}set ${set.join(", ")})${unlisted}`;
 }
 
 /** A note the sync records on a ticket, and how GitHub shows it. */
@@ -590,6 +600,8 @@ export type Saved = {
    * own, and why a ticket's could not be read. */
   across?: [Key, Progress[]][];
   unread?: [Key, string][];
+  /** Those of `unread` whose own section is what could not be read. */
+  unlisted?: Key[];
 };
 
 /** The pull requests the sync reads: the open ones with their comments, for
@@ -691,7 +703,7 @@ async function read(d: Ctx): Promise<Saved> {
         d.own,
       )
     : [];
-  const { across, unread } = await acrossOf(tickets, {
+  const { across, unread, unlisted } = await acrossOf(tickets, {
     tickets: d.tickets,
     repository: d.repository,
     reach: d.hostOf,
@@ -704,6 +716,7 @@ async function read(d: Ctx): Promise<Saved> {
     donePulls: [...donePulls, ...(await costsAcross(across, unread, d))],
     across: [...across],
     unread: [...unread],
+    unlisted: [...unlisted],
   };
 }
 
@@ -857,6 +870,7 @@ async function apply(
     d.runPage,
     d.config,
     new Map(saved.unread ?? []),
+    new Set(saved.unlisted ?? []),
   );
   for (const plan of plans) {
     d.out(say.text(logLine(plan, d.ref)));

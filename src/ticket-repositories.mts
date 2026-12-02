@@ -20,6 +20,7 @@ import {
   ownerOf,
   sameList,
   sameRepository,
+  SectionError,
   unconfirmed,
   withList,
   type Listed,
@@ -191,6 +192,20 @@ const openPulls = (all: Progress[]) =>
       .map((p) => ({ repository: r.name, number: p.number })),
   );
 
+/** The list, or null when the section can't be read: what replaces it
+ * needs nothing from it. */
+function readableList(
+  ticket: Ticket,
+  tickets: Pick<Tickets, "ref">,
+): Listed[] | null {
+  try {
+    return readList(ticket, tickets);
+  } catch (error) {
+    if ((error as Error).cause instanceof SectionError) return null;
+    throw error;
+  }
+}
+
 async function record(
   ticket: Ticket,
   a: Asked,
@@ -202,7 +217,9 @@ async function record(
     d.out(`✗ ${why}`);
     return 1;
   };
-  const had = readList(ticket, d.tickets);
+  const had = a.set
+    ? readableList(ticket, d.tickets)
+    : readList(ticket, d.tickets);
   const list = listAsked(a, had, home, ref);
   if ("fault" in list) return refuse(list.fault);
   if (await beingBuilt(ticket, had, home, d))

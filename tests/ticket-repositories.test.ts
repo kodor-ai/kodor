@@ -98,6 +98,9 @@ function world(w: World = {}) {
         ...d,
         readFile: () => text,
       }),
+    /** Runs a command whose --body-file holds that text. */
+    withFile: (text: string, ...argv: string[]) =>
+      main(argv, { ...d, readFile: () => text }),
     out,
     started,
     synced,
@@ -119,6 +122,13 @@ const two = (over: Partial<Seed> = {}): Partial<Seed> => ({
   comments: [confirming([API, WEB])],
   ...over,
 });
+/** A ticket whose section holds a line no list has. */
+const UNREAD = "The ask.\n\n## Repositories\n\n- acme web\n";
+/** A body with prose where the list goes. */
+const PROSE =
+  "Text.\n\n## Repositories\n\n- **acme/web:** the markers\n\n## Decisions\n\n- x\n";
+const REFUSED = (file: string) =>
+  `✗ ${file}'s Repositories section: can't read "- **acme/web:** the markers". ## Repositories holds the list of repositories a ticket builds in, one "- owner/name" line each: give that section another heading.`;
 const part = (number: number, text = "Part of #12") => ({
   number,
   body: text,
@@ -223,6 +233,23 @@ describe("lunamill ticket repositories N --set", () => {
     await w.run("repositories", "12", "--set", "acme/api", "acme/web");
     expect(listIn(w.body())).toEqual([API, { ...WEB, after: [] }]);
     expect(w.out.at(-1)).toBe("Recorded on #12.");
+  });
+
+  it("replaces a section it cannot read", async () => {
+    const w = world({ ticket: { body: UNREAD } });
+    expect(await w.run(...SET)).toBe(0);
+    expect(listIn(w.body())).toEqual([API, WEB]);
+    expect(w.body()).not.toContain("acme web");
+    expect(w.out.at(-1)).toBe(
+      "Recorded on #12. acme/web merges after acme/api.",
+    );
+  });
+
+  it("takes out a section it cannot read with only the ticket's own repository", async () => {
+    const w = world({ ticket: { body: UNREAD } });
+    expect(await w.run("repositories", "12", "--set", "acme/api")).toBe(0);
+    expect(w.body()).toBe("The ask.\n");
+    expect(w.out).toEqual(["#12 builds in acme/api."]);
   });
 
   it("takes the section out with only the ticket's own repository left", async () => {
@@ -595,10 +622,45 @@ describe("lunamill ticket edit", () => {
     expect(listIn(w.body())).toEqual([API, WEB]);
   });
 
+  it("drops a section of the ticket's it cannot read", async () => {
+    const w = world({ ticket: { body: UNREAD } });
+    expect(await w.edit("New text.\n")).toBe(0);
+    expect(w.body()).toBe("New text.\n");
+  });
+
+  it("refuses a body whose section it cannot read, and writes nothing", async () => {
+    const w = world({ ticket: two() });
+    expect(await w.edit(PROSE)).toBe(1);
+    expect(w.out).toEqual([REFUSED("b.md")]);
+    expect(listIn(w.body())).toEqual([API, WEB]);
+  });
+
+  it("refuses it for a session in the cloud too", async () => {
+    const w = world({ ticket: two(), cloud: true });
+    expect(await w.edit(PROSE)).toBe(1);
+    expect(w.out).toEqual([REFUSED("b.md")]);
+  });
+
+  it("takes a body whose section is an empty heading", async () => {
+    const w = world({ ticket: two() });
+    expect(await w.edit("Text.\n\n## Repositories\n\n## Decisions\n")).toBe(0);
+    expect(listIn(w.body())).toBeNull();
+  });
+
   it("adds none for a session in the cloud", async () => {
     const w = world({ cloud: true });
     await w.edit("Text.\n\n## Repositories\n\n- acme/payroll\n");
     expect(listIn(w.body())).toBeNull();
+  });
+});
+
+describe("lunamill ticket open", () => {
+  it("refuses a body whose section it cannot read, and opens nothing", async () => {
+    const w = world();
+    const argv = ["open", "--title", "T", "--body-file", "/tmp/x/body.md"];
+    expect(await w.withFile(PROSE, ...argv)).toBe(1);
+    expect(w.out).toEqual([REFUSED("/tmp/x/body.md")]);
+    expect([...w.memory.state.keys()]).toEqual(["12"]);
   });
 });
 
