@@ -252,33 +252,79 @@ describe("the poller's image", () => {
     expect(steps).toContain('--build-arg VERSION="$VERSION"');
   });
 
-  it("waits until npm serves the version's tarball, which can come minutes after its listing", () => {
-    dir = mkdtempSync(join(tmpdir(), "release-"));
-    const bin = join(dir, "bin");
-    mkdirSync(bin);
-    const log = join(dir, "curl.log");
-    writeFileSync(log, "");
-    writeFileSync(join(bin, "npm"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
-    writeFileSync(join(bin, "sleep"), "#!/bin/sh\nexit 0\n", { mode: 0o755 });
-    writeFileSync(
-      join(bin, "curl"),
-      `#!/bin/sh\necho "$*" >> "${log}"\n[ "$(wc -l < "${log}")" -ge 3 ]\n`,
-      { mode: 0o755 },
-    );
-    const wait = jobs.image?.steps?.find(
-      (s) => s.name === "Wait for the version on npm",
-    );
-    const r = run(wait?.run, {
-      VERSION: "0.2.0",
-      PATH: `${bin}:${clean.PATH}`,
-    });
-    expect(r.status).toBe(0);
-    const calls = readFileSync(log, "utf8").trim().split("\n");
-    expect(calls).toHaveLength(3);
-    for (const call of calls)
-      expect(call).toContain(
-        "https://registry.npmjs.org/@lunamill-ai/lunamill/-/lunamill-0.2.0.tgz",
+  describe("waits until npm serves what npm install reads", () => {
+    const metadata = "https://registry.npmjs.org/@lunamill-ai/lunamill";
+    const tarball = `${metadata}/-/lunamill-0.2.0.tgz`;
+
+    /** Runs the wait with npm's registry serving the version list without
+     * 0.2.0 for the first `listedAfter` requests for it, and failing the
+     * first `servedAfter` requests for the tarball. */
+    function waitFor(listedAfter: number, servedAfter: number) {
+      dir = mkdtempSync(join(tmpdir(), "release-"));
+      const bin = join(dir, "bin");
+      mkdirSync(bin);
+      const log = join(dir, "curl.log");
+      writeFileSync(log, "");
+      writeFileSync(join(bin, "sleep"), "#!/bin/sh\nexit 0\n", {
+        mode: 0o755,
+      });
+      writeFileSync(
+        join(bin, "curl"),
+        `#!/bin/sh
+echo "$*" >> "${log}"
+case "$*" in
+  *.tgz*) [ "$(grep -c '[.]tgz' "${log}")" -gt ${servedAfter} ] ;;
+  *) if [ "$(grep -vc '[.]tgz' "${log}")" -gt ${listedAfter} ]; then
+       printf '{"versions":{"0.1.9":{},"0.2.0":{}}}'
+     else
+       printf '{"versions":{"0.1.9":{}}}'
+     fi ;;
+esac
+`,
+        { mode: 0o755 },
       );
+      const wait = jobs.image?.steps?.find(
+        (s) => s.name === "Wait for the version on npm",
+      );
+      const r = run(wait?.run, {
+        VERSION: "0.2.0",
+        PATH: `${bin}:${clean.PATH}`,
+      });
+      const calls = readFileSync(log, "utf8").trim().split("\n");
+      return {
+        ...r,
+        listings: calls.filter((c) => !c.includes(".tgz")),
+        tarballs: calls.filter((c) => c.includes(tarball)),
+      };
+    }
+
+    it("the version list npm install asks for, which can lag the tarball", () => {
+      const r = waitFor(2, 0);
+      expect(r.status).toBe(0);
+      expect(r.listings).toHaveLength(3);
+      for (const call of r.listings) {
+        expect(call).toContain(metadata);
+        expect(call).toContain(
+          "Accept: application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*",
+        );
+      }
+      expect(r.tarballs.length).toBeGreaterThan(0);
+    });
+
+    it("the tarball, which can lag the version list", () => {
+      const r = waitFor(0, 2);
+      expect(r.status).toBe(0);
+      expect(r.tarballs).toHaveLength(3);
+    });
+
+    it("and gives up after fifteen minutes, publishing no image", () => {
+      const r = waitFor(1000, 0);
+      expect(r.status).toBe(1);
+      expect(r.listings).toHaveLength(90);
+      expect(r.stdout).toContain(
+        "npm did not serve 0.2.0 within fifteen minutes. No image was published.",
+      );
+    });
   });
 
   it("may write packages, and logs in to GitHub's container registry with the run's own token", () => {

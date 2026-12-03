@@ -149,12 +149,18 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # The registry lists a version it has just accepted minutes before it
-      # serves the tarball the image installs, so `npm view` is not enough.
+      # npm's CDN caches the full metadata `npm view` reads, the version list
+      # `npm install` reads, and the tarball apart, and each can lag the
+      # others by minutes. The image's install needs the last two, so the
+      # list is asked for with the Accept header npm install sends.
       - name: Wait for the version on npm
         run: |
+          url=https://registry.npmjs.org/@lunamill-ai/lunamill
+          accept='application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*'
           for _ in $(seq 1 90); do
-            curl -fs -o /dev/null "https://registry.npmjs.org/@lunamill-ai/lunamill/-/lunamill-$VERSION.tgz" && exit 0
+            case "$(curl -fs -H "Accept: $accept" "$url")" in
+              *"\"$VERSION\":"*) curl -fs -o /dev/null "$url/-/lunamill-$VERSION.tgz" && exit 0 ;;
+            esac
             sleep 10
           done
           echo "npm did not serve $VERSION within fifteen minutes. No image was published."
