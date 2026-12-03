@@ -40,6 +40,12 @@ merge:
       - node scripts/public-api-changed.mjs
 ```
 
+| Setting    | What it sets                                                           |
+| ---------- | ---------------------------------------------------------------------- |
+| `allow`    | The files a pull request may change and still merge itself             |
+| `deny`     | The files that make a pull request wait for you, whatever `allow` says |
+| `commands` | Your own checks, each of which can hold a pull request (below)         |
+
 A pull request merges itself only when every file it changes matches
 `allow` and none matches `deny`, every command under
 `merge.automatic.commands` exits 0,

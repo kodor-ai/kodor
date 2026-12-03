@@ -8,10 +8,11 @@ verdict that [`merge.automatic`](merge.md#mergeautomatic) waits for.
 pr-review: true
 ```
 
-- **Default:** off. `true` turns it on, and `lunamill sync` turns its run
-  on in `.github/workflows/lunamill.yml`. While it's off, each pull
-  request's "Review verdict" passes, reading "The automated review is
-  off".
+- **Default:** off. `true` turns it on once you run `lunamill sync` and
+  commit from your computer: the sync turns its run on in
+  `.github/workflows/lunamill.yml`, which a session in the cloud can't
+  commit. While it's off, each pull request's "Review verdict" passes,
+  reading "The automated review is off".
 - **`false`, or deleting the line,** turns it off after a sync. `false`
   also turns off a review a [preset](presets.md#presets) turns on.
 - **The reviewer may run the pull request's code** to confirm something,
@@ -51,5 +52,6 @@ pr-review:
   .claude/lunamill.yaml: pr-review: must be true or false: write pr-review: true to turn the review on
   ```
 
-`lunamill config get pr-review` prints `on` or `off`.
+**It worked when** the next pull request you mark ready gets the review's
+comments. `lunamill config get pr-review` prints `on` or `off`.
 [Automated PR review](../../reviews/automated-review.md) has what it needs.

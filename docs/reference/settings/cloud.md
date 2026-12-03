@@ -16,13 +16,13 @@ cloud:
 | --------------- | ---------------------------------------------------------- | ------------------------------ |
 | `runner`        | Which [cloud runner](../glossary.md#cloud-runner) runs it  | `github-actions`, the only one |
 | `allowed-hosts` | The hosts a session may reach, besides the npm registry    | None                           |
-| `max-minutes`   | How long each kind of session may run before it is stopped | In the table under it below    |
+| `max-minutes`   | How long each kind of session may run before it is stopped | By kind, in its section below  |
 
 - **`runner` needs no line.** `github-actions` is the default and the
   only runner built, and `lunamill config check` stops on any other.
-- **Each needs
-  [builds in the cloud](../../cloud/cloud-builds.md#what-it-needs) set up
-  first.** What starts a build from the board is
+- **These settings do nothing until
+  [builds in the cloud](../../cloud/cloud-builds.md#what-it-needs) are set
+  up.** What starts a build from the board is
   [`builds`](builds.md#builds).
 - **What a session needs installed** goes in
   [`commands.before-cloud-session`](commands.md#commandsbefore-cloud-session),
@@ -76,8 +76,9 @@ cloud:
 | `dependencies` | Working through dependency updates                          | `50`            |
 
 - **Each is a whole number of minutes above zero.**
-- **Run `lunamill sync` after changing one,** which writes it into
-  `.github/workflows/lunamill.yml`. `lunamill config check` fails until you
-  do.
+- **Run `lunamill sync` after changing one, and commit from your
+  computer.** It writes the minutes into `.github/workflows/lunamill.yml`,
+  which a session in the cloud can't commit, and `lunamill config check`
+  fails until you do.
 - **The cloud runner may stop a job sooner**
   ([its limits](../../integrations/github-actions.md#limits-that-come-from-github)).
