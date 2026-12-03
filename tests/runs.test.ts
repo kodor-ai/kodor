@@ -500,6 +500,13 @@ describe("where a skill ends", () => {
     expect(endOf(runs.get("toolu_x"))).toEqual({ at: next, ended: "rule" });
   });
 
+  it("keeps one of Lunamill's own skills open past a lunamill command when the copy that loaded holds no end mark", () => {
+    const t = new Transcript();
+    t.skill("toolu_r", "lunamill-refine");
+    t.bash("toolu_p", "lunamill plugins refiner", "none");
+    expect(runsIn([main(t)], where())[0]!.ends).toEqual([]);
+  });
+
   it("moves an unmarked skill's end to a later end mark naming it", () => {
     const t = new Transcript();
     t.skill("toolu_b", "lunamill-build", { marked: true });

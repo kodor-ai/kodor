@@ -308,10 +308,13 @@ export function runsIn(files: TranscriptFile[], where: Where): Run[] {
       endUnmarked(at);
       for (const o of open.filter((x) => x.invoked === name))
         endWithin(o, at, "rule");
-      const marked = instructions.includes("lunamill skill end");
+      const { source, name: sent } = skillSource(dir, name, where);
+      // A copy of one of Lunamill's own skills from before 0.1.30 holds no
+      // mark, and would end at its own first `lunamill` command.
+      const marked =
+        source === "lunamill" || instructions.includes("lunamill skill end");
       const parent =
         open.filter((o) => o.marked).at(-1)?.run.run ?? self ?? null;
-      const { source, name: sent } = skillSource(dir, name, where);
       const r: Run = {
         run,
         kind: "skill",
