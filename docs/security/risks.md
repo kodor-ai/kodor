@@ -7,7 +7,7 @@ repository's settings have to close.
 ## In the cloud
 
 A [session](../reference/glossary.md#session) in the cloud holds no sign-in, reaches only the npm registry
-and the hosts under [`builds.hosts`](../reference/settings/builds.md#builds),
+and the hosts under [`cloud.allowed-hosts`](../reference/settings/cloud.md#cloudallowed-hosts),
 and a job with no AI checks what it left
 ([How a cloud run is contained](cloud-runs.md)). It reads tickets,
 comments, changelogs, and code, and any of them could hold text meant to
@@ -16,13 +16,13 @@ take it over. A hijacked session could still:
 - **Write bad code,** which your CI and your read of it catch.
 - **Talk the automated review into "ready",** when the session is the
   review's. A pull request merges itself only where you allowed it, with
-  [`auto-merge`](../reference/settings/auto-merge.md#auto-merge) patterns, or as a dependency
+  [`merge.automatic`](../reference/settings/merge.md#mergeautomatic) patterns, or as a dependency
   bot's [minor or patch update](../cloud/dependency-updates.md), so one of
   those could merge.
 - **Post on its own ticket and pull request,** open a new ticket from a
   Conflict or Dependency run, and resolve its own threads.
 - **Use up session minutes,** up to
-  [`session-minutes`](../reference/settings/session-minutes.md#session-minutes).
+  [`cloud.max-minutes`](../reference/settings/cloud.md#cloudmax-minutes).
 - **Close another ticket** through words hidden in a commit, when you
   merge its pull request. Publish refuses the usual wordings and asks the
   code host what the pull request would close, but the merge's own
@@ -30,7 +30,7 @@ take it over. A hijacked session could still:
   reopen that ticket.
 - **Give away what it read,** three ways: by publishing a package to npm
   with a token planted in what it reads, through a host under
-  `builds.hosts`, or in its own comments and commits, which nothing
+  `cloud.allowed-hosts`, or in its own comments and commits, which nothing
   scrubs. What it read can be a secret handed to the session, the code
   of the ticket's other repositories, or a private
   [preset](../concepts/presets.md), and in a public repository its

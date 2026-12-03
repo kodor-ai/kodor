@@ -38,7 +38,7 @@ acme/lunamill-config//node at 3f9c2e1, from November 20, would change these sett
   added
     plugins.build.reviewers    + node-deps-reviewer
   replaces the default
-    rules.review-rounds        2 → 3
+    pr-review.rounds           2 → 3
   disagrees with acme/lunamill-config
     rules.small-change-lines   acme/lunamill-config: 40   this preset: 30
   replaced by your .claude/lunamill.yaml
@@ -86,7 +86,7 @@ rules.small-change-lines: acme/lunamill-config//node
 A choice names the preset, not its value, so when that preset later
 changes 30 to 25, you get 25 without being asked. To see and change every
 choice, run `lunamill preset choices`, or record one without questions
-with `lunamill preset choose rules.review-rounds acme/lunamill-config//node`.
+with `lunamill preset choose pr-review.rounds acme/lunamill-config//node`.
 
 ## When a preset changes
 
@@ -103,7 +103,7 @@ Changes here:
   which wrote .claude/agents/acme-a11y-reviewer.md
 
 Needs a choice:
-- rules.review-rounds: acme/lunamill-config now sets 2, and
+- pr-review.rounds: acme/lunamill-config now sets 2, and
   acme/lunamill-config//node sets 3. 3 applies, from the later
   preset, until you choose.
 ```
@@ -133,8 +133,8 @@ your repository, so it works even when the preset's repository is gone.
 | -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
 | A single value, such as [`rules.small-change-lines`](../reference/settings/rules.md#rules)               | The later preset's, unless you [chose](#your-choices) another. Your own file wins over all |
 | A list of commands, such as [`commands.gate`](../reference/settings/commands.md#commandsgate)            | One whole list: the later preset's, unless you chose another                               |
-| A list of plugins or [`approval-policies`](../reference/settings/approval-policies.md#approval-policies) | Every one from every list                                                                  |
-| A list of values, such as [`auto-merge.deny`](../reference/settings/auto-merge.md#auto-merge)            | Every value, each once                                                                     |
+| A list of plugins or [`merge.approval-policies`](../reference/settings/merge.md#mergeapproval-policies)  | Every one from every list                                                                  |
+| A list of values, such as [`merge.automatic.deny`](../reference/settings/merge.md#mergeautomatic)        | Every value, each once                                                                     |
 | A setting that names its tool with `type`, such as [`tickets`](../reference/settings/tickets.md#tickets) | The whole setting from one place                                                           |
 | An agent, skill, or policy file a preset ships                                                           | The later preset's, unless you chose another. A file your repository wrote always stays    |
 
@@ -256,7 +256,7 @@ repository's version doesn't know stops `lunamill preset add` and
 ### What a preset can't set
 
 [`repository`](../reference/settings/README.md#repository),
-[`auto-merge.allow`, and `auto-merge.commands`](../reference/settings/auto-merge.md#auto-merge)
+[`merge.automatic.allow`, and `merge.automatic.commands`](../reference/settings/merge.md#mergeautomatic)
 belong to each repository, since they decide who a session takes
 instructions from and what merges without a person. A preset also can't
 name another preset, so each repository lists every preset it follows, in
@@ -276,7 +276,7 @@ node/lunamill-preset.yaml   no agents or skills
 line saying what to change, and the command fails:
 
 ```text
-node/lunamill-preset.yaml: auto-merge.allow: a preset can't set this. Remove it, and set it in each repository that wants it
+node/lunamill-preset.yaml: merge.automatic.allow: a preset can't set this. Remove it, and set it in each repository that wants it
 ```
 
 In an organization's `lunamill-config`, it also fails when the poller

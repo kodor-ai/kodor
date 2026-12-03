@@ -37,10 +37,10 @@ presets:
 
   It writes `name:` and `in: services/*` here. Its commands run in each of
   those folders, after your own rather than in their place. It can set only
-  `commands`, `plugins`, `site`, and `approval-policies`.
+  `commands`, `plugins`, `site`, and `merge.approval-policies`.
 
-- **A preset can't set** `repository`, `auto-merge.allow`, or
-  `auto-merge.commands`, and can't list other presets
+- **A preset can't set** `repository`, `merge.automatic.allow`, or
+  `merge.automatic.commands`, and can't list other presets
   ([why](../../concepts/presets.md#what-a-preset-cant-set)).
 
 [Presets](../../concepts/presets.md#how-presets-combine) says how they

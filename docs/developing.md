@@ -85,7 +85,7 @@ marked working below exist only in these docs.
 | An organization set up once, with `lunamill init --org`: its own GitHub App, its secrets, the repository that holds its preset, and the rule that requires the review's verdict | Working                                             |
 | A run that acts as the organization's App, with a token made by each job that needs one, and none by a session                                                                  | Working                                             |
 | A cloud run as three jobs, Prepare, Session, and Publish, with no sign-in beside the AI: a build, a review, an answer, a conflict, and a dependency                             | Built. Not yet run end to end                       |
-| [`builds.hosts`](reference/settings/builds.md#builds), the hosts a session in the cloud may reach                                                                               | Working                                             |
+| [`cloud.allowed-hosts`](reference/settings/cloud.md#cloudallowed-hosts), the hosts a session in the cloud may reach                                                             | Working                                             |
 | The review's verdict taken from its own run, and no comment                                                                                                                     | Working                                             |
 | An organization's one poller, in the repository that holds its preset                                                                                                           | Working                                             |
 | `init` choosing the repository from the checkout's remotes, reading presets before it asks, running the gate, and opening the setup pull request                                | Working                                             |
@@ -548,12 +548,12 @@ of which call GitHub is sent belongs.
 ## Adding a runner
 
 The runner is where an unattended build runs. Only GitHub Actions is
-built. The settings name it with [`builds.runner`](reference/settings/builds.md#builds), and
+built. The settings name it with [`cloud.runner`](reference/settings/cloud.md#cloud), and
 `src/runner/index.mts` hands a command the implementation of that name:
 one module in `src/runner/` that implements the `Runner` type in
 `src/runner/types.mts`. Any other value fails `lunamill config check`, and
 every command that reads the settings and reaches the runner, with
-`builds.runner "X" is not supported. "github-actions" is the only runner built.`
+`cloud.runner "X" is not supported. "github-actions" is the only runner built.`
 
 | Operation                            | In `Runner`       | What it returns or does                                                                                                                     |
 | ------------------------------------ | ----------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -576,7 +576,7 @@ every command that reads the settings and reaches the runner, with
 `run.yml` and its groups, `review.yml`, `session.yml`, and `poller.yml`
 under `.github/workflows/`, the files `src/workflow-files.mts` writes that
 call them, and their secrets are GitHub Actions' own. `lunamill sync` writes the two files whatever
-`builds.runner` says, and another runner would need its own set, written
+`cloud.runner` says, and another runner would need its own set, written
 for it.
 
 Three things stay in GitHub Actions' words whatever the runner: Lunamill's messages and comments say "GitHub Actions", the marker comments
@@ -791,6 +791,15 @@ What is not a page:
   is read cold by a fresh agent that is told only what Lunamill is. A key
   it explains wrongly, or cannot tell from another, is renamed or given a
   better comment.
+- **A setting goes where its reader looks.** A fact about the
+  repository, which only its developer knows and any part of Lunamill
+  reads, is a top-level block named for what it describes, such as
+  `tickets` or `commands`. A choice about how one part behaves goes in
+  that part's block, such as [`builds`](reference/settings/builds.md#builds)
+  or [`merge`](reference/settings/merge.md#merge). A choice that differs
+  by part puts the topic first and the part inside it, as
+  [`cloud.max-minutes.build`](reference/settings/cloud.md#cloudmax-minutes)
+  does, so adding a part adds a key and never moves one.
 - **A setting has a default, or it has a reason not to.**
 
 ### A command's output

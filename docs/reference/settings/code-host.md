@@ -68,12 +68,12 @@ code-host:
     policy-override: owner-accepts
 ```
 
-| Key                | What the label marks                                                                                                                        |
-| ------------------ | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| `merge-automatic`  | The pull request [merges itself](../../workflow/merge.md#who-merges) once every check passes, with [`auto-merge`](auto-merge.md#auto-merge) |
-| `merge-manual`     | The pull request [waits for a person](../../workflow/merge.md#who-merges) to merge it                                                       |
-| `verdict-override` | A person passed the [`pr-review`](pr-review.md#pr-review) verdict on the newest commit                                                      |
-| `policy-override`  | A person accepted what an [approval policy](approval-policies.md#approval-policies) found on the newest commit                              |
+| Key                | What the label marks                                                                                                                            |
+| ------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
+| `merge-automatic`  | The pull request [merges itself](../../workflow/merge.md#who-merges) once every check passes, with [`merge.automatic`](merge.md#mergeautomatic) |
+| `merge-manual`     | The pull request [waits for a person](../../workflow/merge.md#who-merges) to merge it                                                           |
+| `verdict-override` | A person passed the [`pr-review`](pr-review.md#pr-review) verdict on the newest commit                                                          |
+| `policy-override`  | A person accepted what an [approval policy](merge.md#mergeapproval-policies) found on the newest commit                                         |
 
 - **Only a person adds an override.** [Sessions](../glossary.md#session) never do, under any name.
 - **A name takes effect once it's on your default branch,** since the

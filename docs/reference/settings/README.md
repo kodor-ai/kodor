@@ -51,7 +51,7 @@ state your board has no column for.
 | Your tests, linter, and type check       | [`commands.gate`](commands.md#commandsgate)                   |
 | Quick checks before every commit         | [`commands.before-commit`](commands.md#commandsbefore-commit) |
 | Your board                               | [`tickets.board`](tickets.md#tickets)                         |
-| What may merge without you, such as docs | [`auto-merge.allow`](auto-merge.md#auto-merge)                |
+| What may merge without you, such as docs | [`merge.automatic.allow`](merge.md#mergeautomatic)            |
 | A reviewer of your own for certain files | [`plugins.build.reviewers`](plugins.md#pluginsbuild)          |
 
 After any change, run:
@@ -95,21 +95,29 @@ file's first line:
 
 ## Every setting
 
-| Key                                         | What it sets                                                  |
-| ------------------------------------------- | ------------------------------------------------------------- |
-| [`presets`](presets.md)                     | The shared settings this repository follows                   |
-| [`tickets`](tickets.md)                     | The ticket system, the board, its columns, fields, and labels |
-| [`code-host`](code-host.md)                 | The code host, how a build names its branch, and its labels   |
-| [`builds`](builds.md)                       | Builds in the cloud, and what starts them                     |
-| [`specs`](specs.md)                         | The spec tool, if any                                         |
-| [`commands`](commands.md)                   | The commands that check a change                              |
-| [`session-minutes`](session-minutes.md)     | How long a session in the cloud may run                       |
-| [`plugins`](plugins.md)                     | Your own skills and agents                                    |
-| [`site`](site.md)                           | A website's pages, for the website review                     |
-| [`auto-merge`](auto-merge.md)               | The pull requests that merge themselves                       |
-| [`pr-review`](pr-review.md)                 | The automated review                                          |
-| [`rules`](rules.md)                         | Lunamill's rules, tuned for your repository                   |
-| [`approval-policies`](approval-policies.md) | The checks a person approves                                  |
+**What your repository is.** Only you know these, and every part of
+Lunamill reads them.
+
+| Key                         | What it sets                                                  |
+| --------------------------- | ------------------------------------------------------------- |
+| [`presets`](presets.md)     | The shared settings this repository follows                   |
+| [`tickets`](tickets.md)     | The ticket system, the board, its columns, fields, and labels |
+| [`code-host`](code-host.md) | The code host, how a build names its branch, and its labels   |
+| [`specs`](specs.md)         | The spec tool, if any                                         |
+| [`commands`](commands.md)   | The commands that check a change                              |
+| [`site`](site.md)           | A website's pages, for the website review                     |
+
+**How each part of Lunamill behaves.** Each block is named for the part
+it changes.
+
+| Key                         | What it sets                                                              |
+| --------------------------- | ------------------------------------------------------------------------- |
+| [`builds`](builds.md)       | What starts a build from the board                                        |
+| [`cloud`](cloud.md)         | Every session in the cloud: where it runs, what it reaches, how long      |
+| [`plugins`](plugins.md)     | Your own skills and agents                                                |
+| [`pr-review`](pr-review.md) | The automated review, and how many of its rounds a session answers first  |
+| [`merge`](merge.md)         | The pull requests that merge themselves, and the checks a person approves |
+| [`rules`](rules.md)         | Lunamill's rules, tuned for your repository                               |
 
 [Example settings files](examples.md) shows three whole files.
 

@@ -110,7 +110,7 @@ repository has the token under
 when it's time.
 
 These pull requests never merge themselves, whatever
-[`auto-merge`](../reference/settings/auto-merge.md#auto-merge) allows.
+[`merge.automatic`](../reference/settings/merge.md#mergeautomatic) allows.
 
 ## When it's done
 

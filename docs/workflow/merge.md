@@ -37,7 +37,7 @@ under
 [`code-host.labels`](../reference/settings/code-host.md#code-hostlabels):
 
 - **`merge-automatic`**: every file is allowed by your
-  [`auto-merge`](../reference/settings/auto-merge.md#auto-merge) settings,
+  [`merge.automatic`](../reference/settings/merge.md#mergeautomatic) settings,
   and none of the commands listed there held it. It merges itself once every check
   passes: [PRs that merge themselves](../reviews/auto-merge.md).
 - **`merge-manual`**: anything else, including a pull request that an

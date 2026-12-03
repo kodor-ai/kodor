@@ -34,7 +34,7 @@ gets `$FILE` and `$NAME` set for it. A start for each of five languages:
 - [`before-commit`](../reference/settings/commands.md#commandsbefore-commit):
   runs before every commit a session on your machine makes, such as your
   linter.
-- [`build-setup`](../reference/settings/commands.md#commandsbuild-setup):
+- [`before-cloud-session`](../reference/settings/commands.md#commandsbefore-cloud-session):
   installs what a session in the cloud needs before it starts.
 - [`end-to-end`](../reference/settings/commands.md#commandsend-to-end):
   runs one end-to-end test file alone.
@@ -47,11 +47,11 @@ gets `$FILE` and `$NAME` set for it. A start for each of five languages:
 
 A session in the cloud reaches the npm registry and no other host. When
 your commands download from another, list it under
-[`builds.hosts`](../reference/settings/builds.md#builds):
+[`cloud.allowed-hosts`](../reference/settings/cloud.md#cloudallowed-hosts):
 
 ```yaml
-builds:
-  hosts:
+cloud:
+  allowed-hosts:
     - pypi.org
     - files.pythonhosted.org
 ```

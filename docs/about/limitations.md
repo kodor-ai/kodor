@@ -40,13 +40,13 @@ comes from one tool is on that tool's page under
 - **You can't steer a build in the cloud.** You can watch and cancel it.
   Where it would ask you something, it stops and reports.
 - **A build's pull request gets two rounds of automated review**
-  ([`rules.review-rounds`](../reference/settings/rules.md#rules)) and at
+  ([`pr-review.rounds`](../reference/settings/pr-review.md#pr-review)) and at
   most four [answers](../security/cloud-runs.md#what-a-cloud-run-is), to
   the review or to failing CI. Then it waits for you.
 - **A ticket that changes a workflow file is built on your machine**
   ([A change to a workflow file](../cloud/cloud-builds.md#a-change-to-a-workflow-file)).
 - **A session reaches only the npm registry and the hosts you list,**
-  under [`builds.hosts`](../reference/settings/builds.md#builds), with no
+  under [`cloud.allowed-hosts`](../reference/settings/cloud.md#cloudallowed-hosts), with no
   Docker and no Git LFS
   ([What a session can use](../cloud/cloud-builds.md#what-a-session-can-use)).
 - **Its commits aren't signed,** so a repository that requires signed

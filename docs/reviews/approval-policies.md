@@ -20,7 +20,7 @@ Use one only where a person could reasonably say "yes, anyway":
 | A check with no exceptions, such as tests that pass | A command in [`commands.gate`](../reference/settings/commands.md#commandsgate)                              |
 | Advice the session weighs                           | A [plugin](../concepts/plugins.md)                                                                          |
 | Certain people to review certain files              | Your code host's own rule, as [GitHub](../integrations/github.md#what-lunamill-can-and-cannot-do-there) has |
-| Some files never merging by themselves              | [`auto-merge.deny`](../reference/settings/auto-merge.md#auto-merge)                                         |
+| Some files never merging by themselves              | [`merge.automatic.deny`](../reference/settings/merge.md#mergeautomatic)                                     |
 | A check that needs a credential, or runs the change | Your own CI                                                                                                 |
 | A person's yes on something a check finds           | An approval policy                                                                                          |
 
@@ -77,10 +77,11 @@ licenses you allow beside it, as `allowed.json`:
 `lunamill config check`:
 
 ```yaml
-approval-policies:
-  - name: licenses # what the pull request's status calls it
-    run: node .claude/approval-policies/licenses/check.mts # the check, from the root
-    files: [package-lock.json] # the changed files that set it off
+merge:
+  approval-policies:
+    - name: licenses # what the pull request's status calls it
+      run: node .claude/approval-policies/licenses/check.mts # the check, from the root
+      files: [package-lock.json] # the changed files that set it off
 ```
 
 **3. Try it** on a branch that adds a dependency under a license
@@ -89,7 +90,7 @@ changes and posts nothing:
 
 ```console
 $ lunamill approval-policies check
-approval-policies: 1 applies, for the 2 files changed since origin/main
+merge.approval-policies: 1 applies, for the 2 files changed since origin/main
 ? licenses: 1 waiting for approval
   package-lock.json  A dependency is GPL-3.0, which is not allowed
 ```
@@ -119,7 +120,7 @@ signs in as you:
 
 ```console
 $ lunamill approval-policies check --pull 212
-approval-policies: 1 applies, for the 2 files #212 changed
+merge.approval-policies: 1 applies, for the 2 files #212 changed
 ? licenses: 1 waiting for approval
   package-lock.json  A dependency is AGPL-3.0, which is not allowed
 ```
@@ -159,7 +160,7 @@ the fix, and the policy checks the change again.
 
 Text in a change can talk an agent out of a finding. So a pull request an
 agent cleared still waits for a person to merge it, whatever
-[`auto-merge`](../reference/settings/auto-merge.md#auto-merge) says.
+[`merge.automatic`](../reference/settings/merge.md#mergeautomatic) says.
 
 ### What a check reads and prints
 
@@ -211,11 +212,12 @@ agent's token. With both `run` and `agent`, the agent reads only what
 the command found, which keeps its cost off most changes:
 
 ```yaml
-approval-policies:
-  - name: raw-sql
-    run: node .claude/approval-policies/raw-sql/find.mts # finds SQL built from strings
-    agent: sql-reader # reads only those lines
-    files: ["src/**"]
+merge:
+  approval-policies:
+    - name: raw-sql
+      run: node .claude/approval-policies/raw-sql/find.mts # finds SQL built from strings
+      agent: sql-reader # reads only those lines
+      files: ["src/**"]
 ```
 
 ## Its settings
@@ -223,15 +225,16 @@ approval-policies:
 ### The settings
 
 Each policy under
-[`approval-policies`](../reference/settings/approval-policies.md#approval-policies)
+[`merge.approval-policies`](../reference/settings/merge.md#mergeapproval-policies)
 can check each package of a repository on its own:
 
 ```yaml
-approval-policies:
-  - name: migrations
-    agent: rollback-checker
-    in: services/* # each folder under services/, checked on its own
-    files: ["./db/migrations/**"] # ./ is each of those folders
+merge:
+  approval-policies:
+    - name: migrations
+      agent: rollback-checker
+      in: services/* # each folder under services/, checked on its own
+      files: ["./db/migrations/**"] # ./ is each of those folders
 ```
 
 | Key     | What it says                                    | Required or default                                            |
@@ -255,9 +258,10 @@ Put a policy's files in `approval-policies/NAME/` beside a
 a preset's policy with one of the same name, or turns it off:
 
 ```yaml
-approval-policies:
-  - name: licenses
-    off: true
+merge:
+  approval-policies:
+    - name: licenses
+      off: true
 ```
 
 ## When something goes wrong

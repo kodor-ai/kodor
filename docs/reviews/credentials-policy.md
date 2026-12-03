@@ -13,11 +13,12 @@ build it, before it merges.
 `lunamill config explain` shows it among your settings:
 
 ```yaml
-approval-policies:
-  - name: credentials
-    run: node .claude/approval-policies/credentials/find.mts
-    agent: lunamill-credentials-reader
-    files: ["**"]
+merge:
+  approval-policies:
+    - name: credentials
+      run: node .claude/approval-policies/credentials/find.mts
+      agent: lunamill-credentials-reader
+      files: ["**"]
 ```
 
 ## How it works
@@ -48,7 +49,7 @@ beyond this repository, within reach of someone who shouldn't have it,
 or a person's approval that can now be skipped.
 
 When it finds nothing, the pull request still waits for a person to
-merge it, never for [`auto-merge`](../reference/settings/auto-merge.md#auto-merge),
+merge it, never for [`merge.automatic`](../reference/settings/merge.md#mergeautomatic),
 since text in the change can talk the agent out of a finding.
 
 ### What it costs
@@ -66,9 +67,10 @@ coding agent's token.
 Set `off: true` on it in `.claude/lunamill.yaml`:
 
 ```yaml
-approval-policies:
-  - name: credentials
-    off: true
+merge:
+  approval-policies:
+    - name: credentials
+      off: true
 ```
 
 Run `lunamill sync`, then from your machine commit and push what it

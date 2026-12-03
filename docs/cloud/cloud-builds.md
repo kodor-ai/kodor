@@ -45,11 +45,11 @@ The review, and the answers to it, are runs of their own
 ([What a cloud run is](../security/cloud-runs.md#what-a-cloud-run-is)).
 
 - **It may run for 230 minutes,** which
-  [`session-minutes`](../reference/settings/session-minutes.md#session-minutes)
+  [`cloud.max-minutes.build`](../reference/settings/cloud.md#cloudmax-minutes)
   changes. A build that ends with no pull request releases its claim.
 - **Before the session starts,** `npm ci` runs where your repository's
   root has a `package-lock.json`, then the commands under
-  [`commands.build-setup`](../reference/settings/commands.md#commandsbuild-setup),
+  [`commands.before-cloud-session`](../reference/settings/commands.md#commandsbefore-cloud-session),
   as your default branch has them.
 - **A ticket with nothing to build to** is stopped with the reason:
 
@@ -74,19 +74,19 @@ an organization, it acts as the organization's app.
 ### What a session can use
 
 - **Hosts.** Its commands reach the npm registry and the hosts under
-  [`builds.hosts`](../reference/settings/builds.md#builds), never your
+  [`cloud.allowed-hosts`](../reference/settings/cloud.md#cloudallowed-hosts), never your
   code host. Another package manager needs its registry listed:
 
   ```yaml
-  builds:
-    hosts:
+  cloud:
+    allowed-hosts:
       - pypi.org # pip's registry, and where its files are
       - files.pythonhosted.org
   ```
 
 - **Dependencies.** Your default branch's are installed before it
   starts. A package your code host serves is installed by
-  `commands.build-setup`.
+  `commands.before-cloud-session`.
 - **No Docker, and Git LFS files are only pointers.** A ticket whose gate
   needs either is built on your machine.
 - **A browser needs `--no-sandbox`:**
