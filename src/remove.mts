@@ -141,7 +141,7 @@ export async function main(_argv: string[], d: RemoveDeps): Promise<number> {
   const chosen: Chosen = {
     codeHost: settings?.codeHost.type ?? first(d.tools.codeHost),
     tickets: settings?.tickets.type ?? first(d.tools.tickets),
-    runner: settings?.builds.runner ?? first(d.tools.runner),
+    runner: settings?.cloud.runner ?? first(d.tools.runner),
     agent: first(d.tools.agent),
   };
   const repository = settings?.repository ?? "";

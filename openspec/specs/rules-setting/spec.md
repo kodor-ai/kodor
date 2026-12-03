@@ -8,11 +8,11 @@ The two numbers the process rules use, as settings, and how `lunamill sync` writ
 
 ### Requirement: Valid rules values are accepted
 
-Lunamill SHALL behave as this line says: When `.claude/lunamill.yaml` sets `rules.small-change-lines` or `rules.review-rounds` to a whole number above zero, `lunamill config check` accepts it.
+Lunamill SHALL behave as this line says: When `.claude/lunamill.yaml` sets `rules.small-change-lines` or `pr-review.rounds` to a whole number above zero, `lunamill config check` accepts it.
 
 #### Scenario: Valid rules values are accepted
 
-- **WHEN** `.claude/lunamill.yaml` sets `rules.small-change-lines` or `rules.review-rounds` to a whole number above zero
+- **WHEN** `.claude/lunamill.yaml` sets `rules.small-change-lines` or `pr-review.rounds` to a whole number above zero
 - **THEN** `lunamill config check` accepts it.
 
 ### Requirement: Invalid rules values are refused
@@ -32,15 +32,6 @@ Lunamill SHALL behave as this line says: When `rules.small-change-lines` is set,
 
 - **WHEN** `rules.small-change-lines` is set
 - **THEN** `lunamill sync` writes `.claude/lunamill/rules.md` with that number in place of 30 in "under about 30 lines".
-
-### Requirement: The review-rounds number reaches the rules and the review skill
-
-Lunamill SHALL behave as this line says: When `rules.review-rounds` is set, `lunamill sync` writes that number of rounds into `rules.md`'s review rule ("After two rounds") and into `lunamill-address-review`'s "Two rounds, then escalate" section ("at most two rounds", "the third review"), with the review after the last round numbered to match.
-
-#### Scenario: The review-rounds number reaches the rules and the review skill
-
-- **WHEN** `rules.review-rounds` is set
-- **THEN** `lunamill sync` writes that number of rounds into `rules.md`'s review rule ("After two rounds") and into `lunamill-address-review`'s "Two rounds, then escalate" section ("at most two rounds", "the third review"), with the review after the last round numbered to match.
 
 ### Requirement: The defaults leave the copies unchanged
 
@@ -77,3 +68,21 @@ Lunamill SHALL behave as this line says: When `lunamill sync` writes `.claude/se
 
 - **WHEN** `lunamill sync` writes `.claude/settings.json`
 - **THEN** each hook runs `lunamill`, and the folder it adds for a session is `~/.local/share/lunamill/work`.
+
+### Requirement: The rounds number reaches the rules and the review skill
+
+Lunamill SHALL behave as this line says: When `pr-review.rounds` is set, `lunamill sync` writes that number of rounds into `rules.md`'s review rule ("After two rounds") and into `lunamill-address-review`'s "Two rounds, then escalate" section ("at most two rounds", "the third review"), with the review after the last round numbered to match.
+
+#### Scenario: The rounds number reaches the rules and the review skill
+
+- **WHEN** `pr-review.rounds` is set
+- **THEN** `lunamill sync` writes that number of rounds into `rules.md`'s review rule ("After two rounds") and into `lunamill-address-review`'s "Two rounds, then escalate" section ("at most two rounds", "the third review"), with the review after the last round numbered to match.
+
+### Requirement: Rules holds one number
+
+Lunamill SHALL behave as this line says: When `rules` is written, it takes `small-change-lines` alone.
+
+#### Scenario: Rules holds one number
+
+- **WHEN** `rules` is written
+- **THEN** it takes `small-change-lines` alone.

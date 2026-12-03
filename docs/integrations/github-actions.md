@@ -52,7 +52,7 @@ A job whose part is off is skipped. Times are UTC.
 | Run the approval policies' commands       | Runs each policy's command on that change                                                                                                                                                                   |
 | Run an approval policy's agent            | Runs each policy's agent on it, with tools that only read                                                                                                                                                   |
 | Post the approval policies' status        | Posts "Approval policies"                                                                                                                                                                                   |
-| Classify risk                             | Labels a pull request `merge-automatic` or `merge-manual`, posts "Who merges", and turns auto-merge on for the first, with [`auto-merge.allow`](../reference/settings/auto-merge.md#auto-merge) set         |
+| Classify risk                             | Labels a pull request `merge-automatic` or `merge-manual`, posts "Who merges", and turns auto-merge on for the first, with [`merge.automatic.allow`](../reference/settings/merge.md#mergeautomatic) set     |
 | Enable auto-merge                         | Lets Dependabot's pull requests merge themselves, but never a major version or one that names Lunamill                                                                                                      |
 | Tell the other repositories               | Tells a [ticket's other repositories](../workflow/across-repositories.md) that its pull request opened, merged, or closed                                                                                   |
 | Sync the board                            | Updates the board at Lunamill's commands, pull request events, and 07:00, with [`tickets.board`](../reference/settings/tickets.md#tickets) set                                                              |
@@ -105,7 +105,7 @@ Each job installs the version of Lunamill your repository names. Before the
 [session](../reference/glossary.md#session) starts, outside its
 sandbox and with the runner's network, the Session job runs `npm ci` when
 your root has a `package-lock.json`, then
-[`commands.build-setup`](../reference/settings/commands.md#commandsbuild-setup),
+[`commands.before-cloud-session`](../reference/settings/commands.md#commandsbefore-cloud-session),
 and then installs Claude Code, on Node from `engines.node` in
 `package.json`, or 22.
 
@@ -166,8 +166,8 @@ can't change it
 ## Limits that come from GitHub
 
 - **A job stops at 6 hours,** so a
-  [`session-minutes`](../reference/settings/session-minutes.md#session-minutes)
-  above 350 does nothing.
+  [`cloud.max-minutes`](../reference/settings/cloud.md#cloudmax-minutes)
+  value above 350 does nothing.
 - **GitHub limits how many jobs an account runs at once,** so builds beyond
   that wait in line.
 - **Scheduled runs come every five minutes at most,** and can start late.

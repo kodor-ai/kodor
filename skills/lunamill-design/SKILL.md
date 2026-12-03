@@ -104,11 +104,11 @@ depends on the one before.
 
 2. **Install it,** in the scratch worktree: run there every relock
    command, which installs the repository's dependencies, then every
-   command under `commands.build-setup`, each in its folders:
+   command under `commands.before-cloud-session`, each in its folders:
 
    ```bash
    lunamill relock --all
-   lunamill build-setup
+   lunamill before-cloud-session
    ```
 
    The comparison installs the default branch's side, not this one, and

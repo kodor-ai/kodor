@@ -7,6 +7,8 @@ import { load } from "js-yaml";
 import { describe, expect, it } from "vitest";
 import { BUILT } from "../src/tool-names.mts";
 import {
+  MOVED_KEYS,
+  movesIn,
   parseSettings,
   PHASES,
   SETTINGS_KEYS,
@@ -780,7 +782,90 @@ describe("brokenLinks", () => {
   });
 });
 
+/** Each line of `text` that names a setting by its old name: in backticks,
+ * alone or before a `.` or `[`, as a key of a YAML block, or as the old
+ * command. */
+export function oldNames(text: string, page = ""): string[] {
+  // A settings page names its own keys without the parent, as `commands.md`
+  // names `before-commit` and `merge.md` names `approval-policies`.
+  const parent = /settings\/([^/]+)\.md$/.exec(page)?.[1];
+  const escaped = Object.keys(MOVED_KEYS)
+    .filter(
+      (old) =>
+        old !== "before-commit" && MOVED_KEYS[old] !== `${parent}.${old}`,
+    )
+    .map((k) => k.replace(/[.]/g, "\\."));
+  const named = new RegExp(`\`(${escaped.join("|")})(?=[\`.[])`);
+  const lines = text.split("\n");
+  const found = lines
+    .map((line, i) => [i, line] as const)
+    .filter(
+      ([, line]) => named.test(line) || /lunamill build-setup\b/.test(line),
+    )
+    .map(([i, line]) => `${i + 1}: ${line.trim()}`);
+  // A YAML block, at whatever depth a list item puts it.
+  for (let i = 0; i < lines.length; i++) {
+    const open = /^(\s*)```ya?ml\s*$/.exec(lines[i]!);
+    if (!open) continue;
+    const end = lines.findIndex((l, j) => j > i && /^\s*```\s*$/.test(l));
+    if (end < 0) break;
+    const body = lines
+      .slice(i + 1, end)
+      .map((l) => l.slice(open[1]!.length))
+      .join("\n");
+    let raw: unknown;
+    try {
+      raw = load(body);
+    } catch {
+      raw = null;
+    }
+    for (const [old] of movesIn(raw)) found.push(`${i + 2}: ${old}:`);
+    i = end;
+  }
+  return found;
+}
+
+describe("oldNames", () => {
+  it.each([
+    "Set `auto-merge.allow` first.",
+    "See [`builds.hosts`](x.md).",
+    "The `approval-policies[0].name` must be set.",
+    "Run `lunamill build-setup --dry-run`.",
+    "```yaml\nauto-merge:\n  allow: [docs/**]\n```",
+    "- It:\n\n  ```yaml\n  rules:\n    review-rounds: 3\n  ```",
+  ])("finds the old name in %j", (text) => {
+    expect(oldNames(text)).toHaveLength(1);
+  });
+
+  it.each([
+    "Run `lunamill approval-policies check`.",
+    "It is in `.claude/approval-policies/licenses`.",
+    "See [PRs that merge themselves](../reviews/auto-merge.md).",
+    "Store `LUNAMILL_AUTOMERGE_TOKEN`.",
+    "Then `gate`, `before-commit`, and `relock`.",
+    "GitHub turns auto-merge on.",
+    "Set `merge.automatic.allow` and `cloud.allowed-hosts`.",
+    "```yaml\nmerge:\n  automatic:\n    allow: [docs/**]\n```",
+  ])("finds nothing in %j", (text) => {
+    expect(oldNames(text)).toEqual([]);
+  });
+
+  it("reads a settings page's own key without its parent", () => {
+    const row = "| `approval-policies` | The checks |";
+    expect(oldNames(row)).toHaveLength(1);
+    expect(oldNames(row, "docs/reference/settings/merge.md")).toEqual([]);
+  });
+});
+
 describe("the docs", () => {
+  it("name no setting by its old name", () => {
+    expect(
+      pages().flatMap((page) =>
+        oldNames(read(page), page).map((line) => `${page}:${line}`),
+      ),
+    ).toEqual([]);
+  });
+
   const planned = plannedCommands(`${read(CLI)}\n${read(CLI_INTERNAL)}`);
 
   it("read the commands pages' tables, so a row marked Planned there would be found", () => {
@@ -1298,11 +1383,14 @@ describe("the docs on Lunamill's own approval policy", () => {
   });
 
   it("say in the settings that Lunamill adds credentials, which off: true turns off", () => {
-    expect(
-      flatly(settingsPage("approval-policies"), "# `approval-policies`"),
-    ).toContain(
-      "Lunamill adds one policy of its own, `credentials` ([Lunamill's own policy](../../reviews/credentials-policy.md#lunamills-own-policy)), which `off: true` turns off.",
+    const section = flatly(
+      settingsPage("merge"),
+      "## `merge.approval-policies`",
     );
+    expect(section).toContain(
+      "Lunamill adds one policy of its own, `credentials`** ([Lunamill's own policy](../../reviews/credentials-policy.md#lunamills-own-policy)). To turn it off:",
+    );
+    expect(section).toContain("- name: credentials off: true");
   });
 
   it("say what lunamill-refine writes for a ticket that names a new credential", () => {

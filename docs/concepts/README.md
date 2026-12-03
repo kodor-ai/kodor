@@ -42,14 +42,17 @@ them.
 
 ### Changing the rules
 
-Two rules hang on a number: the size of a small change, and the rounds of
-review a session answers. Set either under
-[`rules`](../reference/settings/rules.md#rules), then sync:
+Two rules hang on a number: the size of a small change, under
+[`rules`](../reference/settings/rules.md#rules), and the rounds of review
+a session answers, under [`pr-review`](../reference/settings/pr-review.md#pr-review).
+Set either, then sync:
 
 ```yaml
 rules:
   small-change-lines: 40
-  review-rounds: 3
+pr-review:
+  enabled: true
+  rounds: 3
 ```
 
 Change any other rule in your own `CLAUDE.md`, which wins over Lunamill's

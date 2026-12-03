@@ -1127,7 +1127,7 @@ async function command(argv: string[], deps: Deps): Promise<number> {
     }
     const who = sessionIdentity(
       d.env,
-      d.runner(repository, settings.builds.runner),
+      d.runner(repository, settings.cloud.runner),
     );
     switch (command) {
       case "claim": {
@@ -1313,7 +1313,7 @@ export function ticketDeps(): Deps {
         repository,
         settings.codeHost.type,
       ).defaultBranch();
-      await openRunner(repository, settings.builds.runner).startOn(
+      await openRunner(repository, settings.cloud.runner).startOn(
         "order",
         pull,
         branch,
@@ -1326,7 +1326,7 @@ export function ticketDeps(): Deps {
         repository,
         settings.codeHost.type,
       ).defaultBranch();
-      await openRunner(repository, settings.builds.runner).startSync(branch);
+      await openRunner(repository, settings.cloud.runner).startSync(branch);
     },
     settings: () => loadSettings(),
     env: process.env,

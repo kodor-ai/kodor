@@ -43,7 +43,7 @@ is installed on, is never where text could reach it.
 ## Everything waits for you by default
 
 No pull request merges itself until you list the files that may, under
-[`auto-merge`](../reference/settings/auto-merge.md#auto-merge). A tool
+[`merge.automatic`](../reference/settings/merge.md#mergeautomatic). A tool
 that merges on its own earns that one file pattern at a time.
 
 ## Lunamill's files are copied into your repository

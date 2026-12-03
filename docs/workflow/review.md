@@ -27,7 +27,7 @@ set:
 - It never resolves a thread it neither fixed nor disproved, calls a
   failing test flaky without reproducing it, or merges.
 
-After two rounds ([`rules.review-rounds`](../reference/settings/rules.md#rules)),
+After two rounds ([`pr-review.rounds`](../reference/settings/pr-review.md#pr-review)),
 whatever is still in dispute goes to you.
 
 A conflict is settled by merging your default branch in, never by

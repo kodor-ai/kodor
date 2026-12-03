@@ -292,9 +292,9 @@ jobs:
           GITHUB_TOKEN: ${{ github.token }}
         run: npm ci
 
-      - name: Run the build's setup commands
+      - name: Run the commands before the session
         working-directory: home
-        run: lunamill build-setup < /dev/null
+        run: lunamill before-cloud-session < /dev/null
 
       # Claude Code's sandbox needs these, and Ubuntu lets bubblewrap make a
       # user namespace only with a profile that says so

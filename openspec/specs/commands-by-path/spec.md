@@ -186,15 +186,6 @@ Lunamill SHALL behave as this line says: When an `in` without a `*` is not a fol
 - **WHEN** When an `in` without a `*` is not a folder
 - **THEN** `lunamill config check` fails with `.claude/lunamill.yaml: commands.KEY[N].in: PATH is not a folder`.
 
-### Requirement: Files on build-setup
-
-Lunamill SHALL behave as this line says: When `commands.build-setup` has an item with `files`, `lunamill config check` fails with `.claude/lunamill.yaml: commands.build-setup[N].files: build-setup runs before there is a change, so every command runs. Leave files out`.
-
-#### Scenario: Files on build-setup
-
-- **WHEN** When `commands.build-setup` has an item with `files`
-- **THEN** `lunamill config check` fails with `.claude/lunamill.yaml: commands.build-setup[N].files: build-setup runs before there is a change, so every command runs. Leave files out`.
-
 ### Requirement: Text before an item
 
 Lunamill SHALL behave as this line says: When text comes before an item in `commands.test-one` or `commands.end-to-end`, `lunamill config check` fails with `.claude/lunamill.yaml: commands.KEY[N]: text at [M] covers every file first, so this is never run. Put text last`.
@@ -239,3 +230,12 @@ Lunamill SHALL behave as this line says: When the gate has an item, `lunamill co
 
 - **WHEN** When the gate has an item
 - **THEN** `lunamill config check` warns about the tracked files no gate item covers and `commands.ignore` doesn't match, as `? N paths are in no gate command's files and not in commands.ignore, so a change to one runs every command:`, one line per path, a folder with nothing covered in it as `FOLDER/` and its file count, N counting those lines, then `Add each to commands.ignore, or to the files of the gate commands it affects.`
+
+### Requirement: Files on before-cloud-session
+
+Lunamill SHALL behave as this line says: When an item of `commands.before-cloud-session` has `files`, `lunamill config check` fails with `.claude/lunamill.yaml: commands.before-cloud-session[N].files: it runs before there is a change, so every command runs. Leave files out`.
+
+#### Scenario: Files on before-cloud-session
+
+- **WHEN** an item of `commands.before-cloud-session` has `files`
+- **THEN** `lunamill config check` fails with `.claude/lunamill.yaml: commands.before-cloud-session[N].files: it runs before there is a change, so every command runs. Leave files out`.

@@ -342,7 +342,7 @@ async function runTheSession(env: Env): Promise<number> {
   return runSession({
     dir,
     env,
-    hosts: settings.builds.hosts,
+    hosts: settings.cloud.allowedHosts,
     prompt: need(env, "PROMPT"),
     ...(env.MODEL ? { model: env.MODEL } : {}),
     minutes: Number(need(env, "MINUTES")),
@@ -505,7 +505,7 @@ async function publishDeps(env: Env): Promise<PublishDeps> {
       w.startBuild(other, w.tickets.keyIn(run.ticket!, other)),
     marker: startMarker,
     session: env.CONCLUSION ?? "failure",
-    reviewRounds: w.settings.rules.reviewRounds,
+    reviewRounds: w.settings.prReview.rounds,
     now: Date.now,
     sleep,
     async signIn() {
@@ -544,7 +544,7 @@ export async function record(d: PublishDeps, env: Env): Promise<number> {
     answer,
     conclusion: env.CONCLUSION ?? "failure",
     override: settings.codeHost.labels["verdict-override"],
-    reviewOn: settings.prReview,
+    reviewOn: settings.prReview.enabled,
     order: (body) => liveOrder(body, out),
     ...(link ? { link } : {}),
     out,

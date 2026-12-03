@@ -37,17 +37,11 @@ settings:
       merge-manual: merge-manual                                               # default
       verdict-override: verdict-override                                       # default
       policy-override: policy-override                                         # default
-  builds:
-    trigger: manual
-    runner: github-actions                                                     # default
-    # poll-minutes: only with trigger github-action
-    max-per-hour: 20                                                           # default
-    hosts: []                                                                  # default
   specs:
     type: openspec
     check: npx --no-install openspec validate --all --strict --no-interactive  # default
   commands:
-    build-setup: []                                                            # default
+    before-cloud-session: []                                                   # default
     before-commit:
       - npm run -s format:check
       - npx tsc --noEmit
@@ -59,6 +53,19 @@ settings:
       run: npm run coverage
       report: coverage/lcov.info
     relock: npm install                                                        # default
+  # site: off
+  builds:
+    trigger: manual
+    # poll-minutes: only with trigger github-action
+    max-per-hour: 20                                                           # default
+  cloud:
+    runner: github-actions                                                     # default
+    allowed-hosts: []                                                          # default
+    max-minutes:
+      build: 230                                                               # default
+      conflicts: 110                                                           # default
+      review: 50                                                               # default
+      dependencies: 50                                                         # default
   plugins:
     refine:
       refiner:                                                                 # default
@@ -78,26 +85,22 @@ settings:
         - agent: lunamill-test-reviewer                                        # default
     conflicts:
       resolvers: []                                                            # default
-  auto-merge:
-    allow: []                                                                  # default
-    deny: []                                                                   # default
-    commands: []                                                               # default
-  pr-review: true
-  # site: off
-  session-minutes:
-    build: 230                                                                 # default
-    conflicts: 110                                                             # default
-    review: 50                                                                 # default
-    dependencies: 50                                                           # default
+  pr-review:
+    enabled: true
+    rounds: 2                                                                  # default
+  merge:
+    automatic:
+      allow: []                                                                # default
+      deny: []                                                                 # default
+      commands: []                                                             # default
+    approval-policies:
+      - name: credentials                                                      # default
+        run: node .claude/approval-policies/credentials/find.mts               # default
+        agent: lunamill-credentials-reader                                     # default
+        files:                                                                 # default
+          - "**"                                                               # default
   rules:
     small-change-lines: 30                                                     # default
-    review-rounds: 2                                                           # default
-  approval-policies:
-    - name: credentials                                                        # default
-      run: node .claude/approval-policies/credentials/find.mts                 # default
-      agent: lunamill-credentials-reader                                       # default
-      files:                                                                   # default
-        - "**"                                                                 # default
 overridden: {}
 files:
   - .claude/skills/lunamill-address-review/SKILL.md

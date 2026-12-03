@@ -1243,7 +1243,7 @@ describe("lunamill coverage", () => {
   });
 });
 
-describe("lunamill relock and build-setup", () => {
+describe("lunamill relock and before-cloud-session", () => {
   const RELOCK = {
     commands: {
       gate: [{ run: "pytest", in: "services/*" }],
@@ -1254,7 +1254,7 @@ describe("lunamill relock and build-setup", () => {
           files: ["./pyproject.toml", "./poetry.lock"],
         },
       ],
-      "build-setup": [
+      "before-cloud-session": [
         "pip install poetry",
         { run: "composer install", in: "services/*" },
       ],
@@ -1296,34 +1296,36 @@ describe("lunamill relock and build-setup", () => {
     );
   });
 
-  it("lists every build-setup command with --dry-run, and runs nothing", async () => {
+  it("lists every before-cloud-session command with --dry-run, and runs nothing", async () => {
     const { d, ran, out } = deps(RELOCK, [], { files: FILES });
 
-    expect(await main(["build-setup", "--dry-run"], d)).toBe(0);
+    expect(await main(["before-cloud-session", "--dry-run"], d)).toBe(0);
     expect(ran).toEqual([]);
     expect(out[0]).toBe(
-      "commands.build-setup: all 3 run, before there is a change",
+      "commands.before-cloud-session: all 3 run, before there is a change",
     );
   });
 
-  it("stops build-setup after the first command that fails, and names it", async () => {
+  it("stops before-cloud-session after the first command that fails, and names it", async () => {
     const { d, ran, err } = deps(
-      { commands: { "build-setup": ["make tools", "make more"] } },
+      { commands: { "before-cloud-session": ["make tools", "make more"] } },
       [1],
     );
 
-    expect(await main(["build-setup"], d)).toBe(1);
+    expect(await main(["before-cloud-session"], d)).toBe(1);
     expect(ran.map((r) => r.command)).toEqual(["set -eo pipefail\nmake tools"]);
-    expect(err).toEqual(["✗ Build setup failed on: make tools"]);
+    expect(err).toEqual([
+      "✗ commands.before-cloud-session failed on: make tools",
+    ]);
   });
 
-  it("says so when build-setup is not set, and passes", async () => {
+  it("says so when before-cloud-session is not set, and passes", async () => {
     const { d, ran, out } = deps({});
 
-    expect(await main(["build-setup"], d)).toBe(0);
+    expect(await main(["before-cloud-session"], d)).toBe(0);
     expect(ran).toEqual([]);
     expect(out).toEqual([
-      "- No build-setup command (commands.build-setup is not set).",
+      "- No before-cloud-session command (commands.before-cloud-session is not set).",
     ]);
   });
 
@@ -1341,10 +1343,10 @@ describe("lunamill relock and build-setup", () => {
     expect(ran.map((r) => r.command)).toEqual(["npm install"]);
   });
 
-  it("runs every build-setup command, each in its folders", async () => {
+  it("runs every before-cloud-session command, each in its folders", async () => {
     const { d, ran, out } = deps(RELOCK, [], { files: FILES });
 
-    expect(await main(["build-setup"], d)).toBe(0);
+    expect(await main(["before-cloud-session"], d)).toBe(0);
     // As the workflow ran each before, a line or a pipe that fails fails
     // the command.
     expect(ran.map((r) => [r.command, r.cwd])).toEqual([

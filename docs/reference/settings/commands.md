@@ -8,7 +8,7 @@ languages.
 
 ```yaml
 commands:
-  build-setup:
+  before-cloud-session:
     - npx playwright install --with-deps chromium
   before-commit:
     - npm run -s format:check
@@ -23,15 +23,15 @@ commands:
   relock: npm install
 ```
 
-| Setting         | When it runs                                        | Default                    |
-| --------------- | --------------------------------------------------- | -------------------------- |
-| `build-setup`   | Before a session in the cloud starts work           | none                       |
-| `before-commit` | Before every commit a session on your machine makes | none                       |
-| `gate`          | Before a session calls a task done                  | none, and a build needs it |
-| `test-one`      | When a session runs one test alone                  | none                       |
-| `end-to-end`    | When a session runs one end-to-end test file alone  | none                       |
-| `coverage`      | When a session checks that new lines are tested     | none                       |
-| `relock`        | After a conflict in your lock file                  | `npm install`              |
+| Setting                | When it runs                                        | Default                    |
+| ---------------------- | --------------------------------------------------- | -------------------------- |
+| `before-cloud-session` | Before a session in the cloud starts work           | none                       |
+| `before-commit`        | Before every commit a session on your machine makes | none                       |
+| `gate`                 | Before a session calls a task done                  | none, and a build needs it |
+| `test-one`             | When a session runs one test alone                  | none                       |
+| `end-to-end`           | When a session runs one end-to-end test file alone  | none                       |
+| `coverage`             | When a session checks that new lines are tested     | none                       |
+| `relock`               | After a conflict in your lock file                  | `npm install`              |
 
 A list runs in order and stops at the first command that fails. In a
 monorepo, a command can run in each package's folder, only when that
@@ -96,28 +96,32 @@ commands:
 - **Default:** none.
 - **It wins over `files`,** even an item's `./**`.
 
-## `commands.build-setup`
+## `commands.before-cloud-session`
 
 Installs what a session in the cloud will need, before it starts. It runs
-in `home/`, your default branch's copy, where the session starts; the
-session's branch is checked out beside it, in `work/`.
+in `home/`, a checkout of your default branch, where the session starts;
+the session's branch is checked out beside it, in `work/`
+([What a cloud run is](../../security/cloud-runs.md#what-a-cloud-run-is)).
 
 ```yaml
 commands:
-  build-setup:
+  before-cloud-session:
     - npx playwright install --with-deps chromium
 ```
 
 - **Default:** none. With a `package-lock.json` at the root, `npm ci` has
   already run, and `node_modules` is copied into `work/`.
 - **The session installs its branch's other dependencies itself,** so
-  list their registry under [`builds.hosts`](builds.md#builds).
+  list their registry under
+  [`cloud.allowed-hosts`](cloud.md#cloudallowed-hosts).
 - **A package the code host serves,** as it serves most of Composer's
   ([GitHub](../../integrations/github.md#limits-that-come-from-github)),
   can't reach a session. Run `composer install` here, and add a line to
   your `CLAUDE.md` such as: "In a session in the cloud, first copy the
   installed packages into your branch with `cp -R vendor ../work/`."
 - **If one fails,** the run stops, and its log shows the output.
+- **To see what it would run,** without running it, run
+  `lunamill before-cloud-session --dry-run`.
 - **It runs as your default branch has it,** so a change takes effect
   once merged. An item with `in` runs in each folder, and takes no
   `files`.

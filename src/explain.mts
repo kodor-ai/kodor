@@ -46,10 +46,10 @@ export function markerOf(r: Resolution): Marker {
 /** The value lists that add up across layers, whose items each carry
  * their own mark. */
 const ADDS_UP = new Set([
-  "builds.hosts",
-  "auto-merge.allow",
-  "auto-merge.deny",
-  "auto-merge.commands",
+  "cloud.allowed-hosts",
+  "merge.automatic.allow",
+  "merge.automatic.deny",
+  "merge.automatic.commands",
   "site.pages",
   "site.widths",
   "site.checks",
@@ -126,14 +126,6 @@ export async function explainLines(
   block(["code-host", "labels"]);
   for (const [k, v] of Object.entries(s.codeHost.labels))
     put(["code-host", "labels", k], v);
-  block(["builds"]);
-  put(["builds", "trigger"], s.builds.trigger);
-  put(["builds", "runner"], s.builds.runner);
-  if (s.builds.trigger === "github-action")
-    put(["builds", "poll-minutes"], s.builds.pollMinutes);
-  else comment(1, "poll-minutes: only with trigger github-action");
-  put(["builds", "max-per-hour"], s.builds.maxPerHour);
-  put(["builds", "hosts"], s.builds.hosts);
   if (s.specs === "openspec") {
     block(["specs"]);
     put(["specs", "type"], s.specs);
@@ -167,7 +159,7 @@ export async function explainLines(
   };
 
   block(["commands"]);
-  putCommands("build-setup", s.commands.buildSetup);
+  putCommands("before-cloud-session", s.commands.beforeCloudSession);
   putCommands("before-commit", s.commands.beforeCommit);
   putCommands("gate", s.commands.gate);
   for (const [key, list] of [
@@ -193,6 +185,50 @@ export async function explainLines(
   putCommands("relock", s.commands.relock, true);
   // Written only when set, so a repository with no items sees nothing new.
   if (s.commands.ignore.length) put(["commands", "ignore"], s.commands.ignore);
+
+  const [site, ...otherSites] = s.sites;
+  if (!site) comment(0, "site: off");
+  else if (otherSites.length) {
+    const mark = marks.value(["site"]);
+    lines.push({ text: "site:", mark });
+    for (const each of s.sites)
+      stringify([siteWritten(each)], { lineWidth: 0 })
+        .trimEnd()
+        .split("\n")
+        .forEach((line) => lines.push({ text: `${pad(1)}${line}`, mark }));
+  } else {
+    block(["site"]);
+    if (site.in)
+      put(["site", "in"], site.in.length === 1 ? site.in[0] : site.in);
+    if (site.files) put(["site", "files"], site.files);
+    put(["site", "start"], site.start);
+    put(["site", "url"], site.url);
+    if (site.designGuide === null) comment(1, "design-guide: none (default)");
+    else put(["site", "design-guide"], site.designGuide);
+    if (site.pages === null) comment(1, "pages: found by Lunamill (default)");
+    else put(["site", "pages"], site.pages);
+    put(["site", "widths"], site.widths);
+    put(["site", "hide"], site.hide);
+    put(["site", "checks"], site.checks);
+    put(["site", "max-pages"], site.maxPages);
+    put(["site", "start-minutes"], site.startMinutes);
+    put(["site", "accessibility"], site.accessibility);
+    put(["site", "new-values"], site.newValues);
+  }
+
+  block(["builds"]);
+  put(["builds", "trigger"], s.builds.trigger);
+  if (s.builds.trigger === "github-action")
+    put(["builds", "poll-minutes"], s.builds.pollMinutes);
+  else comment(1, "poll-minutes: only with trigger github-action");
+  put(["builds", "max-per-hour"], s.builds.maxPerHour);
+
+  block(["cloud"]);
+  put(["cloud", "runner"], s.cloud.runner);
+  put(["cloud", "allowed-hosts"], s.cloud.allowedHosts);
+  block(["cloud", "max-minutes"]);
+  for (const [k, v] of Object.entries(s.cloud.maxMinutes))
+    put(["cloud", "max-minutes", k], v);
 
   // Each role holds what `lunamill plugins` prints for it: the settings'
   // own plugins, or Lunamill's where they name none.
@@ -229,60 +265,23 @@ export async function explainLines(
     }
   }
 
-  block(["auto-merge"]);
-  put(["auto-merge", "allow"], s.autoMerge.allow);
-  put(["auto-merge", "deny"], s.autoMerge.deny);
-  put(["auto-merge", "commands"], s.autoMerge.commands);
+  block(["pr-review"]);
+  put(["pr-review", "enabled"], s.prReview.enabled);
+  put(["pr-review", "rounds"], s.prReview.rounds);
 
-  if (s.prReview) put(["pr-review"], true);
-  else comment(0, "pr-review: off");
-
-  const [site, ...otherSites] = s.sites;
-  if (!site) comment(0, "site: off");
-  else if (otherSites.length) {
-    const mark = marks.value(["site"]);
-    lines.push({ text: "site:", mark });
-    for (const each of s.sites)
-      stringify([siteWritten(each)], { lineWidth: 0 })
-        .trimEnd()
-        .split("\n")
-        .forEach((line) => lines.push({ text: `${pad(1)}${line}`, mark }));
-  } else {
-    block(["site"]);
-    if (site.in)
-      put(["site", "in"], site.in.length === 1 ? site.in[0] : site.in);
-    if (site.files) put(["site", "files"], site.files);
-    put(["site", "start"], site.start);
-    put(["site", "url"], site.url);
-    if (site.designGuide === null) comment(1, "design-guide: none (default)");
-    else put(["site", "design-guide"], site.designGuide);
-    if (site.pages === null) comment(1, "pages: found by Lunamill (default)");
-    else put(["site", "pages"], site.pages);
-    put(["site", "widths"], site.widths);
-    put(["site", "hide"], site.hide);
-    put(["site", "checks"], site.checks);
-    put(["site", "max-pages"], site.maxPages);
-    put(["site", "start-minutes"], site.startMinutes);
-    put(["site", "accessibility"], site.accessibility);
-    put(["site", "new-values"], site.newValues);
-  }
-
-  block(["session-minutes"]);
-  for (const [k, v] of Object.entries(s.sessionMinutes))
-    put(["session-minutes", k], v);
-
-  block(["rules"]);
-  put(["rules", "small-change-lines"], s.rules.smallChangeLines);
-  put(["rules", "review-rounds"], s.rules.reviewRounds);
-
+  block(["merge"]);
+  block(["merge", "automatic"]);
+  put(["merge", "automatic", "allow"], s.merge.automatic.allow);
+  put(["merge", "automatic", "deny"], s.merge.automatic.deny);
+  put(["merge", "automatic", "commands"], s.merge.automatic.commands);
   // Each policy carries the mark of the layer it came from, as a plugin
   // in a list does.
-  if (!s.approvalPolicies.length)
-    comment(0, "approval-policies: none (default)");
+  if (!s.merge.approvalPolicies.length)
+    comment(1, "approval-policies: none (default)");
   else {
-    lines.push({ text: "approval-policies:", mark: null });
-    for (const p of s.approvalPolicies) {
-      const mark = marks.plugin(["approval-policies"], p.name);
+    lines.push({ text: `${pad(1)}approval-policies:`, mark: null });
+    for (const p of s.merge.approvalPolicies) {
+      const mark = marks.plugin(["merge", "approval-policies"], p.name);
       const item = {
         name: p.name,
         ...(p.run !== null && { run: p.run }),
@@ -293,9 +292,12 @@ export async function explainLines(
       stringify([item], { lineWidth: 0 })
         .trimEnd()
         .split("\n")
-        .forEach((line) => lines.push({ text: `${pad(1)}${line}`, mark }));
+        .forEach((line) => lines.push({ text: `${pad(2)}${line}`, mark }));
     }
   }
+
+  block(["rules"]);
+  put(["rules", "small-change-lines"], s.rules.smallChangeLines);
 
   // Each mark lines up with the others, two spaces past the longest line
   // that carries one.

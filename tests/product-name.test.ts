@@ -166,7 +166,7 @@ const misquotes = (piece: string) =>
 const COMMANDS = new Set(
   `init ticket sync pr config doctor preset specs gate update status plugins
   session build default-branch site poller workspace remove test-one guard board
-  coverage approval-policies end-to-end relock follow-up build-setup enroll
+  coverage approval-policies end-to-end relock follow-up before-cloud-session enroll
   session-start reviewers label across merge-policy review-verdict review deps
   handoff`.split(/\s+/),
 );

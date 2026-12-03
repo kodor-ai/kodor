@@ -47,7 +47,7 @@ afterEach(() => {
   vi.unstubAllEnvs();
 });
 
-/** The docs' organization preset: it does not set review-rounds. */
+/** The docs' organization preset: it does not set pr-review.rounds. */
 const ACME_BASE = [
   "version: 1",
   "rules:",
@@ -79,22 +79,23 @@ const REPOS: Record<string, Record<string, PresetFiles>> = {
     },
   },
   "acme/web": {
-    "": { settings: "version: 1\nrules:\n  review-rounds: 4\n" },
+    "": { settings: "version: 1\npr-review:\n  rounds: 4\n" },
   },
   "acme/empty": { other: { settings: "version: 1\n" } },
   "foo/presets": {
     bar: {
       settings: [
         "version: 1",
-        "rules:",
-        "  review-rounds: 3",
+        "pr-review:",
+        "  rounds: 3",
         "plugins:",
         "  build:",
         "    reviewers:",
         "      - agent: bar-reviewer",
         "        files: [src/**]",
-        "auto-merge:",
-        "  deny: [package-lock.json]",
+        "merge:",
+        "  automatic:",
+        "    deny: [package-lock.json]",
         "",
       ].join("\n"),
       agents: { "bar-reviewer": "bar\n" },
@@ -204,9 +205,9 @@ const addSummary = () => [
   "",
   "  added",
   "    plugins.build.reviewers    + node-deps-reviewer",
-  "    auto-merge.deny            + package-lock.json",
+  "    merge.automatic.deny       + package-lock.json",
   "  replaces the default",
-  "    rules.review-rounds        2 → 3",
+  "    pr-review.rounds           2 → 3",
   `  disagrees with ${ACME}`,
   `    rules.small-change-lines   ${ACME}: 40   this preset: 30`,
   "  replaced by your .claude/lunamill.yaml",
@@ -219,14 +220,14 @@ const GATE = ["commands:", "  gate: [npm run check]"];
 
 describe("lunamill preset add", () => {
   it("refuses a value that is not valid, though your own file replaces it, and changes nothing", async () => {
-    await setUp([], ["rules:", "  review-rounds: 3"], [OTHER]);
+    await setUp([], ["pr-review:", "  rounds: 3"], [OTHER]);
     publish(OTHER, {
-      "": { settings: "version: 1\nrules:\n  review-rounds: zero\n" },
+      "": { settings: "version: 1\npr-review:\n  rounds: zero\n" },
     });
     const before = state();
     const r = await preset(["add", OTHER]);
     expect(r.err).toEqual([
-      `${OTHER}: rules.review-rounds: must be a whole number above zero`,
+      `${OTHER}: pr-review.rounds: must be a whole number above zero`,
     ]);
     expect(r.out).toEqual([]);
     expect(r.code).toBe(1);
@@ -261,7 +262,7 @@ describe("lunamill preset add", () => {
     const newest = publish(REPO, {
       ...REPOS[REPO],
       node: {
-        settings: "version: 1\nrules:\n  review-rounds: 5\n",
+        settings: "version: 1\npr-review:\n  rounds: 5\n",
         agents: { "node-deps-reviewer": `${Math.random()}\n` },
       },
     });
@@ -284,7 +285,7 @@ describe("lunamill preset add", () => {
       name: NODE,
       commit: newest,
       poller: false,
-      settings: { rules: { "review-rounds": 5 } },
+      settings: { "pr-review": { rounds: 5 } },
       files: { [DEPS]: fileHash(read(root, DEPS)!) },
     });
   });
@@ -383,9 +384,9 @@ describe("lunamill preset add", () => {
       "",
       "  {heading:added}",
       "    {name:plugins.build.reviewers}    {good:+ node-deps-reviewer}",
-      "    {name:auto-merge.deny}            {good:+ package-lock.json}",
+      "    {name:merge.automatic.deny}       {good:+ package-lock.json}",
       "  {heading:replaces the default}",
-      "    {name:rules.review-rounds}        {skip:2} → {name:3}",
+      "    {name:pr-review.rounds}           {skip:2} → {name:3}",
       `  {heading:disagrees with ${ACME}}`,
       `    {name:rules.small-change-lines}   ${ACME}: 40   this preset: 30`,
       "  {heading:replaced by your .claude/lunamill.yaml}",
@@ -489,6 +490,24 @@ describe("lunamill preset add", () => {
       err: ["acme/newer: rules.from-a-newer-factory: unknown key"],
     });
   });
+
+  it("stops on a preset with old names, saying where each moved", async () => {
+    await setUp([ACME]);
+    const before = state();
+    publish("acme/older", {
+      "": {
+        settings:
+          "version: 1\nbuilds:\n  hosts: [a.example.com]\nsession-minutes:\n  build: 300\n",
+      },
+    });
+    const r = await preset(["add", "acme/older"]);
+    expect(r.code).toBe(1);
+    expect(r.err.join("\n").split("\n")).toEqual([
+      "acme/older: builds.hosts: moved to cloud.allowed-hosts",
+      "acme/older: session-minutes: moved to cloud.max-minutes",
+    ]);
+    expect(state()).toEqual(before);
+  });
 });
 
 describe("the heading of lunamill preset add's summary", () => {
@@ -522,7 +541,7 @@ describe("the runs lines of lunamill preset add's summary", () => {
   const COMMANDS = [
     "version: 1",
     "commands:",
-    "  build-setup: [npm ci]",
+    "  before-cloud-session: [npm ci]",
     "  before-commit: [npm run format]",
     "  gate: [npm run check, npm run lint]",
     "  test-one: npx vitest run {path}",
@@ -540,7 +559,7 @@ describe("the runs lines of lunamill preset add's summary", () => {
       "  runs   npm run check, at the gate",
       "  runs   npm run lint, at the gate",
       "  runs   npm run format, before each commit",
-      "  runs   npm ci, at the start of a cloud build",
+      "  runs   npm ci, before a session in the cloud",
       "  runs   npx vitest run {path}, as commands.test-one",
     ]);
   });
@@ -554,7 +573,7 @@ describe("the runs lines of lunamill preset add's summary", () => {
       ]),
     ).toEqual([
       "  runs   npm run format, before each commit",
-      "  runs   npm ci, at the start of a cloud build",
+      "  runs   npm ci, before a session in the cloud",
     ]);
   });
 
@@ -576,9 +595,9 @@ describe("lunamill preset add for a preset of another owner", () => {
     "",
     "  added",
     "    plugins.build.reviewers   + bar-reviewer",
-    "    auto-merge.deny           + package-lock.json",
+    "    merge.automatic.deny      + package-lock.json",
     "  replaces the default",
-    "    rules.review-rounds       2 → 3",
+    "    pr-review.rounds          2 → 3",
     "",
     "  writes .claude/agents/bar-reviewer.md",
   ];
@@ -698,9 +717,9 @@ describe("lunamill preset remove", () => {
     "",
     "  removed",
     "    plugins.build.reviewers    − node-deps-reviewer",
-    "    auto-merge.deny            − package-lock.json",
+    "    merge.automatic.deny       − package-lock.json",
     "  back to the default",
-    "    rules.review-rounds        3 → 2",
+    "    pr-review.rounds           3 → 2",
     "    commands.gate              npm test → none",
     "  back to a value you chose against",
     `    rules.small-change-lines   30 → 40, from ${ACME}`,
@@ -780,9 +799,9 @@ describe("lunamill preset remove", () => {
       "",
       "  {heading:removed}",
       "    {name:plugins.build.reviewers}    {bad:− node-deps-reviewer}",
-      "    {name:auto-merge.deny}            {bad:− package-lock.json}",
+      "    {name:merge.automatic.deny}       {bad:− package-lock.json}",
       "  {heading:back to the default}",
-      "    {name:rules.review-rounds}        {skip:3} → {name:2}",
+      "    {name:pr-review.rounds}           {skip:3} → {name:2}",
       "    {name:commands.gate}              {skip:npm test} → {name:none}",
       "  {heading:back to a value you chose against}",
       `    {name:rules.small-change-lines}   {skip:30} → {name:40}, from ${ACME}`,
@@ -837,7 +856,7 @@ describe("lunamill preset remove", () => {
 
 describe("lunamill preset choices and choose", () => {
   const LISTED = [
-    "rules.review-rounds                     not chosen yet",
+    "pr-review.rounds                        not chosen yet",
     `  1) 2   ${ACME}`,
     `  2) 3   ${NODE}     ← applies now`,
   ];
@@ -849,7 +868,7 @@ describe("lunamill preset choices and choose", () => {
         ...REPOS[REPO]![""]!,
         settings: ACME_BASE.replace(
           "  small-change-lines: 40",
-          "  small-change-lines: 40\n  review-rounds: 2",
+          "  small-change-lines: 40\npr-review:\n  rounds: 2",
         ),
       },
     });
@@ -878,7 +897,7 @@ describe("lunamill preset choices and choose", () => {
       "wrote .claude/lunamill.lock",
     ]);
     expect(read(root, ".claude/lunamill.choices.yaml")).toContain(
-      `rules.review-rounds: ${NODE}`,
+      `pr-review.rounds: ${NODE}`,
     );
   });
 
@@ -922,10 +941,10 @@ describe("lunamill preset choices and choose", () => {
 
   it("records one choice without asking", async () => {
     await disagree();
-    const r = await preset(["choose", "rules.review-rounds", ACME]);
+    const r = await preset(["choose", "pr-review.rounds", ACME]);
     expect(r.code).toBe(0);
     expect(read(root, LOCK)).toMatch(
-      /review-rounds: 2 +# acme\/lunamill-config, chosen over acme\/lunamill-config\/\/node/,
+      /rounds: 2 +# acme\/lunamill-config, chosen over acme\/lunamill-config\/\/node/,
     );
   });
 
@@ -934,21 +953,21 @@ describe("lunamill preset choices and choose", () => {
     let r = await preset(["choose", "rules.relock", ACME]);
     expect(r.err).toEqual(["rules.relock: no two presets disagree on this"]);
     expect(r.code).toBe(1);
-    r = await preset(["choose", "rules.review-rounds", "acme/web"]);
-    expect(r.err).toEqual(["rules.review-rounds: acme/web doesn't set this"]);
+    r = await preset(["choose", "pr-review.rounds", "acme/web"]);
+    expect(r.err).toEqual(["pr-review.rounds: acme/web doesn't set this"]);
     expect(r.code).toBe(1);
   });
 
   it("writes the choices file as one line a choice, under its comment", async () => {
     await disagree();
-    await preset(["choose", "rules.review-rounds", ACME]);
+    await preset(["choose", "pr-review.rounds", ACME]);
     expect(read(root, ".claude/lunamill.choices.yaml")).toBe(
       [
         "# Written by `lunamill preset add`, `remove`, and `choices`: which preset",
         "# wins where two presets set the same thing. Change it with",
         "# `lunamill preset choices`.",
         `rules.small-change-lines: ${NODE}`,
-        `rules.review-rounds: ${ACME}`,
+        `pr-review.rounds: ${ACME}`,
         "",
       ].join("\n"),
     );
@@ -994,13 +1013,28 @@ describe("lunamill preset check", () => {
     const r = await checkIn({
       "": { settings: "version: 1\n", agents: {} },
       node: {
-        settings: "version: 1\nauto-merge:\n  allow: [src/**]\npresets: [x]\n",
+        settings:
+          "version: 1\nmerge:\n  automatic:\n    allow: [src/**]\npresets: [x]\n",
       },
     });
     expect(r.code).toBe(1);
     expect(r.out).toEqual([
-      "node/lunamill-preset.yaml: auto-merge.allow: a preset can't set this. Remove it, and set it in each repository that wants it",
+      "node/lunamill-preset.yaml: merge.automatic.allow: a preset can't set this. Remove it, and set it in each repository that wants it",
       "node/lunamill-preset.yaml: presets: a preset can't name another preset. Remove it, and list each preset in the repositories that use this one",
+    ]);
+  });
+
+  it("says where each old name in a preset's file moved, and fails", async () => {
+    const r = await checkIn({
+      "": {
+        settings:
+          "version: 1\nbuilds:\n  hosts: [a.example.com]\nauto-merge:\n  deny: [src/**]\n",
+      },
+    });
+    expect(r.code).toBe(1);
+    expect(r.out).toEqual([
+      "lunamill-preset.yaml: builds.hosts: moved to cloud.allowed-hosts",
+      "lunamill-preset.yaml: auto-merge: moved to merge.automatic",
     ]);
   });
 
@@ -1051,22 +1085,24 @@ describe("lunamill preset check", () => {
       const r = await checking(
         "repository: acme",
         "presets: x",
-        "auto-merge:",
-        "  allow: src",
+        "merge:",
+        "  automatic:",
+        "    allow: src",
         "plugins:",
         "  build:",
         "    reviewers:",
         "      - agent: lunamill-ui-reviewer",
         "        off: yes please",
-        "session-minutes:",
-        "  build: none",
+        "cloud:",
+        "  max-minutes:",
+        "    build: none",
       );
       expect(r.out).toEqual([
         "lunamill-preset.yaml: repository: a preset can't set this. Remove it, and set it in each repository that wants it",
-        "lunamill-preset.yaml: auto-merge.allow: a preset can't set this. Remove it, and set it in each repository that wants it",
+        "lunamill-preset.yaml: merge.automatic.allow: a preset can't set this. Remove it, and set it in each repository that wants it",
         "lunamill-preset.yaml: presets: a preset can't name another preset. Remove it, and list each preset in the repositories that use this one",
         "lunamill-preset.yaml: plugins.build.reviewers[0]: off: only .claude/lunamill.yaml can leave a plugin out. Remove it: only a repository can leave a plugin out",
-        "lunamill-preset.yaml: session-minutes.build: must be a whole number above zero",
+        "lunamill-preset.yaml: cloud.max-minutes.build: must be a whole number above zero",
       ]);
       expect(r.code).toBe(1);
     });
@@ -1075,12 +1111,12 @@ describe("lunamill preset check", () => {
       const r = await checkIn({
         "": {
           settings:
-            "version: 1\nrules:\n  review-rounds: zero\nsession-minutes:\n  build: none\n",
+            "version: 1\npr-review:\n  rounds: zero\ncloud:\n  max-minutes:\n    build: none\n",
         },
         node: { settings: "version: 1\nbuilds:\n  max-per-hour: 0\n" },
       });
       expect(r.out).toEqual([
-        "lunamill-preset.yaml: session-minutes.build: must be a whole number above zero",
+        "lunamill-preset.yaml: cloud.max-minutes.build: must be a whole number above zero",
         "node/lunamill-preset.yaml: builds.max-per-hour: must be a whole number, 1 or more",
       ]);
       expect(r.code).toBe(1);
@@ -1313,7 +1349,8 @@ describe("lunamill preset changes", () => {
         "version: 1",
         "rules:",
         "  small-change-lines: 35",
-        "  review-rounds: 2",
+        "pr-review:",
+        "  rounds: 2",
         "commands:",
         "  gate: [npm run lint]",
         "plugins:",
@@ -1334,7 +1371,7 @@ describe("lunamill preset changes", () => {
       "  which wrote .claude/agents/acme-a11y-reviewer.md",
       "",
       "Needs a choice:",
-      `- rules.review-rounds: ${ACME} now sets 2, and ${NODE} sets 3. 3 applies, from the later preset, until you choose.`,
+      `- pr-review.rounds: ${ACME} now sets 2, and ${NODE} sets 3. 3 applies, from the later preset, until you choose.`,
       "",
       "Doesn't apply here:",
       `- rules.small-change-lines: 40 → 35, but you chose ${NODE}'s 30`,
@@ -1348,8 +1385,9 @@ describe("lunamill preset changes", () => {
     );
   });
 
-  it("says which of builds.hosts an update adds and takes away", async () => {
-    const hosts = (list: string) => `version: 1\nbuilds:\n  hosts: [${list}]\n`;
+  it("says which of cloud.allowed-hosts an update adds and takes away", async () => {
+    const hosts = (list: string) =>
+      `version: 1\ncloud:\n  allowed-hosts: [${list}]\n`;
     const move = async (settings: string) => {
       pin(root, ACME, publish(REPO, { ...REPOS[REPO], "": { settings } }));
       await sync();
@@ -1359,9 +1397,9 @@ describe("lunamill preset changes", () => {
     const lock = read(root, LOCK)!;
     await move(hosts("b.example, c.example"));
     const r = await preset(["changes", "main"], [], { show: () => lock });
-    expect(r.out.filter((l) => l.includes("builds.hosts"))).toEqual([
-      "- builds.hosts: + c.example",
-      "- builds.hosts: − a.example",
+    expect(r.out.filter((l) => l.includes("cloud.allowed-hosts"))).toEqual([
+      "- cloud.allowed-hosts: + c.example",
+      "- cloud.allowed-hosts: − a.example",
     ]);
   });
 
@@ -1407,7 +1445,7 @@ describe("lunamill doctor's preset lines", () => {
     put(
       root,
       ".claude/lunamill.yaml",
-      own([ACME], ["rules:", "  review-rounds: 4"]),
+      own([ACME], ["pr-review:", "  rounds: 4"]),
     );
     expect(
       await presetChecks(root, await staleOf(defaultDeps(root, {}))),

@@ -591,8 +591,8 @@ describe("the presets as init reads and pins them", () => {
 
     it.each<[string, Record<string, unknown>, string]>([
       [
-        `${ROOT}: rules.review-rounds: must be a whole number above zero`,
-        { rules: { "review-rounds": "zero" } },
+        `${ROOT}: pr-review.rounds: must be a whole number above zero`,
+        { "pr-review": { rounds: "zero" } },
         "",
       ],
       [

@@ -18,7 +18,7 @@ command run there, on any machine and in the cloud, runs that version.
    the diff shows exactly which instruction changed. Its description links
    the release's notes, which say first anything to do by hand.
 3. You read it as carefully as code, and merge it. It never merges itself,
-   whatever [`auto-merge`](../reference/settings/auto-merge.md#auto-merge)
+   whatever [`merge.automatic`](../reference/settings/merge.md#mergeautomatic)
    allows.
 4. The next `lunamill` command anyone runs there downloads that version,
    once:

@@ -33,16 +33,17 @@ type a short list of patterns, such as `docs/**`.
 ## Its settings
 
 ```yaml
-auto-merge:
-  allow:
-    - docs/** # may merge without you
-  deny:
-    - docs/legal/** # never does, even under allow
-  commands:
-    - node scripts/public-api-changed.mts # your own check: exits 0 to let it merge
+merge:
+  automatic:
+    allow:
+      - docs/** # may merge without you
+    deny:
+      - docs/legal/** # never does, even under allow
+    commands:
+      - node scripts/public-api-changed.mts # your own check: exits 0 to let it merge
 ```
 
-[`auto-merge`](../reference/settings/auto-merge.md#auto-merge) has every
+[`merge.automatic`](../reference/settings/merge.md#mergeautomatic) has every
 key, and each reason a held pull request gives.
 
 ## When something goes wrong

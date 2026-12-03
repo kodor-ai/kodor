@@ -678,7 +678,7 @@ describe("lunamill init, the rule that requires the review's verdict", () => {
 
   it("requires Approval policies beside it once the workflow is there, where the settings have a policy", async () => {
     const policy =
-      "approval-policies:\n  - name: licenses\n    run: node check.mjs\n    files: [package-lock.json]\n";
+      "merge:\n  approval-policies:\n    - name: licenses\n      run: node check.mjs\n      files: [package-lock.json]\n";
     const r = review({
       workflows: { "lunamill.yml": "active" },
       settings: `${GATED}${policy}`,

@@ -153,8 +153,8 @@ async function effective(r: Resolved): Promise<Obj> {
 }
 
 const VALUE_LISTS = [
-  "builds.hosts",
-  "auto-merge.deny",
+  "cloud.allowed-hosts",
+  "merge.automatic.deny",
   "site.pages",
   "site.widths",
   "site.checks",
@@ -436,7 +436,7 @@ export function dayOf(date: Date, now: Date): string {
 const RUNS: [string, string][] = [
   ["commands.gate", "at the gate"],
   ["commands.before-commit", "before each commit"],
-  ["commands.build-setup", "at the start of a cloud build"],
+  ["commands.before-cloud-session", "before a session in the cloud"],
   ...[
     "commands.test-one",
     "commands.end-to-end",
@@ -1005,6 +1005,7 @@ const ADVICE: Record<string, string> = {
   off: ". Remove it: only a repository can leave a plugin out",
   unknown: "",
   value: "",
+  moved: "",
 };
 
 /** What is wrong with the schedule of an organization's poller beside the

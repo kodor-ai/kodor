@@ -63,12 +63,12 @@ export function partsOn(
 ): Set<Part> {
   const has = (names: string[]) => names.some((n) => secrets.includes(n));
   const on = new Set<Part>();
-  if (s?.prReview) on.add("review");
+  if (s?.prReview.enabled) on.add("review");
   if (s?.tickets.board != null) on.add("board");
   if (cloudNeeds.length && cloudNeeds.every((n) => has(n.anyOf)))
     on.add("cloud");
   if (s && s.builds.trigger !== "manual") on.add("from-board");
-  if (s && s.autoMerge.allow.length > 0) on.add("auto-merge");
+  if (s && s.merge.automatic.allow.length > 0) on.add("auto-merge");
   if (has([SIGNING_KEY]) && !has([APP_KEY])) on.add("signing");
   return on;
 }

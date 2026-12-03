@@ -50,12 +50,12 @@ A `package-lock.json` at your repository's root, since no job runs
    ```
 
 5. **Let sessions in the cloud reach it** under
-   [`builds.hosts`](../reference/settings/builds.md#builds), and run
+   [`cloud.allowed-hosts`](../reference/settings/cloud.md#cloudallowed-hosts), and run
    `lunamill sync`:
 
    ```yaml
-   builds:
-     hosts:
+   cloud:
+     allowed-hosts:
        - acme.jfrog.io
    ```
 

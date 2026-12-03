@@ -13,3 +13,15 @@ export const withoutCredentials = (policies: unknown[] = []) =>
   policies.some((p) => (p as { name?: string }).name === "credentials")
     ? policies
     : [...policies, { name: "credentials", off: true }];
+
+/** `merge` as written, with `credentials` turned off as
+ * `withoutCredentials` turns it off. */
+export const mergeWithoutCredentials = (merge: unknown = {}) => {
+  const m = (merge ?? {}) as Record<string, unknown>;
+  return {
+    ...m,
+    "approval-policies": withoutCredentials(
+      m["approval-policies"] as unknown[] | undefined,
+    ),
+  };
+};

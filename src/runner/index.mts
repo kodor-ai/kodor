@@ -1,6 +1,6 @@
 // Which runner a name picks, built for a command in a session or CI.
 // `github-actions` is the only one, and the settings refuse any other value
-// of `builds.runner` before this runs (`config.mts`). A command that has not
+// of `cloud.runner` before this runs (`config.mts`). A command that has not
 // read the settings asks for the default.
 import { gh, ghIn, type Gh, type GhIn } from "../lib/gh.mts";
 import { ghTransport } from "../tickets/transport.mts";
@@ -18,7 +18,7 @@ export const DEFAULT_RUNNER = "github-actions" as const;
 export const unsupportedRunner = (
   name: string,
   built: readonly string[] = BUILT.runner,
-) => unsupported("builds.runner", name, "runner", built);
+) => unsupported("cloud.runner", name, "runner", built);
 
 /** The runner of that name for the repository, reached through the GitHub
  * CLI. */

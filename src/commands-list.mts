@@ -310,11 +310,11 @@ export const COMMANDS: Command[] = [
       (await import("./commands.mts")).run(["relock", ...argv]),
   },
   {
-    words: ["build-setup"],
+    words: ["before-cloud-session"],
     args: "[--dry-run]",
     reads: "person",
     run: async (argv) =>
-      (await import("./commands.mts")).run(["build-setup", ...argv]),
+      (await import("./commands.mts")).run(["before-cloud-session", ...argv]),
   },
   {
     words: ["approval-policies", "check"],

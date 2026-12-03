@@ -35,7 +35,7 @@ builds:
 specs: openspec
 
 commands:
-  build-setup:
+  before-cloud-session:
     - npx playwright install --with-deps chromium
   before-commit:
     - npm run -s format:check
@@ -67,18 +67,19 @@ site:
   start: npm run build && npx serve out -p $PORT
   url: http://localhost:$PORT
 
-auto-merge:
-  allow:
-    - docs/**
-    - src/components/**
-    - src/styles/**
-    - public/**
-    - tests/**
-  deny:
-    - src/components/checkout/**
-    - src/components/consent/**
-  commands:
-    - node scripts/public-api-changed.mjs
+merge:
+  automatic:
+    allow:
+      - docs/**
+      - src/components/**
+      - src/styles/**
+      - public/**
+      - tests/**
+    deny:
+      - src/components/checkout/**
+      - src/components/consent/**
+    commands:
+      - node scripts/public-api-changed.mjs
 
 pr-review: true
 ```
@@ -120,8 +121,8 @@ commands:
 ## A project that isn't JavaScript
 
 A PHP library. Its `CLAUDE.md` tells a session in the cloud to copy what
-`build-setup` installed with `cp -R vendor ../work/`
-([`commands.build-setup`](commands.md#commandsbuild-setup)). Docs merge
+`before-cloud-session` installed with `cp -R vendor ../work/`
+([`commands.before-cloud-session`](commands.md#commandsbefore-cloud-session)). Docs merge
 unread, and a reviewer of its own reads changes to its public API.
 
 ```yaml
@@ -143,12 +144,12 @@ code-host:
   type: github
   branch-name: "{ticket}"
 
-builds:
-  hosts:
+cloud:
+  allowed-hosts:
     - repo.packagist.org
 
 commands:
-  build-setup:
+  before-cloud-session:
     - composer install --no-interaction
   before-commit:
     - composer lint
@@ -166,9 +167,10 @@ plugins:
         files:
           - src/**
 
-auto-merge:
-  allow:
-    - docs/**
-  deny:
-    - docs/security/**
+merge:
+  automatic:
+    allow:
+      - docs/**
+    deny:
+      - docs/security/**
 ```

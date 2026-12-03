@@ -100,7 +100,7 @@ no UI reviewer: `docs-reader`, the one reviewer plugin, reads the docs.
 
 ## What merges without the owner: this repository
 
-Nothing. There is no `auto-merge` in `.claude/lunamill.yaml`, so every pull
+Nothing. There is no `merge.automatic` in `.claude/lunamill.yaml`, so every pull
 request waits for the owner, since every change here reaches every
 repository that uses Lunamill. The merge policy does not run, so no
 pull request gets a `merge-automatic` or `merge-manual` label or a
@@ -213,7 +213,8 @@ guard decide what runs with,
 which holds the App's permissions, `update.mts`,
 `lib/default-branch.mts`, `lib/refined-check.mts`, `specs/`, whose
 adapters name the files the merge policy holds, and `config.mts`'s
-`pluginsOf`.
+`pluginsOf` and `MOVED_KEYS`, which refuses settings that still use a
+moved name.
 
 A change here reaches every repository that uses Lunamill, through its
 next release, so the fresh-agent trace in "Changing the process" in

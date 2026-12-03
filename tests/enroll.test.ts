@@ -276,7 +276,7 @@ describe("lunamill enroll, as the workflow's step runs it", () => {
     mkdirSync(join(dir, ".git"));
     writeSettings(
       dir,
-      `version: 1\nrepository: sam/api\ntickets:\n  type: github\n${CODE_HOST_YAML}\napproval-policies:\n  - name: credentials\n    off: true\n`,
+      `version: 1\nrepository: sam/api\ntickets:\n  type: github\n${CODE_HOST_YAML}\nmerge:\n  approval-policies:\n    - name: credentials\n      off: true\n`,
     );
     const r = spawnSync("node", [join(ROOT, "bin/lunamill.js"), "enroll"], {
       cwd: dir,

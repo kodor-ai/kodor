@@ -4,8 +4,8 @@
 //   lunamill merge-policy PR_NUMBER    # prints the labels to set
 //
 // "merge-automatic" only when no changed file is one of Lunamill's own,
-// none matches auto-merge.deny in .claude/lunamill.yaml, every one matches
-// auto-merge.allow, and every command under auto-merge.commands exits 0;
+// none matches merge.automatic.deny in .claude/lunamill.yaml, every one matches
+// merge.automatic.allow, and every command under merge.automatic.commands exits 0;
 // "merge-manual" otherwise. The merge-policy workflow runs this from main's copy,
 // with main's settings, so a pull request cannot change how it is judged.
 import { spawnSync } from "node:child_process";
@@ -31,7 +31,7 @@ import { processFiles } from "./specs/index.mts";
 import * as say from "./lib/output.mts";
 
 /** A changed file under GitHub's own field names, which the commands under
- * `auto-merge.commands` have always been handed. */
+ * `merge.automatic.commands` have always been handed. */
 export type ChangedFile = {
   filename: string;
   previous_filename?: string;
@@ -85,8 +85,8 @@ export type Policy = { allow: readonly string[]; deny: readonly string[] };
 function classifyPath(path: string, policy: Policy): string | null {
   if (LUNAMILL_FILES.test(path) || SPEC_TOOL_FILES.has(path))
     return "Lunamill's own files";
-  if (matchesAny(path, policy.deny)) return "held by auto-merge.deny";
-  return matchesAny(path, policy.allow) ? null : "not in auto-merge.allow";
+  if (matchesAny(path, policy.deny)) return "held by merge.automatic.deny";
+  return matchesAny(path, policy.allow) ? null : "not in merge.automatic.allow";
 }
 
 /** The decision from the changed paths alone: a lunamill file, then deny,
@@ -111,7 +111,7 @@ export function classify(files: ChangedFile[], policy: Policy): Risk {
     : { risk: AUTOMATIC, reasons: [] };
 }
 
-/** What a command under auto-merge.commands is given on its standard input. */
+/** What a command under merge.automatic.commands is given on its standard input. */
 export type CommandInput = {
   repository: string;
   pull: number;
@@ -285,7 +285,7 @@ async function main(argv: string[]) {
   }
   const settings = await loadSettings();
   const { repository: repo } = settings;
-  const { autoMerge } = settings;
+  const autoMerge = settings.merge.automatic;
   const pulls = openCodeHost(repo, settings.codeHost.type);
   const pull = await pulls.get(Number(pr));
   const git = gitIn(repoRoot());
@@ -299,7 +299,7 @@ async function main(argv: string[]) {
     body: pull.body,
     policy: autoMerge,
     across: { tickets, repository: repo },
-    approvalPolicies: settings.approvalPolicies,
+    approvalPolicies: settings.merge.approvalPolicies,
     ran: async (check) => {
       const { policyRun } = await import("./approval-job.mts");
       return policyRun(check, {

@@ -117,7 +117,7 @@ its jobs run only where that file exists.
   ([When a pull request waits](../reviews/approval-policies.md#when-a-pull-request-waits)).
 - **A session in the cloud can't reach GitHub,** nor the Composer packages
   it serves. Install those in
-  [`commands.build-setup`](../reference/settings/commands.md#commandsbuild-setup),
+  [`commands.before-cloud-session`](../reference/settings/commands.md#commandsbefore-cloud-session),
   which runs before the session, outside its sandbox, with the runner's
   network ([What a job installs](github-actions.md#what-a-job-installs)).
 
@@ -193,9 +193,10 @@ Then `lunamill doctor` shows the ✓ line under
 1. List the files that may merge themselves, and run `lunamill sync`:
 
    ```yaml
-   auto-merge:
-     allow:
-       - docs/**
+   merge:
+     automatic:
+       allow:
+         - docs/**
    ```
 
 2. Turn on Settings, General, "Allow auto-merge".
@@ -203,7 +204,7 @@ Then `lunamill doctor` shows the ✓ line under
    ([Secrets](../security/credentials.md#secrets)).
 
 **It worked when** a pull request that touches only those files gets the
-`merge-automatic` label. [`auto-merge`](../reference/settings/auto-merge.md#auto-merge)
+`merge-automatic` label. [`merge.automatic`](../reference/settings/merge.md#mergeautomatic)
 has the rest.
 
 ### Signed commits on Lunamill's updates

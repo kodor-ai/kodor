@@ -57,7 +57,7 @@ session hands over at most 20 MB of commits.
 **After it pushes, Publish waits up to an hour for CI,** then marks a
 draft ready, which starts the review. When CI fails or the review asks
 for changes, the next answer starts by itself, for two rounds of review
-([`rules.review-rounds`](../reference/settings/rules.md#rules)) and four
+([`pr-review.rounds`](../reference/settings/pr-review.md#pr-review)) and four
 answers at most:
 
 ```text
