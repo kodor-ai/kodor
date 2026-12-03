@@ -1358,7 +1358,7 @@ export function parseSettings(
     ticketType === codeHost,
   );
 
-  const builds = object(top.builds, "builds");
+  const builds = object(top.builds ?? {}, "builds");
   const trigger = oneOf(builds.trigger, "builds.trigger", TRIGGERS, "manual");
   const minutes = builds["poll-minutes"];
   if (
@@ -1534,7 +1534,7 @@ export function parseSettings(
     sites,
     rules: {
       smallChangeLines: wholeNumber(
-        object(top.rules, "rules")["small-change-lines"],
+        object(top.rules ?? {}, "rules")["small-change-lines"],
         "rules.small-change-lines",
         RULE_NUMBERS["small-change-lines"],
       ),

@@ -2233,6 +2233,13 @@ describe("lunamill config explain", () => {
 
 describe("an old name", () => {
   const BARE = `version: 1\nrepository: a/b\n${CODE_HOST_YAML}\n`;
+
+  it.each(["rules", "builds"])(
+    "leaves %s with nothing under it once its old keys are moved out, which reads as empty",
+    (key) => {
+      expect(() => parse({ ...MINIMAL, [key]: null })).not.toThrow();
+    },
+  );
   /** Each old name, as a file writes it, and the line it prints. */
   const OLD: [string, string, string][] = [
     ["builds.runner", "builds:\n  runner: github-actions", "cloud.runner"],
