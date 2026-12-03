@@ -12,7 +12,9 @@ import { DEFAULT_CODE_HOST } from "./code-host/index.mts";
 import {
   DEFAULT_RELOCK,
   LUNAMILL_POLICY,
+  movesIn,
   parseSettings,
+  refuseMoved,
   readYaml,
   ROLE_SHAPE,
   ROLES,
@@ -218,8 +220,8 @@ export function shipsText(dir: string): string {
  * instructions from or what merges without a person. */
 export const OWN_ONLY = [
   "repository",
-  "auto-merge.allow",
-  "auto-merge.commands",
+  "merge.automatic.allow",
+  "merge.automatic.commands",
 ];
 
 /** The list roles' paths, such as `plugins.build.reviewers`. */
@@ -231,7 +233,7 @@ export const PLUGIN_LISTS = ROLES.filter((r) => ROLE_SHAPE[r].list).map(
  * name, and which of the refusals it is, for `preset check`'s advice. */
 export type PresetFault = {
   text: string;
-  kind: "own-only" | "presets" | "off" | "unknown" | "value";
+  kind: "own-only" | "presets" | "off" | "unknown" | "value" | "moved";
 };
 
 /** Everything wrong with a preset's settings by themselves: what only a
@@ -240,6 +242,12 @@ export type PresetFault = {
 export function presetFaults(raw: unknown): PresetFault[] {
   const faults: PresetFault[] = [];
   if (!isObj(raw)) return sharedFault(raw);
+  const moves = movesIn(raw);
+  if (moves.length > 0)
+    return moves.map(([old, now]) => ({
+      text: `${old}: moved to ${now}`,
+      kind: "moved",
+    }));
   for (const key of OWN_ONLY)
     if (get(raw, key) !== undefined)
       faults.push({
@@ -256,9 +264,9 @@ export function presetFaults(raw: unknown): PresetFault[] {
   const rest = structuredClone(raw);
   delete rest.repository;
   delete rest.presets;
-  if (isObj(rest["auto-merge"])) {
-    delete rest["auto-merge"].allow;
-    delete rest["auto-merge"].commands;
+  if (isObj(rest.merge) && isObj(rest.merge.automatic)) {
+    delete rest.merge.automatic.allow;
+    delete rest.merge.automatic.commands;
   }
   for (const path of PLUGIN_LISTS) {
     const list = get(rest, path);
@@ -283,6 +291,7 @@ export function parsePreset(
   load: (text: string) => unknown,
 ): Obj {
   const raw = readYaml(text, name, load);
+  refuseMoved(raw, name);
   const fault = presetFaults(raw)[0];
   if (fault) throw new SettingsError(`${name}: ${fault.text}`);
   return raw as Obj;
@@ -372,13 +381,13 @@ export const itemKey = (path: string, item: unknown) =>
 const STEPS = new Set([
   "commands.gate",
   "commands.before-commit",
-  "commands.build-setup",
+  "commands.before-cloud-session",
 ]);
 const VALUES = new Set([
-  "builds.hosts",
-  "auto-merge.allow",
-  "auto-merge.deny",
-  "auto-merge.commands",
+  "cloud.allowed-hosts",
+  "merge.automatic.allow",
+  "merge.automatic.deny",
+  "merge.automatic.commands",
   "site.pages",
   "site.widths",
   "site.checks",
@@ -389,10 +398,13 @@ const TYPED: Record<string, string> = {
   specs: "none",
   "code-host": DEFAULT_CODE_HOST,
 };
+/** A block whose one-line form is the value of one of its keys, as
+ * `pr-review: true` is `enabled: true`. */
+const SHORT: Record<string, string> = { "pr-review": "enabled" };
 const LISTS = new Set(PLUGIN_LISTS);
 /** The lists whose items are combined by their `name`, as plugins are by
  * theirs. */
-const NAMED = new Set(["approval-policies"]);
+const NAMED = new Set(["merge.approval-policies"]);
 /** A block is merged key by key: every path the settings give keys for,
  * but a role that takes one plugin, which is one value. */
 const isBlock = (path: string) =>
@@ -504,6 +516,17 @@ export function combine(c: Combine): Resolution {
           value: typeof e.value === "string" ? { type: e.value } : e.value,
         })),
       );
+    }
+    if (path in SHORT) {
+      const long = es.map((e) =>
+        typeof e.value === "boolean"
+          ? { ...e, value: { [SHORT[path]!]: e.value } }
+          : e,
+      );
+      // An empty or odd one is left for the settings' own check to name.
+      return long.every((e) => isObj(e.value) && Object.keys(e.value).length)
+        ? block(path, long)
+        : single(path, es).value;
     }
     if (LISTS.has(path) || NAMED.has(path)) return plugins(path, es);
     if (VALUES.has(path)) return values(path, es);
@@ -634,10 +657,10 @@ export function combine(c: Combine): Resolution {
 }
 
 /** What a preset for some folders may set: the rest is the repository's. */
-const FOR_FOLDERS = ["commands", "plugins", "site", "approval-policies"];
+const FOR_FOLDERS = ["commands", "plugins", "site", "merge.approval-policies"];
 /** The command settings a preset for some folders adds to, in order. */
 const COMMAND_LISTS = [
-  "build-setup",
+  "before-cloud-session",
   "before-commit",
   "gate",
   "test-one",
@@ -677,11 +700,15 @@ function addForFolders(
   forFolders: WeakSet<Obj>,
 ) {
   const where = `presets[${l.index ?? 0}]`;
-  for (const k of Object.keys(l.raw))
-    if (!FOR_FOLDERS.includes(k))
-      throw new PresetError(
-        `${where}: ${l.name} sets ${k}, which a preset for some folders can't`,
-      );
+  for (const [k, v] of Object.entries(l.raw))
+    for (const path of FOR_FOLDERS.some((f) => f.startsWith(`${k}.`)) &&
+    isObj(v)
+      ? Object.keys(v).map((sub) => `${k}.${sub}`)
+      : [k])
+      if (!FOR_FOLDERS.includes(path))
+        throw new PresetError(
+          `${where}: ${l.name} sets ${path}, which a preset for some folders can't`,
+        );
   const raw = r.raw;
   const commands = isObj(l.raw.commands) ? l.raw.commands : {};
   if (Object.keys(commands).length) {
@@ -718,15 +745,23 @@ function addForFolders(
         ),
       ];
   }
-  if (Array.isArray(l.raw["approval-policies"])) {
-    const added = l.raw["approval-policies"].map((p) =>
+  const policies = isObj(l.raw.merge)
+    ? l.raw.merge["approval-policies"]
+    : undefined;
+  if (Array.isArray(policies)) {
+    const added = policies.map((p) =>
       isObj(p) && p.off !== true ? inFolders(p, folders, []) : p,
     );
-    raw["approval-policies"] = [...asList(raw["approval-policies"]), ...added];
+    const merge: Obj = isObj(raw.merge) ? raw.merge : {};
+    raw.merge = merge;
+    merge["approval-policies"] = [
+      ...asList(merge["approval-policies"]),
+      ...added,
+    ];
     for (const p of added)
       if (isObj(p) && typeof p.name === "string")
-        r.sources.set(`approval-policies.${p.name}`, { from: l.name });
-    r.sources.set("approval-policies", { from: "" });
+        r.sources.set(`merge.approval-policies.${p.name}`, { from: l.name });
+    r.sources.set("merge.approval-policies", { from: "" });
   }
   if (l.raw.site !== undefined) {
     const added = asList(l.raw.site).map((site) =>

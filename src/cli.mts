@@ -71,7 +71,10 @@ const USAGE: [string, [string, string][]][] = [
       ["end-to-end FILE", "Run one end-to-end spec"],
       ["coverage", "Measure coverage, and list changed lines no test runs"],
       ["relock", "Rebuild your lock files after a conflict in one"],
-      ["build-setup", "Run the commands under commands.build-setup"],
+      [
+        "before-cloud-session",
+        "Run the commands under commands.before-cloud-session",
+      ],
       ["specs list", "List the specs your spec tool keeps"],
       ["specs new N", "Start ticket N's spec"],
       ["specs check", "Check your written specs"],

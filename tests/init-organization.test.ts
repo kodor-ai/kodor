@@ -353,7 +353,7 @@ describe("lunamill init, in an organization's repository that is set up", () => 
   it("offers pull requests that merge themselves checked once the settings turn them on", async () => {
     const r = init({
       ...SET_UP,
-      settings: `version: 1\nrepository: acme/web\n${CODE_HOST_YAML}\nauto-merge:\n  allow: [docs/**]\n`,
+      settings: `version: 1\nrepository: acme/web\n${CODE_HOST_YAML}\nmerge:\n  automatic:\n    allow: [docs/**]\n`,
       answers: { checkbox: [["auto-merge"]], confirm: [true] },
     });
     await r.run();

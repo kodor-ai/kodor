@@ -36,7 +36,7 @@ describe("partsOn", () => {
     const s = settings({
       tickets: { board: 3, columns: LUNAMILL_COLUMNS },
       builds: { trigger: "own-server" },
-      "auto-merge": { allow: ["docs/**"] },
+      merge: { automatic: { allow: ["docs/**"] } },
     });
     expect(partsOn(s, [], cloud)).toEqual(
       set("board", "from-board", "auto-merge"),

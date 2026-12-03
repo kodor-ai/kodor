@@ -21,7 +21,7 @@ import {
   withFakeTickets,
 } from "./fake-tools";
 import { LUNAMILL_COLUMNS } from "./lunamill-columns";
-import { CODE_HOST, withoutCredentials } from "./settings-fixture";
+import { CODE_HOST, mergeWithoutCredentials } from "./settings-fixture";
 import { chmodSync } from "node:fs";
 import { credentialsPath, writeCredential } from "../src/lib/credentials.mts";
 import { into, look, plainOf } from "./printed";
@@ -62,9 +62,7 @@ const settings = (raw: Record<string, unknown> = {}, tools: Registry = TOOLS) =>
       repository: "acme/site",
       "code-host": CODE_HOST,
       ...raw,
-      "approval-policies": withoutCredentials(
-        raw["approval-policies"] as unknown[] | undefined,
-      ),
+      merge: mergeWithoutCredentials(raw.merge),
     },
     () => true,
     builtOf(tools),
@@ -248,9 +246,11 @@ const SIX = [
 
 describe("lunamill doctor, with approval policies", () => {
   const POLICY = {
-    "approval-policies": [
-      { name: "migrations", agent: "rollback-checker", files: ["db/**"] },
-    ],
+    merge: {
+      "approval-policies": [
+        { name: "migrations", agent: "rollback-checker", files: ["db/**"] },
+      ],
+    },
   };
 
   it("says the status is required, and that the agents' credential is set", async () => {
@@ -281,7 +281,7 @@ describe("lunamill doctor, with approval policies", () => {
 });
 
 describe("lunamill doctor, the day the GitHub access token expires", () => {
-  const PARTS = { "auto-merge": { allow: ["docs/**"] } };
+  const PARTS = { merge: { automatic: { allow: ["docs/**"] } } };
   const SET = {
     CLAUDE_CODE_OAUTH_TOKEN: "x",
     LUNAMILL_BUILD_TOKEN: "x",
@@ -494,9 +494,11 @@ describe("lunamill doctor, the day the Claude token stops working", () => {
   it("gives the day when only an approval policy's agent reads the token", async () => {
     const { run, out } = doctor({
       raw: {
-        "approval-policies": [
-          { name: "migrations", agent: "rollback-checker", files: ["db/**"] },
-        ],
+        merge: {
+          "approval-policies": [
+            { name: "migrations", agent: "rollback-checker", files: ["db/**"] },
+          ],
+        },
       },
       secrets: { CLAUDE_CODE_OAUTH_TOKEN: "x" },
     });
@@ -726,7 +728,7 @@ describe("lunamill doctor", () => {
         "pr-review": true,
         tickets: { board: 3, columns: LUNAMILL_COLUMNS },
         builds: { trigger: "own-server" },
-        "auto-merge": { allow: ["docs/**"] },
+        merge: { automatic: { allow: ["docs/**"] } },
         commands: { gate: ["npm run check"] },
       },
       secrets: {
@@ -890,7 +892,7 @@ describe("lunamill doctor", () => {
 
   it("checks each secret a part that is on reads", async () => {
     const { run, out } = doctor({
-      raw: { "pr-review": true, "auto-merge": { allow: ["docs/**"] } },
+      raw: { "pr-review": true, merge: { automatic: { allow: ["docs/**"] } } },
       secrets: { CLAUDE_CODE_OAUTH_TOKEN: "x" },
     });
     expect(await run()).toBe(1);
@@ -1645,7 +1647,7 @@ describe("the warning status gives on the Claude token", () => {
     });
     return env;
   };
-  const AUTOMERGE = { "auto-merge": { allow: ["docs/**"] } };
+  const AUTOMERGE = { merge: { automatic: { allow: ["docs/**"] } } };
 
   it("warns in the access token's last 30 days, whether or not anything reads the Claude token", async () => {
     expect(
@@ -1737,9 +1739,15 @@ describe("the warning status gives on the Claude token", () => {
     expect(
       await warning({
         raw: {
-          "approval-policies": [
-            { name: "migrations", agent: "rollback-checker", files: ["db/**"] },
-          ],
+          merge: {
+            "approval-policies": [
+              {
+                name: "migrations",
+                agent: "rollback-checker",
+                files: ["db/**"],
+              },
+            ],
+          },
         },
         secrets: { CLAUDE_CODE_OAUTH_TOKEN: "x" },
         stored: { CLAUDE_CODE_OAUTH_TOKEN: "2025-12-10T00:00:00Z" },

@@ -917,7 +917,7 @@ export async function run(argv: string[]): Promise<number> {
     source: async (settings, target) => {
       const { tickets } = await openTickets(settings, target);
       const codeHost = openCodeHost(target.repository, settings.codeHost.type);
-      const runner = openRunner(target.repository, settings.builds.runner);
+      const runner = openRunner(target.repository, settings.cloud.runner);
       return {
         tickets,
         pulls: codeHost,

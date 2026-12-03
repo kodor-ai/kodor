@@ -229,6 +229,27 @@ describe("Lunamill's usage", () => {
     ]);
   });
 
+  it("has no build-setup, which is before-cloud-session now", () => {
+    const r = factory(["build-setup"]);
+
+    expect(r.status).toBe(2);
+    expect(r.stderr.split("\n")[0]).toBe(
+      'Lunamill has no command "build-setup".',
+    );
+    expect(r.stderr).toContain(
+      "  before-cloud-session Run the commands under commands.before-cloud-session",
+    );
+    expect(
+      r.stderr
+        .split("\n")
+        .indexOf(
+          "  before-cloud-session Run the commands under commands.before-cloud-session",
+        ),
+    ).toBe(
+      r.stderr.split("\n").findIndex((l) => l.startsWith("  relock ")) + 1,
+    );
+  });
+
   it.each([["--help"], ["-h"]])("prints the usage alone for %s", (flag) => {
     const r = factory([flag]);
 

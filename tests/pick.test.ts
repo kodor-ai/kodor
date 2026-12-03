@@ -51,7 +51,7 @@ describe("openRunner", () => {
 
   it("refuses any other name, with the words the settings fail with", () => {
     expect(() => openRunner("acme/widgets", "buildkite")).toThrow(
-      'builds.runner "buildkite" is not supported. "github-actions" is the only runner built.',
+      'cloud.runner "buildkite" is not supported. "github-actions" is the only runner built.',
     );
   });
 });

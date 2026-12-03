@@ -163,7 +163,7 @@ describe("lunamill remove with presets", () => {
         ...SYNCED,
         ".claude/lunamill.lock": LOCK,
         ".claude/lunamill.choices.yaml":
-          "rules.review-rounds: acme/lunamill-config\n",
+          "pr-review.rounds: acme/lunamill-config\n",
         ".claude/agents/acme-security-reviewer.md": "security\n",
         ".claude/skills/acme-refine/SKILL.md": "refine\n",
       },

@@ -46,6 +46,7 @@ import {
   repoRoot,
   resolveFiles,
   RULE_NUMBERS,
+  REVIEW_ROUNDS,
   staleOf,
   defaultDeps,
   PresetsError,
@@ -106,21 +107,21 @@ export const NEEDS: Record<string, (s: Settings, has: Has) => boolean> = {
   "agents/lunamill-e2e-reviewer.md": (s) => s.commands.endToEnd.length > 0,
   "skills/lunamill-deps": (_, has) => has(DEPENDABOT),
   "agents/lunamill-credentials-reader.md": (s) =>
-    s.approvalPolicies.some((p) => p.agent === LUNAMILL_POLICY.agent),
+    s.merge.approvalPolicies.some((p) => p.agent === LUNAMILL_POLICY.agent),
   "approval-policies/credentials": (s) =>
-    s.approvalPolicies.some((p) => p.run === LUNAMILL_POLICY.run),
+    s.merge.approvalPolicies.some((p) => p.run === LUNAMILL_POLICY.run),
 };
 
 /** The parts that are on, which a job of Lunamill's workflows is
  * skipped without, in the order the workflow files list them. */
 export function partsOn(s: Settings, has: Has): Part[] {
   const on: [Part, boolean][] = [
-    ["review", s.prReview],
+    ["review", s.prReview.enabled],
     ["board", s.tickets.board !== null || s.tickets.statuses],
-    ["auto-merge", s.autoMerge.allow.length > 0],
+    ["auto-merge", s.merge.automatic.allow.length > 0],
     ["poller", s.builds.trigger === "github-action" && !s.builds.pollerIn],
     ["dependabot", has(DEPENDABOT)],
-    ["approval-policies", s.approvalPolicies.length > 0],
+    ["approval-policies", s.merge.approvalPolicies.length > 0],
   ];
   return on.filter(([, is]) => is).map(([part]) => part);
 }
@@ -159,12 +160,15 @@ const ordinal = (n: number) =>
 const capital = (s: string) => s[0]!.toUpperCase() + s.slice(1);
 const rounds = (n: number) => `${count(n)} round${n === 1 ? "" : "s"}`;
 
+/** The numbers the copies state: `rules`, and `pr-review.rounds`. */
+export type RuleNumbers = { smallChangeLines: number; reviewRounds: number };
+
 /** The phrases in a copied file that state one of the rules' numbers, by
  * the file's path in the package: each the default's words, the setting's
  * words, and whether the setting differs from its default. */
 const RULE_PHRASES: Record<
   string,
-  (r: Settings["rules"]) => [RegExp, string, boolean][]
+  (r: RuleNumbers) => [RegExp, string, boolean][]
 > = {
   "rules.md": (r) => [
     [
@@ -175,19 +179,19 @@ const RULE_PHRASES: Record<
     [
       /After two rounds,/g,
       `After ${rounds(r.reviewRounds)},`,
-      r.reviewRounds !== RULE_NUMBERS["review-rounds"],
+      r.reviewRounds !== REVIEW_ROUNDS,
     ],
   ],
   "skills/lunamill-address-review/SKILL.md": (r) => [
     [
       /^## 6\. Two rounds, then escalate$/gm,
       `## 6. ${capital(rounds(r.reviewRounds))}, then escalate`,
-      r.reviewRounds !== RULE_NUMBERS["review-rounds"],
+      r.reviewRounds !== REVIEW_ROUNDS,
     ],
     [
       /at most two(\s+)rounds\*\*\. When the third review arrives/g,
       `at most ${count(r.reviewRounds)}$1round${r.reviewRounds === 1 ? "" : "s"}**. When the ${ordinal(r.reviewRounds + 1)} review arrives`,
-      r.reviewRounds !== RULE_NUMBERS["review-rounds"],
+      r.reviewRounds !== REVIEW_ROUNDS,
     ],
   ],
 };
@@ -195,7 +199,7 @@ const RULE_PHRASES: Record<
 /** A copy with the rules' numbers the settings give in place of the
  * defaults. A phrase is replaced only when its number is not the default,
  * and must then match exactly once. */
-export function withRules(text: string, r: Settings["rules"], file: string) {
+export function withRules(text: string, r: RuleNumbers, file: string) {
   let out = text;
   for (const [pattern, words, set] of RULE_PHRASES[file]?.(r) ?? []) {
     if (!set) continue;
@@ -639,10 +643,11 @@ export async function plan(
   ];
   const credential = ticketTool?.setup.credential;
   const ticketNames = credential?.parts.map((p) => p.name) ?? [];
+  const numbers = { ...s.rules, reviewRounds: s.prReview.rounds };
   for (const [from, to] of copies(pkg, s, has))
     write.set(
       to,
-      withRules(readFileSync(join(pkg, from), "utf8"), s.rules, from),
+      withRules(readFileSync(join(pkg, from), "utf8"), numbers, from),
     );
   const launcher = launcherPath(pkg, root);
   const workflows: WorkflowOptions = {
@@ -655,7 +660,7 @@ export async function plan(
         ? s.builds.pollMinutes
         : null,
     ref: refOf(s.tickets.type),
-    minutes: s.sessionMinutes,
+    minutes: s.cloud.maxMinutes,
     overrideLabel: s.codeHost.labels["verdict-override"],
     policyLabel: s.codeHost.labels["policy-override"],
     secrets: [...new Set([...npmrc.names, ...ticketNames])],

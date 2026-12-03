@@ -1314,7 +1314,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   };
   const named = () => ({
     tickets: settings?.tickets.type ?? null,
-    runner: settings?.builds.runner ?? null,
+    runner: settings?.cloud.runner ?? null,
   });
   const agentName = Object.keys(d.tools.agent)[0]!;
   const agent = d.tools.agent[agentName]!;
@@ -1586,7 +1586,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
     }
     d.out(say.BLANK);
     try {
-      await d.tools.runner[settings.builds.runner]!.open(
+      await d.tools.runner[settings.cloud.runner]!.open(
         repository,
       ).secretNames();
     } catch (e) {
@@ -1634,7 +1634,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
     from !== null &&
     settings !== null &&
     (part === "review"
-      ? from.gives("pr-review") && settings.prReview
+      ? from.gives("pr-review") && settings.prReview.enabled
       : part === "board"
         ? from.gives("tickets.board") && settings.tickets.board !== null
         : part === "from-board"
@@ -1675,7 +1675,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
       const { context } = await openTools({
         codeHost: where.codeHost,
         tickets: settings.tickets.type,
-        runner: settings.builds.runner,
+        runner: settings.cloud.runner,
         agent: agentName,
       });
       const lacking = secretsLacked(d.tools, context, reach);
@@ -1750,7 +1750,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
     const first = named()[kind];
     if (
       first &&
-      from?.gives(kind === "tickets" ? "tickets.type" : "builds.runner")
+      from?.gives(kind === "tickets" ? "tickets.type" : "cloud.runner")
     )
       return first;
     const names = Object.keys(tools).sort((a, b) =>
@@ -1915,7 +1915,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   };
   if (parts.has("board") && board === null) board = await chooseBoard(true);
 
-  let allow = settings?.autoMerge.allow ?? [];
+  let allow = settings?.merge.automatic.allow ?? [];
   if (parts.has("auto-merge") && allow.length === 0)
     allow = (
       await d.ask.input(
@@ -2058,8 +2058,8 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   // A tool other than the one a setting defaults to is written down.
   if ((inEffect("tickets", "type") ?? "github") !== chosen.tickets)
     doc.setIn(["tickets", "type"], chosen.tickets);
-  if ((inEffect("builds", "runner") ?? DEFAULT_RUNNER) !== chosen.runner)
-    doc.setIn(["builds", "runner"], chosen.runner);
+  if ((inEffect("cloud", "runner") ?? DEFAULT_RUNNER) !== chosen.runner)
+    doc.setIn(["cloud", "runner"], chosen.runner);
   if (parts.has("board") && typeof board === "number" && ownBoard)
     doc.setIn(["tickets", "board"], board);
   for (const [key, name] of columnLines)
@@ -2089,11 +2089,23 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
     doc.setIn(["builds", "poll-minutes"], pollMinutes);
   if (!parts.has("from-board") || trigger !== "github-action")
     remove(doc, ["builds", "poll-minutes"]);
-  if (parts.has("auto-merge")) doc.setIn(["auto-merge", "allow"], allow);
-  else remove(doc, ["auto-merge", "allow"]);
-  if (parts.has("review") && !presetOn("review")) doc.set("pr-review", true);
-  if (!parts.has("review") && doc.get("pr-review") !== false)
-    doc.delete("pr-review");
+  if (parts.has("auto-merge"))
+    doc.setIn(["merge", "automatic", "allow"], allow);
+  else remove(doc, ["merge", "automatic", "allow"]);
+  // A written block keeps its rounds either way.
+  const review = doc.get("pr-review");
+  if (parts.has("review") && !presetOn("review")) {
+    if (!isMap(review)) doc.set("pr-review", true);
+    else if (review.get("enabled") !== true) {
+      review.delete("enabled");
+      review.items.unshift(doc.createPair("enabled", true));
+    }
+  }
+  if (!parts.has("review")) {
+    if (isMap(review)) {
+      if (review.get("enabled") === true) remove(doc, ["pr-review", "enabled"]);
+    } else if (review !== false) doc.delete("pr-review");
+  }
 
   // The ticket system's own values: asked for once, and taken out with
   // the part that needed them.
@@ -2855,7 +2867,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
           ),
         ),
       );
-  if (standingNow?.approvalPolicies.length) {
+  if (standingNow?.merge.approvalPolicies.length) {
     const label = standingNow.codeHost.labels["policy-override"];
     await codeHost
       .ensureLabel(label, POLICY_LABEL_LOOK)
@@ -2870,7 +2882,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   // As the verdict's rule, only once the workflow that posts it is on the
   // default branch.
   if (
-    settings?.approvalPolicies.length &&
+    settings?.merge.approvalPolicies.length &&
     (await runner
       .workflowState(LUNAMILL_FILE.split("/").at(-1)!)
       .catch(() => "missing")) !== "missing"

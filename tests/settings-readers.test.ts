@@ -241,8 +241,8 @@ const PRESET_READERS: Record<string, Reader> = {
 const VALUES: [what: string, lines: string[], words: string][] = [
   [
     "one key",
-    ["rules:", "  review-rounds: zero"],
-    "rules.review-rounds: must be a whole number above zero",
+    ["pr-review:", "  rounds: zero"],
+    "pr-review.rounds: must be a whole number above zero",
   ],
   [
     "an item of a list",
@@ -263,8 +263,8 @@ const VALUES: [what: string, lines: string[], words: string][] = [
   ["a key nobody knows", ["nope: 1"], "nope: unknown key"],
   [
     "GitHub as a host",
-    ["builds:", "  hosts: [github.com]"],
-    "builds.hosts can't name GitHub: a build has no GitHub access",
+    ["cloud:", "  allowed-hosts: [github.com]"],
+    "cloud.allowed-hosts can't name GitHub: a session in the cloud has no GitHub access",
   ],
   [
     "a name that needs quotes",

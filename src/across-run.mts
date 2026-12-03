@@ -207,7 +207,7 @@ export async function run(argv: string[]): Promise<number> {
       repository,
       columns: columnsOf(settings),
       reach: (name) => reachCodeHost(name, settings.codeHost.type, repository),
-      runner: (name) => reachRunner(name, settings.builds.runner),
+      runner: (name) => reachRunner(name, settings.cloud.runner),
       now: () => new Date(),
       out,
     });

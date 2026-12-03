@@ -142,7 +142,7 @@ describe("the schema and parseSettings agree on whole files", () => {
       ...base,
       specs: { type: "openspec", check: "make specs" },
       commands: {
-        "build-setup": ["make tools"],
+        "before-cloud-session": ["make tools"],
         "before-commit": ["make lint"],
         gate: ["make check"],
         "test-one": "make test FILE=$FILE",
@@ -181,10 +181,10 @@ describe("the schema and parseSettings agree on whole files", () => {
     expect([byCode(raw), bySchema(raw)]).toEqual([true, true]);
   });
 
-  it("both accept a host name and a wildcard in builds.hosts", () => {
+  it("both accept a host name and a wildcard in cloud.allowed-hosts", () => {
     const raw = {
       ...base,
-      builds: { hosts: ["Repo.packagist.org", "*.example.com"] },
+      cloud: { "allowed-hosts": ["Repo.packagist.org", "*.example.com"] },
     };
     expect([byCode(raw), bySchema(raw)]).toEqual([true, true]);
   });
@@ -248,27 +248,30 @@ describe("the schema and parseSettings agree on whole files", () => {
       builds: { triger: "manual" },
     },
     "a word that is not allowed": { ...base, builds: { trigger: "sometimes" } },
-    "builds.hosts that is not a list": {
+    "cloud.allowed-hosts that is not a list": {
       ...base,
-      builds: { hosts: "repo.packagist.org" },
+      cloud: { "allowed-hosts": "repo.packagist.org" },
     },
     "a host with a scheme": {
       ...base,
-      builds: { hosts: ["https://repo.packagist.org"] },
+      cloud: { "allowed-hosts": ["https://repo.packagist.org"] },
     },
     "a host that is an IP address": {
       ...base,
-      builds: { hosts: ["10.0.0.1"] },
+      cloud: { "allowed-hosts": ["10.0.0.1"] },
     },
     "a host that is GitHub's": {
       ...base,
-      builds: { hosts: ["api.github.com"] },
+      cloud: { "allowed-hosts": ["api.github.com"] },
     },
     "a host of the machine's own": {
       ...base,
-      builds: { hosts: ["localhost"] },
+      cloud: { "allowed-hosts": ["localhost"] },
     },
-    "a wildcard that covers GitHub": { ...base, builds: { hosts: ["*.com"] } },
+    "a wildcard that covers GitHub": {
+      ...base,
+      cloud: { "allowed-hosts": ["*.com"] },
+    },
     "a value of the wrong type": { ...base, tickets: { board: "one" } },
     "site.widths that is not a list of whole numbers": {
       ...base,

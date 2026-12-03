@@ -133,8 +133,8 @@ export async function run(): Promise<number> {
   try {
     const { loadSettings, reachOf, repoRoot } = await import("./config.mts");
     const settings = await loadSettings();
-    const policiesOn = settings.approvalPolicies.length > 0;
-    if (!settings.prReview && !policiesOn) return 0;
+    const policiesOn = settings.merge.approvalPolicies.length > 0;
+    if (!settings.prReview.enabled && !policiesOn) return 0;
     const { openCodeHost } = await import("./code-host/index.mts");
     const { branchDeps, needDefaultBranch } =
       await import("./lib/default-branch.mts");
@@ -145,7 +145,7 @@ export async function run(): Promise<number> {
     const lines = await enroll({
       repository,
       branch: await needDefaultBranch(branchDeps(repoRoot())),
-      reviewOn: settings.prReview,
+      reviewOn: settings.prReview.enabled,
       policiesOn,
       as: holds(process.env),
       codeHost: openCodeHost(repository, codeHost),

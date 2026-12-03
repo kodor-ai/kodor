@@ -190,7 +190,7 @@ export async function checks(d: DoctorDeps): Promise<Check[]> {
   const chosen: Chosen = {
     codeHost: s.codeHost.type,
     tickets: s.tickets.type,
-    runner: s.builds.runner,
+    runner: s.cloud.runner,
     agent: Object.keys(d.tools.agent)[0]!,
   };
   // The credential the ticket system keeps on this machine, checked first:
@@ -229,13 +229,13 @@ export async function checks(d: DoctorDeps): Promise<Check[]> {
       (await codeHost!.setup.checks?.({ ...context([]), secrets: null })) ?? [],
     ),
   );
-  if (s.prReview)
+  if (s.prReview.enabled)
     for (const check of [
       await verdictCheck(opened.codeHost, opened.runner, s.repository),
       await jobsCheck(opened.codeHost),
     ])
       out.push({ ...check, group: codeHost!.label });
-  if (s.approvalPolicies.length)
+  if (s.merge.approvalPolicies.length)
     out.push({
       ...(await policiesCheck(opened.codeHost, s.repository)),
       group: codeHost!.label,
@@ -313,7 +313,10 @@ export async function checks(d: DoctorDeps): Promise<Check[]> {
     reads.set(key, entry);
   };
   // An approval policy's agent signs in as the review does.
-  if (secrets !== null && s.approvalPolicies.some((p) => p.agent !== null))
+  if (
+    secrets !== null &&
+    s.merge.approvalPolicies.some((p) => p.agent !== null)
+  )
     reading([AGENT_TOKEN, AGENT_KEY], "the approval policies' agents");
   for (const part of PARTS) {
     if (!on.has(part)) {
@@ -466,7 +469,7 @@ export function readsAgentToken(
   context: (parts: Iterable<Part>) => SetupContext,
   secrets: string[],
 ): boolean {
-  if (s.approvalPolicies.some((p) => p.agent !== null)) return true;
+  if (s.merge.approvalPolicies.some((p) => p.agent !== null)) return true;
   const cloudNeeds = secretSteps(tools, context(["cloud"])).flatMap((x) =>
     x.step.needs.filter((n) => n.part === "cloud"),
   );
@@ -501,7 +504,7 @@ export async function tokenWarning(o: {
   const chosen: Chosen = {
     codeHost: s.codeHost.type,
     tickets: s.tickets.type,
-    runner: s.builds.runner,
+    runner: s.cloud.runner,
     agent: Object.keys(o.tools.agent)[0]!,
   };
   const context = (parts: Iterable<Part>): SetupContext => ({

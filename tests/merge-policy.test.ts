@@ -41,14 +41,14 @@ describe("classify", () => {
   it("lets deny win over allow", () => {
     expect(classify([{ filename: "site/checkout/pay.ts" }], POLICY)).toEqual({
       risk: "merge-manual",
-      reasons: ["site/checkout/pay.ts: held by auto-merge.deny"],
+      reasons: ["site/checkout/pay.ts: held by merge.automatic.deny"],
     });
   });
 
   it("holds a path outside allow", () => {
     expect(classify([{ filename: "build/x.sh" }], POLICY)).toEqual({
       risk: "merge-manual",
-      reasons: ["build/x.sh: not in auto-merge.allow"],
+      reasons: ["build/x.sh: not in merge.automatic.allow"],
     });
   });
 
@@ -66,7 +66,7 @@ describe("classify", () => {
       ),
     ).toEqual({
       risk: "merge-manual",
-      reasons: ["site/checkout/old.md: held by auto-merge.deny"],
+      reasons: ["site/checkout/old.md: held by merge.automatic.deny"],
     });
   });
 
@@ -173,7 +173,7 @@ describe("statusLine", () => {
     );
     expect(line).not.toMatch(/[\n\r]/);
     expect(line).toBe(
-      "Waits for the owner: docs/a automatic=true x=y: not in auto-merge.allow",
+      "Waits for the owner: docs/a automatic=true x=y: not in merge.automatic.allow",
     );
   });
 
@@ -506,7 +506,7 @@ describe("readChange", () => {
     expect(change?.files).toHaveLength(3001);
     expect(classify(change!.files, POLICY)).toEqual({
       risk: "merge-manual",
-      reasons: ["site/checkout/pay.ts: held by auto-merge.deny"],
+      reasons: ["site/checkout/pay.ts: held by merge.automatic.deny"],
     });
   });
 

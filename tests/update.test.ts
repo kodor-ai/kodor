@@ -199,7 +199,7 @@ describe("lunamill update, by hand", () => {
       changed: ["acme/lunamill-config", "foo/presets//bar"],
       refused: {
         name: "foo/presets//bar",
-        said: "foo/presets//bar: rules.review-rounds: must be a whole number above zero",
+        said: "foo/presets//bar: pr-review.rounds: must be a whole number above zero",
       },
     });
     expect(await u.run()).toBe(1);
@@ -207,7 +207,7 @@ describe("lunamill update, by hand", () => {
       "Lunamill 0.2.0 → 0.3.0",
       "acme/lunamill-config 3f2a91c → 8d04e7b",
       "foo/presets//bar 3f2a91c → 8d04e7b",
-      "foo/presets//bar: rules.review-rounds: must be a whole number above zero",
+      "foo/presets//bar: pr-review.rounds: must be a whole number above zero",
     ]);
     expect(u.calls).toEqual([]);
   });
@@ -382,7 +382,7 @@ describe("lunamill update --pull-requests", () => {
 
   it("opens no pull request for a preset whose newest commit is refused, opens the others, and exits 1", async () => {
     const said =
-      "acme/lunamill-config: rules.review-rounds: must be a whole number above zero";
+      "acme/lunamill-config: pr-review.rounds: must be a whole number above zero";
     const u = update({
       pins: [TWO[0]!, pin("foo/presets//bar", OLD), pin("acme/gone", OLD)],
       changed: ["acme/lunamill-config", "foo/presets//bar"],
@@ -758,7 +758,7 @@ describe("the settings lunamill update reads", () => {
     const said: string[] = [];
     const settings = await settingsNow(repo, into(said));
     expect(said).toEqual([]);
-    expect(settings?.prReview).not.toBeNull();
+    expect(settings?.prReview.enabled).toBe(true);
   });
 
   it("says what the settings lack in one line, and reads none", async () => {
@@ -767,6 +767,18 @@ describe("the settings lunamill update reads", () => {
     expect(await settingsNow(repo, into(said))).toBeNull();
     expect(said).toEqual([
       expect.stringContaining("code-host.branch-name: is required"),
+    ]);
+  });
+
+  it("says where each old name moved, and reads none", async () => {
+    withSettings(
+      `version: 1\nrepository: o/r\n${CODE_HOST_YAML}\nauto-merge:\n  allow: [docs/**]\ncommands:\n  build-setup: [make tools]\n`,
+    );
+    const said: string[] = [];
+    expect(await settingsNow(repo, into(said))).toBeNull();
+    expect(said.join("\n").split("\n")).toEqual([
+      ".claude/lunamill.yaml: auto-merge: moved to merge.automatic",
+      ".claude/lunamill.yaml: commands.build-setup: moved to commands.before-cloud-session",
     ]);
   });
 });

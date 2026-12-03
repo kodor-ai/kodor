@@ -53,9 +53,6 @@
         }
       ]
     },
-    "builds": {
-      "$ref": "#/definitions/builds"
-    },
     "specs": {
       "description": "How the written spec for a visible change is kept: openspec or none as one word, or a block with a type and the command that checks the specs.",
       "anyOf": [
@@ -69,16 +66,6 @@
     },
     "commands": {
       "$ref": "#/definitions/commands"
-    },
-    "plugins": {
-      "$ref": "#/definitions/plugins"
-    },
-    "auto-merge": {
-      "$ref": "#/definitions/auto-merge"
-    },
-    "pr-review": {
-      "type": "boolean",
-      "description": "The automated review of every pull request: on with true."
     },
     "site": {
       "description": "How Lunamill looks at your website, or a list of sites, one for each web app, each with in.",
@@ -95,18 +82,31 @@
         }
       ]
     },
-    "session-minutes": {
-      "$ref": "#/definitions/session-minutes"
+    "builds": {
+      "$ref": "#/definitions/builds"
+    },
+    "cloud": {
+      "$ref": "#/definitions/cloud"
+    },
+    "plugins": {
+      "$ref": "#/definitions/plugins"
+    },
+    "pr-review": {
+      "description": "The automated review of every pull request: true or false, or a block of enabled and rounds.",
+      "anyOf": [
+        {
+          "type": "boolean"
+        },
+        {
+          "$ref": "#/definitions/pr-review"
+        }
+      ]
+    },
+    "merge": {
+      "$ref": "#/definitions/merge"
     },
     "rules": {
       "$ref": "#/definitions/rules"
-    },
-    "approval-policies": {
-      "type": "array",
-      "items": {
-        "$ref": "#/definitions/approval-policies[]"
-      },
-      "description": "Checks whose findings make a pull request wait until someone who can write to the repository adds the policy-override label. A later preset's policy of the same name, or this file's, replaces an earlier one."
     }
   },
   "definitions": {
@@ -358,16 +358,12 @@
     },
     "builds": {
       "type": "object",
-      "description": "What starts a build, and where it runs.",
+      "description": "What starts a build for a ticket.",
       "additionalProperties": false,
       "properties": {
         "trigger": {
           "enum": ["own-server", "github-action", "manual"],
           "description": "What starts a build for a ticket you moved to Ready. Default: manual."
-        },
-        "runner": {
-          "enum": ["github-actions"],
-          "description": "Where an unattended build runs. Default: github-actions."
         },
         "poll-minutes": {
           "enum": [5, 10, 15, 30, 60],
@@ -377,8 +373,19 @@
           "type": "integer",
           "minimum": 1,
           "description": "How many builds the poller starts in any one hour. Default: 20."
+        }
+      }
+    },
+    "cloud": {
+      "type": "object",
+      "description": "Where a session in the cloud runs, what it may reach, and how long it may run.",
+      "additionalProperties": false,
+      "properties": {
+        "runner": {
+          "enum": ["github-actions"],
+          "description": "Which cloud runner runs a session in the cloud. Default: github-actions."
         },
-        "hosts": {
+        "allowed-hosts": {
           "type": "array",
           "items": {
             "type": "string",
@@ -387,7 +394,37 @@
               "pattern": "^(?:\\*\\.com|(?:.*\\.)?github(?:usercontent)?\\.com)$"
             }
           },
-          "description": "The hosts a cloud session may reach besides the npm registry, such as repo.packagist.org. A leading *. covers every host under a name. GitHub is never one. Default: none."
+          "description": "The hosts a session in the cloud may reach besides the npm registry, such as repo.packagist.org. A leading *. covers every host under a name. GitHub is never one. Default: none."
+        },
+        "max-minutes": {
+          "$ref": "#/definitions/cloud.max-minutes"
+        }
+      }
+    },
+    "cloud.max-minutes": {
+      "type": "object",
+      "description": "How long each kind of session in the cloud may run, in minutes. The job around it gets 10 more. GitHub's own runners stop a job at 6 hours, so a value above 350 does nothing there.",
+      "additionalProperties": false,
+      "properties": {
+        "build": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "A build of a ticket. Default: 230."
+        },
+        "conflicts": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "A fix of a pull request's conflicts with the default branch. Default: 110."
+        },
+        "review": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "An answer to your review of a pull request. Default: 50."
+        },
+        "dependencies": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Work on the dependency pull requests. Default: 50."
         }
       }
     },
@@ -412,7 +449,7 @@
       "description": "Every command a build runs. A command is text, which runs from the root for every change, or an item with in and files.",
       "additionalProperties": false,
       "properties": {
-        "build-setup": {
+        "before-cloud-session": {
           "type": "array",
           "items": {
             "anyOf": [
@@ -425,7 +462,7 @@
               }
             ]
           },
-          "description": "Commands run before an unattended build starts work."
+          "description": "Commands run before a session in the cloud starts work."
         },
         "before-commit": {
           "type": "array",
@@ -849,37 +886,6 @@
         }
       ]
     },
-    "auto-merge": {
-      "type": "object",
-      "description": "Which pull requests may merge without you.",
-      "additionalProperties": false,
-      "properties": {
-        "allow": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "Patterns for files safe to merge unread."
-        },
-        "deny": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "Exceptions inside allow. deny always wins."
-        },
-        "commands": {
-          "type": "array",
-          "items": {
-            "type": "string",
-            "minLength": 1
-          },
-          "description": "Your own checks. Each is run once for a pull request and can veto it."
-        }
-      }
-    },
     "site": {
       "type": "object",
       "description": "How Lunamill looks at your website.",
@@ -980,33 +986,6 @@
       },
       "required": ["start", "url"]
     },
-    "session-minutes": {
-      "type": "object",
-      "description": "How long each kind of unattended session may run, in minutes. The job around it gets 10 more. GitHub's own runners stop a job at 6 hours, so a value above 350 does nothing there.",
-      "additionalProperties": false,
-      "properties": {
-        "build": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "A build of a ticket. Default: 230."
-        },
-        "conflicts": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "A fix of a pull request's conflicts with the default branch. Default: 110."
-        },
-        "review": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "An answer to your review of a pull request. Default: 50."
-        },
-        "dependencies": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Work on the dependency pull requests. Default: 50."
-        }
-      }
-    },
     "rules": {
       "type": "object",
       "description": "Numbers the process rules use, for a repository that wants different ones.",
@@ -1016,11 +995,6 @@
           "type": "integer",
           "minimum": 1,
           "description": "A change under this many lines outside tests, specs, and content, adding no component and no state, takes the lighter path. Default: 30."
-        },
-        "review-rounds": {
-          "type": "integer",
-          "minimum": 1,
-          "description": "Rounds a session works a review before it hands what is left to you. Default: 2."
         }
       }
     },
@@ -1093,7 +1067,72 @@
       },
       "required": ["name", "in"]
     },
-    "approval-policies[]": {
+    "pr-review": {
+      "type": "object",
+      "description": "The automated review of every pull request.",
+      "additionalProperties": false,
+      "minProperties": 1,
+      "properties": {
+        "enabled": {
+          "type": "boolean",
+          "description": "Whether the review is on. Default: false."
+        },
+        "rounds": {
+          "type": "integer",
+          "minimum": 1,
+          "description": "Rounds of the automated review a session answers before it hands what is left to you. Default: 2."
+        }
+      }
+    },
+    "merge": {
+      "type": "object",
+      "description": "Which pull requests may merge without you, and which wait until someone approves what a check found.",
+      "additionalProperties": false,
+      "properties": {
+        "automatic": {
+          "$ref": "#/definitions/merge.automatic"
+        },
+        "approval-policies": {
+          "type": "array",
+          "items": {
+            "$ref": "#/definitions/merge.approval-policies[]"
+          },
+          "description": "Checks whose findings make a pull request wait until someone who can write to the repository adds the policy-override label. A later preset's policy of the same name, or this file's, replaces an earlier one."
+        }
+      }
+    },
+    "merge.automatic": {
+      "type": "object",
+      "description": "The pull requests that merge themselves.",
+      "additionalProperties": false,
+      "properties": {
+        "allow": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Patterns for files safe to merge unread."
+        },
+        "deny": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Exceptions inside allow. deny always wins."
+        },
+        "commands": {
+          "type": "array",
+          "items": {
+            "type": "string",
+            "minLength": 1
+          },
+          "description": "Your own checks. Each is run once for a pull request and can veto it."
+        }
+      }
+    },
+    "merge.approval-policies[]": {
       "type": "object",
       "description": "One approval policy: what checks a change, and which changes set it off.",
       "additionalProperties": false,

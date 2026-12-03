@@ -46,7 +46,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
     const ticket = d.keyOf(settings.tickets.type)(argv[0], repository);
     const ref = d.refOf(settings.tickets.type)(ticket);
     const runName = `Build ${ref}`;
-    const runner = d.runner(repository, settings.builds.runner);
+    const runner = d.runner(repository, settings.cloud.runner);
     const branch = await d
       .codeHost(repository, settings.codeHost.type)
       .defaultBranch();

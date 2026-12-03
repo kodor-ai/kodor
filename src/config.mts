@@ -197,8 +197,6 @@ export type Settings = {
   builds: {
     /** What notices a card moved to Ready and starts its build. */
     trigger: (typeof TRIGGERS)[number];
-    /** Where an unattended build runs. */
-    runner: string;
     /** How often the scheduled poller checks the board. */
     pollMinutes: (typeof POLL_MINUTES)[number];
     /** The repository whose scheduled poller starts the builds here, when
@@ -207,16 +205,23 @@ export type Settings = {
     pollerIn?: string;
     /** How many builds either poller starts in any one hour. */
     maxPerHour: number;
-    /** The hosts a cloud session may reach besides the npm registry. */
-    hosts: string[];
+  };
+  /** Where a session in the cloud runs, what it may reach, and for how
+   * long. */
+  cloud: {
+    runner: string;
+    /** The hosts it may reach besides the npm registry. */
+    allowedHosts: string[];
+    /** How long each kind may run, in minutes. */
+    maxMinutes: Record<SessionKind, number>;
   };
   specs: string;
   /** The command that checks the specs, or null when `specs` is none. */
   specCheck: string | null;
   /** Every command a build runs. An empty list is a setting not written. */
   commands: {
-    /** Before an unattended build starts work. */
-    buildSetup: Command[];
+    /** Before a session in the cloud starts. */
+    beforeCloudSession: Command[];
     /** Before every commit a session makes. */
     beforeCommit: Command[];
     /** Before a session reports a task done. */
@@ -238,20 +243,22 @@ export type Settings = {
   /** Whether `plugins.test.reviewers` is written. Written, it is the whole
    * list of test reviewers, even when it is empty. */
   testReviewersWritten: boolean;
-  autoMerge: { allow: string[]; deny: string[]; commands: string[] };
-  /** Whether the pull request review is on: `pr-review: true`. */
-  prReview: boolean;
+  /** The automated review of pull requests, and how many of its rounds a
+   * session answers. */
+  prReview: { enabled: boolean; rounds: number };
+  merge: {
+    /** The pull requests that merge themselves. */
+    automatic: { allow: string[]; deny: string[]; commands: string[] };
+    /** The checks whose findings wait for a person's approval on a pull
+     * request, those turned off left out. */
+    approvalPolicies: ApprovalPolicy[];
+  };
   /** How lunamill looks at the repository's websites; empty when the
    * repository has none. */
   sites: Site[];
-  /** How long each kind of unattended session may run, in minutes. */
-  sessionMinutes: Record<SessionKind, number>;
   /** The numbers the process rules use, which `lunamill sync` writes into
    * the copies of the rules and skills that state them. */
-  rules: { smallChangeLines: number; reviewRounds: number };
-  /** The checks whose findings wait for a person's approval on a pull
-   * request, those turned off left out. */
-  approvalPolicies: ApprovalPolicy[];
+  rules: { smallChangeLines: number };
 };
 
 /** One approval policy: what checks a change, and which changes set it
@@ -269,8 +276,11 @@ export type ApprovalPolicy = {
 /** Each number the rules use, with its default. */
 export const RULE_NUMBERS = {
   "small-change-lines": 30,
-  "review-rounds": 2,
 } as const;
+
+/** How many rounds of the automated review a session answers, by
+ * default. */
+export const REVIEW_ROUNDS = 2;
 
 /** Each kind of unattended session, with how long it may run by default. */
 export const SESSION_MINUTES = {
@@ -354,16 +364,15 @@ export const SETTINGS_KEYS: Record<string, readonly string[]> = {
     "presets",
     "tickets",
     "code-host",
-    "builds",
     "specs",
     "commands",
-    "plugins",
-    "auto-merge",
-    "pr-review",
     "site",
-    "session-minutes",
+    "builds",
+    "cloud",
+    "plugins",
+    "pr-review",
+    "merge",
     "rules",
-    "approval-policies",
   ],
   tickets: ["type", "board", "columns", "fields", "labels"],
   "tickets.labels": Object.keys(TICKET_LABELS),
@@ -371,10 +380,12 @@ export const SETTINGS_KEYS: Record<string, readonly string[]> = {
   "tickets.fields": [...Object.keys(FIELD_DEFAULTS), ...TICKET_KEYS],
   "code-host": ["type", "branch-name", "labels"],
   "code-host.labels": Object.keys(PR_LABELS),
-  builds: ["trigger", "runner", "poll-minutes", "max-per-hour", "hosts"],
+  builds: ["trigger", "poll-minutes", "max-per-hour"],
+  cloud: ["runner", "allowed-hosts", "max-minutes"],
+  "cloud.max-minutes": Object.keys(SESSION_MINUTES),
   specs: ["type", "check"],
   commands: [
-    "build-setup",
+    "before-cloud-session",
     "before-commit",
     "gate",
     "test-one",
@@ -386,8 +397,10 @@ export const SETTINGS_KEYS: Record<string, readonly string[]> = {
   "commands.coverage": ["run", "report", "in", "files"],
   "commands[]": ["run", "in", "files"],
   "presets[]": ["name", "in"],
-  "approval-policies[]": ["name", "run", "agent", "in", "files", "off"],
-  "auto-merge": ["allow", "deny", "commands"],
+  "pr-review": ["enabled", "rounds"],
+  merge: ["automatic", "approval-policies"],
+  "merge.automatic": ["allow", "deny", "commands"],
+  "merge.approval-policies[]": ["name", "run", "agent", "in", "files", "off"],
   site: [
     "in",
     "files",
@@ -413,7 +426,6 @@ export const SETTINGS_KEYS: Record<string, readonly string[]> = {
     ]),
   ),
   ...roleKeys(),
-  "session-minutes": Object.keys(SESSION_MINUTES),
   rules: Object.keys(RULE_NUMBERS),
 };
 
@@ -545,6 +557,56 @@ const fail = (key: string, message: string): never => {
   throw new SettingsError(worded(key, message));
 };
 
+/** Each setting that moved, from its old path to where it is now. No
+ * reader takes an old path: each says where it moved. */
+export const MOVED_KEYS: Readonly<Record<string, string>> = {
+  "builds.runner": "cloud.runner",
+  "builds.hosts": "cloud.allowed-hosts",
+  "session-minutes": "cloud.max-minutes",
+  "commands.build-setup": "commands.before-cloud-session",
+  "before-commit": "commands.before-commit",
+  "build-setup": "commands.before-cloud-session",
+  "rules.review-rounds": "pr-review.rounds",
+  "auto-merge": "merge.automatic",
+  "approval-policies": "merge.approval-policies",
+};
+
+/** Settings with old names: one line for each, `FILE: OLD: moved to NEW`. */
+export class MovedKeysError extends SettingsError {
+  constructor(file: string, moves: readonly (readonly [string, string])[]) {
+    super(
+      moves.map(([old, now]) => `${file}: ${old}: moved to ${now}`).join("\n"),
+    );
+  }
+}
+
+/** Each old path `raw` writes, in the file's order, with where it is now. */
+export function movesIn(raw: unknown): [string, string][] {
+  if (!isObj(raw)) return [];
+  return Object.entries(raw).flatMap(([key, v]): [string, string][] => {
+    if (key in MOVED_KEYS) return [[key, MOVED_KEYS[key]!]];
+    if (!isObj(v)) return [];
+    return Object.keys(v)
+      .map((k) => `${key}.${k}`)
+      .filter((path) => path in MOVED_KEYS)
+      .map((path) => [path, MOVED_KEYS[path]!]);
+  });
+}
+
+/** Throws a MovedKeysError, after `file`, when `raw` writes an old path. */
+export function refuseMoved(raw: unknown, file: string): void {
+  const moves = movesIn(raw);
+  if (moves.length > 0) throw new MovedKeysError(file, moves);
+}
+
+/** Where an old path, or a key under one, is now; null for any other. */
+export function movedTo(path: string): string | null {
+  for (const [old, now] of Object.entries(MOVED_KEYS))
+    if (path === old || path.startsWith(`${old}.`))
+      return now + path.slice(old.length);
+  return null;
+}
+
 /** What a fault says after the file's name. */
 export const wordsOf = (e: SettingsError) =>
   e.message.startsWith(`${SETTINGS_FILE}: `)
@@ -592,13 +654,13 @@ const HOST = new RegExp(
 );
 
 /** The hosts a cloud session may reach, beside the npm registry. */
-function buildHosts(v: unknown): string[] {
-  const key = "builds.hosts";
+function allowedHosts(v: unknown): string[] {
+  const key = "cloud.allowed-hosts";
   return strings(v, key).map((host, i) => {
     if (!HOST.test(host)) fail(`${key}[${i}]`, "must be a host name");
     if (namesGitHub(host))
       throw new SettingsError(
-        `${SETTINGS_FILE}: ${key} can't name GitHub: a build has no GitHub access`,
+        `${SETTINGS_FILE}: ${key} can't name GitHub: a session in the cloud has no GitHub access`,
       );
     return host;
   });
@@ -1095,12 +1157,12 @@ function commandsOf(
   const o = object(v ?? {}, "commands");
   const of = (k: string, one: "text" | "item" | null) =>
     commandListOf(o[k], `commands.${k}`, { one, preset, exists });
-  const buildSetup = of("build-setup", null);
-  buildSetup.forEach((c, i) => {
+  const beforeCloudSession = of("before-cloud-session", null);
+  beforeCloudSession.forEach((c, i) => {
     if (c.files !== null)
       fail(
-        `commands.build-setup[${i}].files`,
-        "build-setup runs before there is a change, so every command runs. Leave files out",
+        `commands.before-cloud-session[${i}].files`,
+        "it runs before there is a change, so every command runs. Leave files out",
       );
   });
   const testOne = of("test-one", "text");
@@ -1119,7 +1181,7 @@ function commandsOf(
   }
   const relock = of("relock", "text");
   return {
-    buildSetup,
+    beforeCloudSession,
     beforeCommit: of("before-commit", null),
     gate: of("gate", null),
     testOne,
@@ -1154,12 +1216,13 @@ function approvalPoliciesOf(
 ): ApprovalPolicy[] {
   const factory = preset ? [] : [LUNAMILL_POLICY];
   if (v === undefined) return factory;
-  if (!Array.isArray(v)) return fail("approval-policies", "must be a list");
+  if (!Array.isArray(v))
+    return fail("merge.approval-policies", "must be a list");
   const named = new Map<string, number>();
   const written = v.flatMap((item, i): ApprovalPolicy[] => {
-    const key = `approval-policies[${i}]`;
+    const key = `merge.approval-policies[${i}]`;
     if (!isObj(item)) return fail(key, "must be a block with name");
-    const o = object(item, key, "approval-policies[]");
+    const o = object(item, key, "merge.approval-policies[]");
     const name = o.name;
     if (typeof name !== "string" || !OWN_HEADING.test(name))
       fail(
@@ -1227,8 +1290,7 @@ export function parseSettings(
   // told so, not told its keys are unknown.
   if (isObj(written)) {
     if (written.version !== 1) fail("version", "must be 1");
-    for (const key of ["before-commit", "build-setup"])
-      if (key in written) fail(key, `moved to commands.${key}`);
+    refuseMoved(written, SETTINGS_FILE);
   }
   const top = object(written, "");
   presetEntriesOf(top.presets);
@@ -1323,8 +1385,8 @@ export function parseSettings(
       : typeof max === "number" && Number.isInteger(max) && max >= 1
         ? max
         : fail("builds.max-per-hour", "must be a whole number, 1 or more");
-  const hosts = buildHosts(builds.hosts);
-  const runner = builds.runner ?? DEFAULT_RUNNER;
+  const cloud = object(top.cloud, "cloud");
+  const runner = cloud.runner ?? DEFAULT_RUNNER;
   if (typeof runner !== "string" || !built.runner.includes(runner))
     throw new SettingsError(
       `${SETTINGS_FILE}: ${unsupportedRunner(String(runner), built.runner)}`,
@@ -1401,15 +1463,8 @@ export function parseSettings(
     );
   const specCheck =
     specs === "none" ? null : (specCheckText ?? built.specs[specs]!);
-  const autoMerge = object(top["auto-merge"], "auto-merge");
-  const review = top["pr-review"] === undefined ? false : top["pr-review"];
-  const prReview =
-    typeof review === "boolean"
-      ? review
-      : fail(
-          "pr-review",
-          "must be true or false: write pr-review: true to turn the review on",
-        );
+  const merge = object(top.merge, "merge");
+  const automatic = object(merge.automatic, "merge.automatic");
 
   const sites = parseSites(top.site, exists, preset);
   const commands = commandsOf(top.commands, preset, exists);
@@ -1452,46 +1507,66 @@ export function parseSettings(
       labels: ticketLabels.names,
     },
     codeHost: { type: codeHost, branchName, labels: prLabels.names },
-    builds: { trigger, runner, pollMinutes, maxPerHour, hosts },
+    builds: { trigger, pollMinutes, maxPerHour },
+    cloud: {
+      runner,
+      allowedHosts: allowedHosts(cloud["allowed-hosts"]),
+      maxMinutes: maxMinutesOf(cloud["max-minutes"]),
+    },
     specs,
     specCheck,
     commands,
     plugins,
     testReviewersWritten,
-    autoMerge: {
-      allow: strings(autoMerge.allow, "auto-merge.allow"),
-      deny: strings(autoMerge.deny, "auto-merge.deny"),
-      commands: strings(autoMerge.commands, "auto-merge.commands"),
+    prReview: prReviewOf(top["pr-review"]),
+    merge: {
+      automatic: {
+        allow: strings(automatic.allow, "merge.automatic.allow"),
+        deny: strings(automatic.deny, "merge.automatic.deny"),
+        commands: strings(automatic.commands, "merge.automatic.commands"),
+      },
+      approvalPolicies: approvalPoliciesOf(
+        merge["approval-policies"],
+        preset,
+        exists,
+      ),
     },
-    prReview,
     sites,
-    sessionMinutes: sessionMinutesOf(top["session-minutes"]),
-    rules: rulesOf(top.rules),
-    approvalPolicies: approvalPoliciesOf(
-      top["approval-policies"],
-      preset,
-      exists,
-    ),
+    rules: {
+      smallChangeLines: wholeNumber(
+        object(top.rules, "rules")["small-change-lines"],
+        "rules.small-change-lines",
+        RULE_NUMBERS["small-change-lines"],
+      ),
+    },
   };
 }
 
-function sessionMinutesOf(v: unknown): Record<SessionKind, number> {
-  const o = object(v, "session-minutes");
+function maxMinutesOf(v: unknown): Record<SessionKind, number> {
+  const o = object(v, "cloud.max-minutes");
   return Object.fromEntries(
     Object.entries(SESSION_MINUTES).map(([kind, fallback]) => [
       kind,
-      wholeNumber(o[kind], `session-minutes.${kind}`, fallback),
+      wholeNumber(o[kind], `cloud.max-minutes.${kind}`, fallback),
     ]),
   ) as Record<SessionKind, number>;
 }
 
-function rulesOf(v: unknown): Settings["rules"] {
-  const o = object(v ?? {}, "rules");
-  const n = (k: keyof typeof RULE_NUMBERS) =>
-    wholeNumber(o[k], `rules.${k}`, RULE_NUMBERS[k]);
+/** `pr-review`: true or false, read as `enabled`, or a block. */
+function prReviewOf(v: unknown): Settings["prReview"] {
+  if (typeof v === "boolean" || v === undefined)
+    return { enabled: v ?? false, rounds: REVIEW_ROUNDS };
+  if (!isObj(v) || Object.keys(v).length === 0)
+    return fail(
+      "pr-review",
+      "must be true or false: write pr-review: true to turn the review on",
+    );
+  const o = object(v, "pr-review");
+  if (o.enabled !== undefined && typeof o.enabled !== "boolean")
+    fail("pr-review.enabled", "must be true or false");
   return {
-    smallChangeLines: n("small-change-lines"),
-    reviewRounds: n("review-rounds"),
+    enabled: (o.enabled as boolean | undefined) ?? false,
+    rounds: wholeNumber(o.rounds, "pr-review.rounds", REVIEW_ROUNDS),
   };
 }
 
@@ -1504,8 +1579,8 @@ export function patternWarnings(s: Settings, files: string[]): string[] {
       `${paths[i]}.files`,
       p.files,
     ]),
-    ["auto-merge.allow", s.autoMerge.allow],
-    ["auto-merge.deny", s.autoMerge.deny],
+    ["merge.automatic.allow", s.merge.automatic.allow],
+    ["merge.automatic.deny", s.merge.automatic.deny],
   ];
   return lists.flatMap(([key, patterns]) =>
     patterns
@@ -1772,6 +1847,7 @@ export async function resolveFiles(
     throw new SettingsError(`${SETTINGS_FILE}: ${(e as Error).message}`);
   }
   const own = readYaml(ownText, SETTINGS_FILE, load);
+  if (isObj(own) && own.version === 1) refuseMoved(own, SETTINGS_FILE);
   const P = await import("./preset.mts");
   const top = isObj(own) ? own : {};
   const entries = isObj(own) ? presetEntriesOf(top.presets) : [];
@@ -1802,6 +1878,7 @@ export async function resolveFiles(
       throw new PresetsError(
         `presets: ${name} is not pinned yet. Run: lunamill preset add ${name}`,
       );
+    refuseMoved(pin.settings, name);
     const fault = P.pinnedFaults(pin).find((f) => f.kind !== "value");
     if (fault) throw new SettingsError(`${name}: ${fault.text}`);
     const odd = Object.keys(pin.files).find((f) => !P.isShippedPath(f));
@@ -1947,7 +2024,9 @@ async function fromLock(
   } catch (e) {
     throw new SettingsError(`${P.LOCK_FILE}: ${(e as Error).message}`);
   }
-  if (!parsed.settings) throw new SettingsError(P.staleMessages.earlier);
+  // An earlier release wrote the lock with names it has since moved.
+  if (!parsed.settings || movesIn(parsed.settings).length > 0)
+    throw new SettingsError(P.staleMessages.earlier);
   return {
     settings: withPoller(
       parseSettings(parsed.settings, d.exists),
@@ -2090,17 +2169,18 @@ export async function loadSettings(d: Deps = defaultDeps()): Promise<Settings> {
 function lookup(s: Settings, key: string): unknown {
   if (key === "specs.check") return s.specCheck;
   const camel: Record<string, string> = {
+    "before-cloud-session": "beforeCloudSession",
     "before-commit": "beforeCommit",
-    "build-setup": "buildSetup",
     "test-one": "testOne",
     "end-to-end": "endToEnd",
-    "auto-merge": "autoMerge",
+    "allowed-hosts": "allowedHosts",
+    "max-minutes": "maxMinutes",
     "pr-review": "prReview",
+    "approval-policies": "approvalPolicies",
     "code-host": "codeHost",
     "design-guide": "designGuide",
     "max-pages": "maxPages",
     "start-minutes": "startMinutes",
-    "session-minutes": "sessionMinutes",
   };
   let v: unknown = s;
   for (const part of key.split(".")) {
@@ -2115,7 +2195,7 @@ const COMMAND_KEYS: Record<
   string,
   Exclude<keyof Settings["commands"], "ignore">
 > = {
-  "build-setup": "buildSetup",
+  "before-cloud-session": "beforeCloudSession",
   "before-commit": "beforeCommit",
   gate: "gate",
   "test-one": "testOne",
@@ -2176,6 +2256,11 @@ export async function main(argv: string[], d: Deps): Promise<number> {
       ),
     );
     return 2;
+  }
+  const moved = movedTo(command);
+  if (moved !== null) {
+    d.err(say.text(`${SETTINGS_FILE}: ${command}: moved to ${moved}`));
+    return 1;
   }
   // `config check` reads the files the lock is made from, so it can say
   // what is wrong with them while the lock is stale; everything else reads
@@ -2310,7 +2395,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
   // A block that turns a part on by being written, so its key prints
   // which.
   if (command === "pr-review") {
-    d.out(say.text(s.prReview ? "on" : "off"));
+    d.out(say.text(s.prReview.enabled ? "on" : "off"));
     return 0;
   }
   const site = s.sites[0];
@@ -2392,6 +2477,6 @@ export async function reachOf(
   return {
     repository: s.repository,
     codeHost: s.codeHost.type,
-    runner: s.builds.runner,
+    runner: s.cloud.runner,
   };
 }

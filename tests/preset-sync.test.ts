@@ -146,7 +146,7 @@ describe("the lock lunamill sync writes", () => {
     root = repo(own(["foo/presets//bar"]));
     const at = install(root, "foo/presets", {
       bar: {
-        settings: "version: 1\nrules:\n  review-rounds: 3\n",
+        settings: "version: 1\npr-review:\n  rounds: 3\n",
         agents: { "bar-reviewer": "bar\n" },
       },
     });
@@ -159,8 +159,8 @@ describe("the lock lunamill sync writes", () => {
       `    commit: ${at}`,
       "    poller: false",
       "    settings:",
-      "      rules:",
-      "        review-rounds: 3",
+      "      pr-review:",
+      "        rounds: 3",
       "    files:",
       `      .claude/agents/bar-reviewer.md: ${fileHash("bar\n")}`,
     ]);

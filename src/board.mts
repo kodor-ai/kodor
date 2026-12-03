@@ -906,7 +906,7 @@ export async function main(argv: string[], deps: Deps): Promise<number> {
     const settings = await deps.settings();
     const config = boardConfigOf(settings);
     const { repository } = settings;
-    const runner = deps.runner(repository, settings.builds.runner);
+    const runner = deps.runner(repository, settings.cloud.runner);
     const runPage = (id: string) => runner.runPage(id);
     const ref = refOf(settings.tickets.type);
     const fixture = option(argv, "--fixture");

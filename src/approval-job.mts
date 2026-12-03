@@ -204,7 +204,7 @@ export async function prepare(d: Deps, dir: string): Promise<Plan> {
     return finish();
   };
   if (files === null) return unreadable();
-  const checks = checksOf(d.settings.approvalPolicies, files);
+  const checks = checksOf(d.settings.merge.approvalPolicies, files);
   if (!checks.length) {
     await status("success", statusOf([], { label }).description);
     return finish();
@@ -627,7 +627,7 @@ export async function check(d: CheckDeps, argv: string[]): Promise<number> {
     d.err(say.text("Usage: lunamill approval-policies check [--pull N]"));
     return 2;
   }
-  const policies: ApprovalPolicy[] = d.settings.approvalPolicies;
+  const policies: ApprovalPolicy[] = d.settings.merge.approvalPolicies;
   let base: string;
   let head: string | null;
   let since: string;
@@ -678,7 +678,7 @@ export async function check(d: CheckDeps, argv: string[]): Promise<number> {
   const n = new Set(checks.map((c) => c.policy.name)).size;
   d.out(
     say.text(
-      `approval-policies: ${n} appl${n === 1 ? "ies" : "y"}, for the ${files.length} file${files.length === 1 ? "" : "s"} ${since}`,
+      `merge.approval-policies: ${n} appl${n === 1 ? "ies" : "y"}, for the ${files.length} file${files.length === 1 ? "" : "s"} ${since}`,
     ),
   );
   let failed = false;

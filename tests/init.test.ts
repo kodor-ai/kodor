@@ -79,7 +79,7 @@ describe("lunamill init, a first run with every part", () => {
       "code-host": CODE_HOST,
       tickets: { board: 1, columns: LUNAMILL_COLUMNS },
       builds: { trigger: "own-server" },
-      "auto-merge": { allow: ["docs/**", "**/*.md"] },
+      merge: { automatic: { allow: ["docs/**", "**/*.md"] } },
       "pr-review": true,
     });
     expect(r.read("package.json")).toBeNull();
@@ -294,9 +294,10 @@ describe("lunamill init, run again", () => {
     CODE_HOST_YAML,
     "tickets:",
     "  board: 3 # the roadmap",
-    "auto-merge:",
-    "  allow:",
-    "    - docs/**",
+    "merge:",
+    "  automatic:",
+    "    allow:",
+    "      - docs/**",
     "commands:",
     "  before-commit:",
     "    - npm run lint",
@@ -379,7 +380,7 @@ describe("lunamill init, run again", () => {
     expect(text).toContain("# Our settings.");
     expect(text).toContain("board: 3 # the roadmap");
     expect(text).toContain("npm run lint");
-    expect(text).not.toContain("auto-merge");
+    expect(text).not.toContain("merge");
     expect(r.out.join("\n")).toContain(
       "You can now delete these secrets: LUNAMILL_AUTOMERGE_TOKEN",
     );
@@ -469,6 +470,61 @@ describe("lunamill init, run again", () => {
     });
     await r.run();
     expect(r.yaml()).toMatchObject({ "pr-review": true });
+  });
+
+  const reviewBlock = (block: string, on: boolean) =>
+    init({
+      settings: `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\npr-review:\n${block}`,
+      answers: on
+        ? { checkbox: [["review"]], confirm: [true], secret: [""] }
+        : { checkbox: [[]], confirm: [true] },
+    });
+
+  it.each([
+    ["no enabled", "  rounds: 3\n"],
+    ["enabled: false", "  rounds: 3\n  enabled: false\n"],
+  ])(
+    "writes enabled: true first in a pr-review block with %s, keeping its rounds",
+    async (_, block) => {
+      const r = reviewBlock(block, true);
+      expect(await r.run()).toBe(0);
+      expect(r.read(".claude/lunamill.yaml")).toContain(
+        "pr-review:\n  enabled: true\n  rounds: 3\n",
+      );
+    },
+  );
+
+  it("takes enabled: true out of a pr-review block when the review is turned off, keeping its rounds", async () => {
+    const r = reviewBlock("  enabled: true\n  rounds: 3\n", false);
+    expect(await r.run()).toBe(0);
+    expect(r.yaml()["pr-review"]).toEqual({ rounds: 3 });
+  });
+
+  it("takes out a pr-review block that held only enabled: true when the review is turned off", async () => {
+    const r = reviewBlock("  enabled: true\n", false);
+    expect(await r.run()).toBe(0);
+    expect(r.yaml()).not.toHaveProperty("pr-review");
+  });
+
+  it("keeps a written pr-review: false when the review is left off", async () => {
+    const r = init({
+      settings: `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\npr-review: false\n`,
+      answers: { checkbox: [[]], confirm: [true] },
+    });
+    expect(await r.run()).toBe(0);
+    expect(r.yaml()).toMatchObject({ "pr-review": false });
+  });
+
+  it("keeps merge's approval policies when pull requests that merge themselves are turned off", async () => {
+    const r = init({
+      settings: `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\nmerge:\n  automatic:\n    allow: [docs/**]\n  approval-policies:\n    - name: credentials\n      off: true\n`,
+      secrets: { LUNAMILL_AUTOMERGE_TOKEN: "x" },
+      answers: { checkbox: [[]], confirm: [true] },
+    });
+    expect(await r.run()).toBe(0);
+    expect(r.yaml().merge).toEqual({
+      "approval-policies": [{ name: "credentials", off: true }],
+    });
   });
 });
 
@@ -1042,9 +1098,10 @@ describe("lunamill init, word for word", () => {
         LUNAMILL_COLUMNS_YAML,
         "builds:",
         "  trigger: own-server",
-        "auto-merge:",
-        "  allow:",
-        "    - docs/**",
+        "merge:",
+        "  automatic:",
+        "    allow:",
+        "      - docs/**",
         "pr-review: true",
         "specs: none",
         "",
@@ -1415,7 +1472,7 @@ describe("lunamill init, the spec tool", () => {
   it("plans the install after every other row and before a part turned off", async () => {
     const r = init({
       answers: { ...plain, specs: ["openspec"] },
-      settings: `${withSpecs("")}auto-merge:\n  allow: [docs/**]\n`,
+      settings: `${withSpecs("")}merge:\n  automatic:\n    allow: [docs/**]\n`,
     });
     expect(await r.run()).toBe(0);
     const row = r.out.indexOf(INSTALL_ROW);
@@ -1584,7 +1641,7 @@ describe("lunamill init, with more than one tool of a kind", () => {
     expect(await r.run()).toBe(0);
     expect(r.out).toContain("  Cloud builds   chosen below");
     expect(r.asked[0]).toBe("select: Where do cloud builds run?");
-    expect(r.yaml().builds).toEqual({ runner: "fake-runner" });
+    expect(r.yaml().cloud).toEqual({ runner: "fake-runner" });
   });
 
   it("names every code host it supports when the remote is on none", async () => {
@@ -2488,9 +2545,9 @@ describe("a re-run where the settings are not valid", () => {
   };
 
   it("prints the line config check prints, naming the file once", async () => {
-    const r = await rerun("rules:", "  review-rounds: zero");
+    const r = await rerun("pr-review:", "  rounds: zero");
     expect(r.out).toEqual([
-      ".claude/lunamill.yaml: rules.review-rounds: must be a whole number above zero",
+      ".claude/lunamill.yaml: pr-review.rounds: must be a whole number above zero",
       "Fix it, then run init again.",
     ]);
     expect(r.code).toBe(1);
@@ -2733,9 +2790,10 @@ describe("the tokens .npmrc reads", () => {
             CODE_HOST_YAML,
             "tickets:",
             "  board: 3",
-            "auto-merge:",
-            "  allow:",
-            "    - docs/**",
+            "merge:",
+            "  automatic:",
+            "    allow:",
+            "      - docs/**",
             "",
           ].join("\n"),
           secrets,

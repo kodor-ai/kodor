@@ -1338,7 +1338,7 @@ describe("the job that runs the agent", () => {
       "Install Lunamill",
       "Take the repository's own secrets",
       "Install the repository's dependencies",
-      "Run the build's setup commands",
+      "Run the commands before the session",
       "Set up the sandbox",
       "Install Claude Code",
       "Run the session",
@@ -1437,15 +1437,15 @@ describe("the job that runs the agent", () => {
     });
   });
 
-  it("runs lunamill build-setup, which runs each command in its folders, and fails when it does", () => {
-    const setup = step(sessionJob, "Run the build's setup commands").run!;
+  it("runs lunamill before-cloud-session, which runs each command in its folders, and fails when it does", () => {
+    const setup = step(sessionJob, "Run the commands before the session").run!;
     const runSetup = (status: number) => {
       const { dir, calls } = sandbox({ lunamill: `exit ${status}` });
       return { r: runScript(setup, dir), calls: calls() };
     };
     const ok = runSetup(0);
     expect(ok.r.status).toBe(0);
-    expect(ok.calls).toEqual(["lunamill build-setup"]);
+    expect(ok.calls).toEqual(["lunamill before-cloud-session"]);
     expect(runSetup(1).r.status).not.toBe(0);
   });
 

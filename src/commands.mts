@@ -6,7 +6,7 @@
 //   lunamill end-to-end FILE [--times K]   # commands.end-to-end, K times in a row
 //   lunamill coverage [--dry-run]          # commands.coverage, then the lines no test covers
 //   lunamill relock [--dry-run | --all]    # commands.relock
-//   lunamill build-setup [--dry-run]       # commands.build-setup
+//   lunamill before-cloud-session [--dry-run]  # commands.before-cloud-session
 //   lunamill specs check                   # specs.check
 //
 // and the commands that reach the spec tool `specs` names:
@@ -81,7 +81,7 @@ const USAGE = {
   "end-to-end": "Usage: lunamill end-to-end FILE [--times K]",
   coverage: "Usage: lunamill coverage [--dry-run]",
   relock: "Usage: lunamill relock [--dry-run | --all]",
-  "build-setup": "Usage: lunamill build-setup [--dry-run]",
+  "before-cloud-session": "Usage: lunamill before-cloud-session [--dry-run]",
   "specs-check": "Usage: lunamill specs check",
   "specs-list": "Usage: lunamill specs list",
   "specs-new": "Usage: lunamill specs new N",
@@ -95,7 +95,7 @@ const FLAGS: Partial<Record<Name, string[]>> = {
   gate: ["--dry-run", "--all"],
   coverage: ["--dry-run"],
   relock: ["--dry-run", "--all"],
-  "build-setup": ["--dry-run"],
+  "before-cloud-session": ["--dry-run"],
 };
 
 /** What `lunamill end-to-end` was asked: the file, and how many runs when
@@ -187,7 +187,7 @@ function printPlan(
   } else if (e?.kind === "asked")
     d.out(
       say.text(
-        w.key === "build-setup"
+        w.key === "before-cloud-session"
           ? `${head}all ${t} run, before there is a change`
           : `${head}all ${t} run, as --all asks`,
       ),
@@ -269,7 +269,7 @@ function printPlan(
 
 /** Runs the plan's commands in order: after one fails, only the same
  * command's other folders. `strict` fails a command on any line or pipe
- * that fails, as build-setup's always have. The commands that failed. */
+ * that fails, as before-cloud-session's always have. The commands that failed. */
 function runPlan(
   d: Deps,
   runs: Run[],
@@ -306,7 +306,7 @@ function failure(d: Deps, failed: Run[], ran: Run[], w: PlanWords) {
   }
 }
 
-/** `lunamill gate`, `relock`, and `build-setup`: plan, print, run, close. */
+/** `lunamill gate`, `relock`, and `before-cloud-session`: plan, print, run, close. */
 async function plannedRun(
   d: Deps,
   s: Settings,
@@ -318,7 +318,7 @@ async function plannedRun(
     defaultBranch: string | null;
     change: (defaultBranch: string) => Change;
     everyCommand: boolean;
-    /** Whether every command always runs, as build-setup's do. */
+    /** Whether every command always runs, as before-cloud-session's do. */
     always?: boolean;
   },
 ): Promise<number> {
@@ -597,25 +597,30 @@ export async function main(argv: string[], d: Deps): Promise<number> {
       },
     );
   }
-  if (name === "build-setup" && s.commands.buildSetup.length === 0) {
+  if (
+    name === "before-cloud-session" &&
+    s.commands.beforeCloudSession.length === 0
+  ) {
     d.out(
       say.mark(
         "off",
-        "No build-setup command (commands.build-setup is not set).",
+        "No before-cloud-session command (commands.before-cloud-session is not set).",
       ),
     );
     return 0;
   }
-  if (name === "relock" || name === "build-setup") {
+  if (name === "relock" || name === "before-cloud-session") {
     const relock = name === "relock";
     return plannedRun(
       d,
       s,
-      relock ? s.commands.relock : s.commands.buildSetup,
+      relock ? s.commands.relock : s.commands.beforeCloudSession,
       {
         key: name,
-        failed: relock ? "Relock failed" : "Build setup failed",
-        noun: relock ? "relock" : "build-setup",
+        failed: relock
+          ? "Relock failed"
+          : "commands.before-cloud-session failed",
+        noun: relock ? "relock" : "before-cloud-session",
         since: (remote) => `that differ from ${remote}`,
         command: name,
       },

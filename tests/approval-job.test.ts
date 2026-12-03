@@ -116,7 +116,9 @@ function setup(
       version: 1,
       repository: "acme/widgets",
       "code-host": CODE_HOST,
-      "approval-policies": withoutCredentials(o.policies ?? POLICIES),
+      merge: {
+        "approval-policies": withoutCredentials(o.policies ?? POLICIES),
+      },
     },
     () => true,
   );
@@ -836,7 +838,7 @@ describe("lunamill approval-policies check", () => {
     const l = local({ "package-lock.json": '{"license": "GPL-3.0"}\n' });
     expect(await l.run()).toBe(0);
     expect(l.out).toEqual([
-      "approval-policies: 1 applies, for the 1 file changed since origin/main",
+      "merge.approval-policies: 1 applies, for the 1 file changed since origin/main",
       "? licenses: 1 waiting for approval",
       "  package-lock.json  A dependency is GPL-3.0",
     ]);
@@ -927,7 +929,7 @@ describe("lunamill approval-policies check", () => {
             version: 1,
             repository: "acme/widgets",
             "code-host": { "branch-name": "{ticket}" },
-            "approval-policies": [POLICIES[0]],
+            merge: { "approval-policies": [POLICIES[0]] },
           },
           () => true,
         ),
@@ -963,7 +965,7 @@ describe("lunamill approval-policies check", () => {
     const l = local({});
     expect(await l.run(["--pull", "7"])).toBe(0);
     expect(l.out[0]).toBe(
-      "approval-policies: 1 applies, for the 2 files #7 changed",
+      "merge.approval-policies: 1 applies, for the 2 files #7 changed",
     );
   });
 });

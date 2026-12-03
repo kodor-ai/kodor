@@ -2,6 +2,7 @@ import type { Settings } from "../src/config.mts";
 import { spawnSync } from "node:child_process";
 import {
   existsSync,
+  readdirSync,
   mkdirSync,
   mkdtempSync,
   readFileSync,
@@ -31,7 +32,7 @@ import {
 } from "../src/sync.mts";
 import { LUNAMILL_FILE, REVIEW_FILE } from "../src/workflow-files.mts";
 import { LUNAMILL_COLUMNS } from "./lunamill-columns";
-import { CODE_HOST, withoutCredentials } from "./settings-fixture";
+import { CODE_HOST, mergeWithoutCredentials } from "./settings-fixture";
 import { TOOLS } from "../src/tools.mts";
 import { fakeCredential } from "./fake-tools";
 import { into } from "./printed";
@@ -53,9 +54,7 @@ const settings = (raw: Record<string, unknown> = {}) => ({
   repository: "o/r",
   "code-host": CODE_HOST,
   ...raw,
-  "approval-policies": withoutCredentials(
-    raw["approval-policies"] as unknown[] | undefined,
-  ),
+  merge: mergeWithoutCredentials(raw.merge),
 });
 
 /** The settings `raw` writes, resolved as `lunamill sync` resolves them. */
@@ -72,7 +71,7 @@ const resolved = (raw: Record<string, unknown>): Promise<Resolved> =>
   });
 const FULL = {
   tickets: { board: 3, columns: LUNAMILL_COLUMNS },
-  "auto-merge": { allow: ["docs/**"] },
+  merge: { automatic: { allow: ["docs/**"] } },
 };
 
 const NO_REMOTE =
@@ -289,7 +288,7 @@ describe("lunamill sync", () => {
   it("writes the credentials policy's rule and reader only while the policy is on", async () => {
     const RULE = ".claude/approval-policies/credentials/find.mts";
     const READER = ".claude/agents/lunamill-credentials-reader.md";
-    const { "approval-policies": _, ...on } = settings();
+    const { merge: _, ...on } = settings();
     expect((await sync([], on)).code).toBe(0);
     expect([read(RULE), read(READER)]).toEqual(["find\n", "credentials\n"]);
     expect(read(".claude/lunamill.lock")).toContain(`  - ${RULE}`);
@@ -513,8 +512,8 @@ describe("lunamill sync", () => {
     ["board", "tickets.board is set", BOARD],
     [
       "auto-merge",
-      "auto-merge.allow lists a file",
-      { "auto-merge": { allow: ["docs/**"] } },
+      "merge.automatic.allow lists a file",
+      { merge: { automatic: { allow: ["docs/**"] } } },
     ],
     [
       "poller",
@@ -543,7 +542,7 @@ describe("lunamill sync", () => {
       [],
       settings({
         builds: { trigger: "github-action" },
-        "auto-merge": { allow: ["docs/**"] },
+        merge: { automatic: { allow: ["docs/**"] } },
         ...BOARD,
         "pr-review": true,
       }),
@@ -666,6 +665,25 @@ describe("Lunamill's core", () => {
   });
 });
 
+describe("lunamill sync: settings with an old name", () => {
+  it("says where each old name moved, and writes no file", async () => {
+    const r = await sync([], {
+      version: 1,
+      repository: "o/r",
+      "code-host": CODE_HOST,
+      "session-minutes": { build: 300 },
+      rules: { "review-rounds": 3 },
+    });
+
+    expect(r.code).toBe(1);
+    expect(r.err.join("\n").split("\n")).toEqual([
+      ".claude/lunamill.yaml: session-minutes: moved to cloud.max-minutes",
+      ".claude/lunamill.yaml: rules.review-rounds: moved to pr-review.rounds",
+    ]);
+    expect(readdirSync(root)).toEqual([]);
+  });
+});
+
 describe("lunamill sync: how long each session may run", () => {
   it("passes no minutes with the defaults, which Lunamill's workflow has", async () => {
     await sync([], settings());
@@ -676,7 +694,7 @@ describe("lunamill sync: how long each session may run", () => {
   it.each(["build", "conflicts", "review", "dependencies"])(
     "passes the minutes the settings give %s, and 10 more for its job",
     async (kind) => {
-      await sync([], settings({ "session-minutes": { [kind]: 400 } }));
+      await sync([], settings({ cloud: { "max-minutes": { [kind]: 400 } } }));
 
       expect(minutesIn()).toEqual({
         [`${kind}-minutes`]: 400,
@@ -690,7 +708,7 @@ describe("lunamill sync: how long each session may run", () => {
 
     const r = await sync(
       ["--check"],
-      settings({ "session-minutes": { review: 20 } }),
+      settings({ cloud: { "max-minutes": { review: 20 } } }),
     );
 
     expect(r.code).toBe(1);
@@ -732,7 +750,7 @@ describe("lunamill sync: the numbers the rules use", () => {
   });
 
   it("writes the review's rounds into the rules and the review skill, numbering the next review", async () => {
-    await sync([], settings({ rules: { "review-rounds": 3 } }));
+    await sync([], settings({ "pr-review": { rounds: 3 } }));
     expect(read(RULES_COPY)).toContain("After three rounds, whatever");
     expect(read(REVIEW_COPY)).toBe(
       [
@@ -746,12 +764,12 @@ describe("lunamill sync: the numbers the rules use", () => {
   });
 
   it("writes one round as one, and a count past ten in digits", async () => {
-    await sync([], settings({ rules: { "review-rounds": 1 } }));
+    await sync([], settings({ "pr-review": { rounds: 1 } }));
     expect(read(REVIEW_COPY)).toContain("## 6. One round, then escalate");
     expect(read(REVIEW_COPY)).toContain(
       "at most one\nround**. When the second review arrives",
     );
-    await sync([], settings({ rules: { "review-rounds": 12 } }));
+    await sync([], settings({ "pr-review": { rounds: 12 } }));
     expect(read(RULES_COPY)).toContain("After 12 rounds, whatever");
     expect(read(REVIEW_COPY)).toContain("When the 13th review arrives");
   });
@@ -759,7 +777,7 @@ describe("lunamill sync: the numbers the rules use", () => {
   it("stops, naming the review skill, when the rounds are set and its heading is gone", async () => {
     put(pkg, "skills/lunamill-address-review/SKILL.md", "review\n");
     await expect(
-      sync([], settings({ rules: { "review-rounds": 3 } })),
+      sync([], settings({ "pr-review": { rounds: 3 } })),
     ).rejects.toThrow(
       "skills/lunamill-address-review/SKILL.md: expected one match",
     );
@@ -774,10 +792,7 @@ describe("lunamill sync: the numbers the rules use", () => {
 
   it("fails the check, naming both copies, when the rounds changed and sync did not run", async () => {
     await sync([], settings());
-    const r = await sync(
-      ["--check"],
-      settings({ rules: { "review-rounds": 3 } }),
-    );
+    const r = await sync(["--check"], settings({ "pr-review": { rounds: 3 } }));
     expect(r.code).toBe(1);
     expect(r.err).toContain(`  ${RULES_COPY}`);
     expect(r.err).toContain(`  ${REVIEW_COPY}`);
@@ -789,7 +804,10 @@ describe("lunamill sync: the numbers the rules use", () => {
         PACKAGE,
         root,
         await resolved(
-          settings({ rules: { "small-change-lines": 45, "review-rounds": 3 } }),
+          settings({
+            rules: { "small-change-lines": 45 },
+            "pr-review": { rounds: 3 },
+          }),
         ),
         "main",
       )
@@ -1333,11 +1351,10 @@ describe("lunamill sync: the ticket system in the workflow files", () => {
 describe("the board part", () => {
   const with_ = (board: number | null, statuses: boolean) =>
     ({
-      prReview: null,
+      prReview: { enabled: false, rounds: 2 },
       tickets: { board, statuses },
-      autoMerge: { allow: [] },
+      merge: { automatic: { allow: [] }, approvalPolicies: [] },
       builds: { trigger: "manual" },
-      approvalPolicies: [],
     }) as unknown as Settings;
 
   it("is on with a board, or with a ticket system that has statuses of its own", () => {
@@ -1351,11 +1368,10 @@ describe("the approval policies part", () => {
   it("is on when the settings have a policy that is not turned off", () => {
     const s = (approvalPolicies: unknown[]) =>
       ({
-        prReview: null,
+        prReview: { enabled: false, rounds: 2 },
         tickets: { board: null, statuses: false },
-        autoMerge: { allow: [] },
+        merge: { automatic: { allow: [] }, approvalPolicies },
         builds: { trigger: "manual" },
-        approvalPolicies,
       }) as unknown as Settings;
     expect(partsOn(s([{ name: "licenses" }]), () => false)).toEqual([
       "approval-policies",

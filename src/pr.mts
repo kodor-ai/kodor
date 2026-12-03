@@ -937,7 +937,7 @@ export function prDeps(
       return { tickets, own: ownLinks(settings) };
     },
     labels: async () => (await loadSettings()).codeHost.labels,
-    reviewOn: async () => (await loadSettings()).prReview,
+    reviewOn: async () => (await loadSettings()).prReview.enabled,
     cost: {
       env: process.env,
       now: () => new Date(),

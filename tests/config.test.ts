@@ -73,15 +73,23 @@ describe("parseSettings", () => {
       },
       builds: {
         trigger: "manual",
-        runner: "github-actions",
         pollMinutes: 5,
         maxPerHour: 20,
-        hosts: [],
+      },
+      cloud: {
+        runner: "github-actions",
+        allowedHosts: [],
+        maxMinutes: {
+          build: 230,
+          conflicts: 110,
+          review: 50,
+          dependencies: 50,
+        },
       },
       specs: "none",
       specCheck: null,
       commands: {
-        buildSetup: [],
+        beforeCloudSession: [],
         beforeCommit: [],
         gate: [],
         testOne: [],
@@ -92,17 +100,13 @@ describe("parseSettings", () => {
       },
       plugins: [],
       testReviewersWritten: false,
-      autoMerge: { allow: [], deny: [], commands: [] },
-      prReview: false,
-      sites: [],
-      sessionMinutes: {
-        build: 230,
-        conflicts: 110,
-        review: 50,
-        dependencies: 50,
+      prReview: { enabled: false, rounds: 2 },
+      merge: {
+        automatic: { allow: [], deny: [], commands: [] },
+        approvalPolicies: [LUNAMILL_POLICY],
       },
-      rules: { smallChangeLines: 30, reviewRounds: 2 },
-      approvalPolicies: [LUNAMILL_POLICY],
+      sites: [],
+      rules: { smallChangeLines: 30 },
     });
   });
 
@@ -110,84 +114,103 @@ describe("parseSettings", () => {
     it.each([
       [true, true],
       [false, false],
-    ])("pr-review: %j sets it to %j", (value, on) => {
-      expect(parse({ ...MINIMAL, "pr-review": value }).prReview).toBe(on);
+    ])("pr-review: %j reads as enabled: %j", (value, on) => {
+      expect(parse({ ...MINIMAL, "pr-review": value }).prReview).toEqual({
+        enabled: on,
+        rounds: 2,
+      });
     });
 
-    it.each([null, {}, { commands: [] }, "on"])(
+    it.each([
+      [{ enabled: true }, { enabled: true, rounds: 2 }],
+      [
+        { enabled: true, rounds: 3 },
+        { enabled: true, rounds: 3 },
+      ],
+      [{ rounds: 3 }, { enabled: false, rounds: 3 }],
+    ])("takes the block %j", (value, read) => {
+      expect(parse({ ...MINIMAL, "pr-review": value }).prReview).toEqual(read);
+    });
+
+    it.each([null, {}, "on"])(
       "fails on %j, saying to write true or false",
       (value) => {
         expect(() => parse({ ...MINIMAL, "pr-review": value })).toThrow(
-          "pr-review: must be true or false: write pr-review: true to turn the review on",
+          ".claude/lunamill.yaml: pr-review: must be true or false: write pr-review: true to turn the review on",
         );
       },
     );
+
+    it.each([
+      [{ enabled: "yes" }, "pr-review.enabled: must be true or false"],
+      [{ rounds: 0 }, "pr-review.rounds: must be a whole number above zero"],
+      [{ rounds: 2.5 }, "pr-review.rounds: must be a whole number above zero"],
+      [{ commands: [] }, "pr-review.commands: unknown key"],
+    ])("fails on the block %j, naming its key", (value, message) => {
+      expect(() => parse({ ...MINIMAL, "pr-review": value })).toThrow(
+        `.claude/lunamill.yaml: ${message}`,
+      );
+    });
   });
 
   describe("the numbers the rules use", () => {
-    it("takes each number, and keeps the default for the other", () => {
+    it("takes the number, and keeps the default without it", () => {
       expect(
         parse({ ...MINIMAL, rules: { "small-change-lines": 50 } }).rules,
-      ).toEqual({ smallChangeLines: 50, reviewRounds: 2 });
-      expect(
-        parse({ ...MINIMAL, rules: { "review-rounds": 3 } }).rules,
-      ).toEqual({ smallChangeLines: 30, reviewRounds: 3 });
-    });
-
-    it("takes an empty block as the defaults", () => {
+      ).toEqual({ smallChangeLines: 50 });
       expect(parse({ ...MINIMAL, rules: {} }).rules).toEqual({
         smallChangeLines: 30,
-        reviewRounds: 2,
       });
     });
 
     it.each([0, -1, 2.5, "3"])("fails on %j, naming the key", (value) => {
-      expect(() =>
-        parse({ ...MINIMAL, rules: { "review-rounds": value } }),
-      ).toThrow(
-        ".claude/lunamill.yaml: rules.review-rounds: must be a whole number above zero",
-      );
       expect(() =>
         parse({ ...MINIMAL, rules: { "small-change-lines": value } }),
       ).toThrow(
         ".claude/lunamill.yaml: rules.small-change-lines: must be a whole number above zero",
       );
     });
+
+    it("takes no other key", () => {
+      expect(() =>
+        parse({ ...MINIMAL, rules: { "small-change-lines": 30, x: 1 } }),
+      ).toThrow(".claude/lunamill.yaml: rules.x: unknown key");
+    });
   });
 
-  describe("how long each kind of unattended session may run", () => {
+  describe("how long each kind of session in the cloud may run", () => {
+    const minutes = (v: unknown) =>
+      parse({ ...MINIMAL, cloud: { "max-minutes": v } }).cloud.maxMinutes;
+
     it("takes a value for each kind, and keeps the default for the rest", () => {
-      expect(
-        parse({ ...MINIMAL, "session-minutes": { build: 300, review: 20 } })
-          .sessionMinutes,
-      ).toEqual({ build: 300, conflicts: 110, review: 20, dependencies: 50 });
+      expect(minutes({ build: 300, review: 20 })).toEqual({
+        build: 300,
+        conflicts: 110,
+        review: 20,
+        dependencies: 50,
+      });
     });
 
     it("takes a value past the 6 hours GitHub's own runners allow", () => {
-      expect(
-        parse({ ...MINIMAL, "session-minutes": { build: 2000 } }).sessionMinutes
-          .build,
-      ).toBe(2000);
+      expect(minutes({ build: 2000 }).build).toBe(2000);
     });
 
     it.each([
       [
         { build: 0 },
-        "session-minutes.build: must be a whole number above zero",
+        "cloud.max-minutes.build: must be a whole number above zero",
       ],
       [
         { review: 1.5 },
-        "session-minutes.review: must be a whole number above zero",
+        "cloud.max-minutes.review: must be a whole number above zero",
       ],
       [
         { conflicts: "60" },
-        "session-minutes.conflicts: must be a whole number above zero",
+        "cloud.max-minutes.conflicts: must be a whole number above zero",
       ],
-      [{ builds: 60 }, "session-minutes.builds: unknown key"],
+      [{ builds: 60 }, "cloud.max-minutes.builds: unknown key"],
     ])("refuses %j", (value, message) => {
-      expect(() => parse({ ...MINIMAL, "session-minutes": value })).toThrow(
-        message,
-      );
+      expect(() => minutes(value)).toThrow(message);
     });
   });
 
@@ -237,7 +260,20 @@ describe("parseSettings", () => {
     [{ ...MINIMAL, repository: 7 }, "repository:"],
     [{ ...MINIMAL, repository: "no-slash" }, "repository:"],
     [{ ...MINIMAL, tickets: { board: "one" } }, "tickets.board:"],
-    [{ ...MINIMAL, "auto-merge": { allow: "src/**" } }, "auto-merge.allow:"],
+    [
+      { ...MINIMAL, merge: { automatic: { allow: "src/**" } } },
+      "merge.automatic.allow:",
+    ],
+    [
+      { ...MINIMAL, merge: { automatic: { deny: [1] } } },
+      "merge.automatic.deny[0]:",
+    ],
+    [
+      { ...MINIMAL, merge: { automatic: { commands: "x" } } },
+      "merge.automatic.commands:",
+    ],
+    [{ ...MINIMAL, merge: { manual: [] } }, "merge.manual: unknown key"],
+    [{ ...MINIMAL, cloud: { hosts: [] } }, "cloud.hosts: unknown key"],
     [{ ...MINIMAL, plugins: "mine" }, "plugins: must be a block of settings"],
     [{ ...MINIMAL, plugins: { build: [] } }, "plugins.build:"],
     [
@@ -297,13 +333,13 @@ describe("parseSettings", () => {
         {
           ...MINIMAL,
           "code-host": { type: "elsewhere", "branch-name": "{ticket}" },
-          builds: { runner: "fake-runner" },
+          cloud: { runner: "fake-runner" },
         },
         () => true,
         more,
       );
       expect(s.codeHost.type).toBe("elsewhere");
-      expect(s.builds.runner).toBe("fake-runner");
+      expect(s.cloud.runner).toBe("fake-runner");
     });
 
     it("names every one built when refusing a name", () => {
@@ -454,25 +490,22 @@ describe("parseSettings", () => {
   });
 
   it("takes GitHub Actions as the runner, beside any trigger", () => {
-    expect(
-      parse({
-        ...MINIMAL,
-        builds: { trigger: "manual", runner: "github-actions" },
-      }).builds,
-    ).toEqual({
+    const s = parse({
+      ...MINIMAL,
+      builds: { trigger: "manual" },
+      cloud: { runner: "github-actions" },
+    });
+    expect(s.builds).toEqual({
       trigger: "manual",
-      runner: "github-actions",
       pollMinutes: 5,
       maxPerHour: 20,
-      hosts: [],
     });
+    expect(s.cloud.runner).toBe("github-actions");
   });
 
   it("fails on a runner other than GitHub Actions, naming the one supported", () => {
-    expect(() =>
-      parse({ ...MINIMAL, builds: { runner: "buildkite" } }),
-    ).toThrow(
-      '.claude/lunamill.yaml: builds.runner "buildkite" is not supported. "github-actions" is the only runner built.',
+    expect(() => parse({ ...MINIMAL, cloud: { runner: "buildkite" } })).toThrow(
+      '.claude/lunamill.yaml: cloud.runner "buildkite" is not supported. "github-actions" is the only runner built.',
     );
   });
 
@@ -505,9 +538,9 @@ describe("parseSettings", () => {
     );
   });
 
-  describe("builds.hosts", () => {
+  describe("cloud.allowed-hosts", () => {
     const hosts = (v: unknown) =>
-      parse({ ...MINIMAL, builds: { hosts: v } }).builds.hosts;
+      parse({ ...MINIMAL, cloud: { "allowed-hosts": v } }).cloud.allowedHosts;
 
     it.each([
       "repo.packagist.org",
@@ -552,15 +585,15 @@ describe("parseSettings", () => {
     ])("fails on %j, which is not a host name", (host) => {
       expect(() => hosts(["repo.packagist.org", host])).toThrow(
         new SettingsError(
-          ".claude/lunamill.yaml: builds.hosts[1]: must be a host name",
+          ".claude/lunamill.yaml: cloud.allowed-hosts[1]: must be a host name",
         ),
       );
     });
 
     it.each([
-      ["repo.packagist.org", "builds.hosts: must be a list"],
-      [[""], "builds.hosts[0]: must be text"],
-      [[443], "builds.hosts[0]: must be text"],
+      ["repo.packagist.org", "cloud.allowed-hosts: must be a list"],
+      [[""], "cloud.allowed-hosts[0]: must be text"],
+      [[443], "cloud.allowed-hosts[0]: must be text"],
     ])("fails on %j as any list of text does", (v, message) => {
       expect(() => hosts(v)).toThrow(
         new SettingsError(`.claude/lunamill.yaml: ${message}`),
@@ -580,7 +613,7 @@ describe("parseSettings", () => {
     ])("fails on %s, which is GitHub", (host) => {
       expect(() => hosts(["repo.packagist.org", host])).toThrow(
         new SettingsError(
-          ".claude/lunamill.yaml: builds.hosts can't name GitHub: a build has no GitHub access",
+          ".claude/lunamill.yaml: cloud.allowed-hosts can't name GitHub: a session in the cloud has no GitHub access",
         ),
       );
     });
@@ -832,15 +865,6 @@ describe("parseSettings", () => {
   });
 
   describe("a file in the older shape", () => {
-    it.each(["before-commit", "build-setup"])(
-      "says where a top-level %s moved to",
-      (key) => {
-        expect(() => parse({ ...MINIMAL, [key]: ["npm test"] })).toThrow(
-          `.claude/lunamill.yaml: ${key}: moved to commands.${key}`,
-        );
-      },
-    );
-
     it("says how plugins are grouped when they are written as a list", () => {
       expect(() =>
         parse({ ...MINIMAL, plugins: [{ agent: "a", role: "reviewer" }] }),
@@ -905,7 +929,7 @@ describe("parseSettings", () => {
     it("takes every command", () => {
       expect(
         commands({
-          "build-setup": ["make tools"],
+          "before-cloud-session": ["make tools"],
           "before-commit": ["make lint", "make types"],
           gate: ["make check"],
           "test-one": "make test FILE=$FILE",
@@ -914,7 +938,7 @@ describe("parseSettings", () => {
           relock: "make lock",
         }),
       ).toEqual({
-        buildSetup: [textCommand("make tools")],
+        beforeCloudSession: [textCommand("make tools")],
         beforeCommit: [textCommand("make lint"), textCommand("make types")],
         gate: [textCommand("make check")],
         testOne: [textCommand("make test FILE=$FILE")],
@@ -934,7 +958,7 @@ describe("parseSettings", () => {
       ]);
     });
 
-    it.each(["build-setup", "before-commit", "gate"])(
+    it.each(["before-cloud-session", "before-commit", "gate"])(
       "fails on %s that is not a list of text, naming the key",
       (key) => {
         expect(() => commands({ [key]: "npm test" })).toThrow(
@@ -1293,9 +1317,9 @@ describe("Lunamill's own approval policy", () => {
     parse(
       written === undefined
         ? MINIMAL
-        : { ...MINIMAL, "approval-policies": written },
+        : { ...MINIMAL, merge: { "approval-policies": written } },
       exists,
-    ).approvalPolicies;
+    ).merge.approvalPolicies;
 
   it("is there when nothing names credentials", () => {
     expect(policies()).toEqual([CREDENTIALS]);
@@ -1334,12 +1358,12 @@ describe("Lunamill's own approval policy", () => {
   });
 });
 
-describe("approval-policies", () => {
+describe("merge.approval-policies", () => {
   const policies = (
     written: unknown,
     exists: (p: string) => boolean = () => true,
   ) =>
-    parse({ ...MINIMAL, "approval-policies": written }, exists)
+    parse({ ...MINIMAL, merge: { "approval-policies": written } }, exists).merge
       .approvalPolicies;
 
   it("reads a policy as a command for some folders, with a name", () => {
@@ -1395,30 +1419,33 @@ describe("approval-policies", () => {
   });
 
   it.each([
-    [{ run: "x", files: ["a"] }, "approval-policies[0].name: must be a name"],
+    [
+      { run: "x", files: ["a"] },
+      "merge.approval-policies[0].name: must be a name",
+    ],
     [
       { name: "Licenses", run: "x", files: ["a"] },
-      "approval-policies[0].name: must be a name",
+      "merge.approval-policies[0].name: must be a name",
     ],
     [
       { name: "licenses", files: ["a"] },
-      "approval-policies[0]: needs run, agent, or both",
+      "merge.approval-policies[0]: needs run, agent, or both",
     ],
     [
       { name: "licenses", run: "x" },
-      "approval-policies[0]: needs in, files, or both",
+      "merge.approval-policies[0]: needs in, files, or both",
     ],
     [
       { name: "licenses", run: "x", files: ["a"], when: "y" },
-      "approval-policies[0].when: unknown key",
+      "merge.approval-policies[0].when: unknown key",
     ],
     [
       { name: "licenses", agent: "../x", files: ["a"] },
-      "approval-policies[0].agent: must be a name",
+      "merge.approval-policies[0].agent: must be a name",
     ],
     [
       { name: "licenses", run: "x", files: ["a"], off: false },
-      "approval-policies[0].off: must be true",
+      "merge.approval-policies[0].off: must be true",
     ],
   ])("fails on %j, naming the item and what it lacks", (item, words) => {
     expect(() => policies([item])).toThrow(`.claude/lunamill.yaml: ${words}`);
@@ -1427,7 +1454,7 @@ describe("approval-policies", () => {
   it("fails on two policies of one name", () => {
     const one = { name: "licenses", run: "x", files: ["a"] };
     expect(() => policies([one, one])).toThrow(
-      ".claude/lunamill.yaml: approval-policies[1].name: licenses is named twice, here and at [0]",
+      ".claude/lunamill.yaml: merge.approval-policies[1].name: licenses is named twice, here and at [0]",
     );
   });
 
@@ -1438,13 +1465,13 @@ describe("approval-policies", () => {
         () => false,
       ),
     ).toThrow(
-      ".claude/lunamill.yaml: approval-policies[0].agent: .claude/agents/gone.md does not exist",
+      ".claude/lunamill.yaml: merge.approval-policies[0].agent: .claude/agents/gone.md does not exist",
     );
   });
 
   it("fails when it is not a list", () => {
     expect(() => policies({ name: "licenses" })).toThrow(
-      ".claude/lunamill.yaml: approval-policies: must be a list",
+      ".claude/lunamill.yaml: merge.approval-policies: must be a list",
     );
   });
 });
@@ -1518,13 +1545,15 @@ describe("patternWarnings", () => {
         test: { reviewers: [{ agent: "c", files: ["e2e/**", "src/**"] }] },
         conflicts: { resolvers: [{ skill: "d", files: ["gen/**"] }] },
       },
-      "auto-merge": { allow: ["src/**", "docs/**"], deny: ["src/a.ts"] },
+      merge: {
+        automatic: { allow: ["src/**", "docs/**"], deny: ["src/a.ts"] },
+      },
     });
     expect(patternWarnings(s, ["src/a.ts", "README.md"])).toEqual([
       "plugins.build.reviewers[1].files: db/** matches no file",
       "plugins.test.reviewers[0].files: e2e/** matches no file",
       "plugins.conflicts.resolvers[0].files: gen/** matches no file",
-      "auto-merge.allow: docs/** matches no file",
+      "merge.automatic.allow: docs/** matches no file",
     ]);
   });
 });
@@ -1593,9 +1622,9 @@ describe("lunamill config explain", () => {
     "commands:",
     "  before-commit:",
     "    - npm test",
-    "pr-review: true",
-    "rules:",
-    "  review-rounds: 3",
+    "pr-review:",
+    "  enabled: true",
+    "  rounds: 3",
   ];
 
   it("prints a state's list of columns as a list, and one name as a string", async () => {
@@ -1676,17 +1705,11 @@ describe("lunamill config explain", () => {
           merge-manual: merge-manual                                               # default
           verdict-override: verdict-override                                       # default
           policy-override: policy-override                                         # default
-      builds:
-        trigger: manual                                                            # default
-        runner: github-actions                                                     # default
-        # poll-minutes: only with trigger github-action
-        max-per-hour: 20                                                           # default
-        hosts: []                                                                  # default
       specs:
         type: openspec
         check: npx --no-install openspec validate --all --strict --no-interactive  # default
       commands:
-        build-setup: []                                                            # default
+        before-cloud-session: []                                                   # default
         before-commit:
           - npm test
         gate: []                                                                   # default
@@ -1694,6 +1717,19 @@ describe("lunamill config explain", () => {
         # end-to-end: none (default)
         # coverage: none (default)
         relock: npm install                                                        # default
+      # site: off
+      builds:
+        trigger: manual                                                            # default
+        # poll-minutes: only with trigger github-action
+        max-per-hour: 20                                                           # default
+      cloud:
+        runner: github-actions                                                     # default
+        allowed-hosts: []                                                          # default
+        max-minutes:
+          build: 230                                                               # default
+          conflicts: 110                                                           # default
+          review: 50                                                               # default
+          dependencies: 50                                                         # default
       plugins:
         refine:
           refiner:                                                                 # default
@@ -1709,26 +1745,22 @@ describe("lunamill config explain", () => {
             - agent: lunamill-test-reviewer                                        # default
         conflicts:
           resolvers: []                                                            # default
-      auto-merge:
-        allow: []                                                                  # default
-        deny: []                                                                   # default
-        commands: []                                                               # default
-      pr-review: true
-      # site: off
-      session-minutes:
-        build: 230                                                                 # default
-        conflicts: 110                                                             # default
-        review: 50                                                                 # default
-        dependencies: 50                                                           # default
+      pr-review:
+        enabled: true
+        rounds: 3
+      merge:
+        automatic:
+          allow: []                                                                # default
+          deny: []                                                                 # default
+          commands: []                                                             # default
+        approval-policies:
+          - name: credentials                                                      # default
+            run: node .claude/approval-policies/credentials/find.mts               # default
+            agent: lunamill-credentials-reader                                     # default
+            files:                                                                 # default
+              - "**"                                                               # default
       rules:
-        small-change-lines: 30                                                     # default
-        review-rounds: 3
-      approval-policies:
-        - name: credentials                                                        # default
-          run: node .claude/approval-policies/credentials/find.mts                 # default
-          agent: lunamill-credentials-reader                                       # default
-          files:                                                                   # default
-            - "**"                                                                 # default"
+        small-change-lines: 30                                                     # default"
     `);
   });
 
@@ -1737,20 +1769,44 @@ describe("lunamill config explain", () => {
       "version: 1",
       "repository: owner/name",
       CODE_HOST_YAML,
-      "session-minutes:",
-      "  build: 230",
-      "rules:",
-      "  review-rounds: 2",
+      "cloud:",
+      "  max-minutes:",
+      "    build: 230",
+      "pr-review:",
+      "  rounds: 2",
     ]);
-    expect(r.out).toContain("  build: 230");
-    expect(r.out).toContain("  review-rounds: 2");
+    expect(r.out).toContain("    build: 230");
+    expect(r.out).toContain("  rounds: 2");
     expect(r.out).toContainEqual(
-      expect.stringMatching(/^ {2}conflicts: 110 +# default$/),
+      expect.stringMatching(/^ {4}conflicts: 110 +# default$/),
     );
     expect(r.out).toContainEqual(
       expect.stringMatching(/^ {2}small-change-lines: 30 +# default$/),
     );
   });
+
+  it.each<[string[], string[]]>([
+    [["pr-review: true"], ["  enabled: true", /* yours */ ""]],
+    [[], ["  enabled: false", "# default"]],
+  ])(
+    "prints pr-review %j as a block of enabled and rounds",
+    async (written, [enabled, mark]) => {
+      const r = await explain([
+        "version: 1",
+        "repository: owner/name",
+        CODE_HOST_YAML,
+        ...written,
+      ]);
+      const at = r.out.indexOf("pr-review:");
+      expect(r.out.slice(at + 1, at + 3)).toEqual([
+        expect.stringMatching(
+          new RegExp(`^${enabled}${mark ? ` +${mark}` : ""}$`),
+        ),
+        expect.stringMatching(/^ {2}rounds: 2 +# default$/),
+      ]);
+      expect(r.out.join("\n")).not.toContain("# pr-review");
+    },
+  );
 
   it("marks as yours a part written as one word", async () => {
     const r = await explain([
@@ -1769,7 +1825,6 @@ describe("lunamill config explain", () => {
       "repository: owner/name",
       CODE_HOST_YAML,
     ]);
-    expect(r.out).toContain("# pr-review: off");
     expect(r.out).toContain("# site: off");
     expect(r.out).toContainEqual(
       expect.stringMatching(/^ {2}# board: none \(default\)$/),
@@ -1800,7 +1855,7 @@ describe("lunamill config explain", () => {
       "    proposed-docs: Docs draft",
     ]);
     const text = r.out.join("\n");
-    expect(text).not.toMatch(/columns:|session:|runs-in:|cost:/);
+    expect(text).not.toMatch(/^ +(columns|session|runs-in|cost):/m);
     expect(text).toMatch(/^    decisions: none +# default$/m);
     expect(text).toMatch(/^    spec: Acceptance criteria$/m);
     expect(text).toMatch(/^    proposed-docs: Docs draft$/m);
@@ -1842,8 +1897,9 @@ describe("lunamill config explain", () => {
     "    resolvers:",
     "      - skill: regen",
     "        files: [gen/**]",
-    "auto-merge:",
-    "  allow: [docs/**, '**/*.md']",
+    "merge:",
+    "  automatic:",
+    "    allow: [docs/**, '**/*.md']",
     "site:",
     "  start: npm start -- --port $PORT",
     "  url: http://localhost:$PORT",
@@ -1887,7 +1943,7 @@ describe("lunamill config explain", () => {
           .map((l) => l.replace(/ +# default$/, " # default")),
       ).toEqual([
         "commands:",
-        "  build-setup: [] # default",
+        "  before-cloud-session: [] # default",
         "  before-commit: [] # default",
         "  gate: [] # default",
         "  # test-one: none (default)",
@@ -1906,7 +1962,7 @@ describe("lunamill config explain", () => {
           .map((l) => l.replace(/ +# default$/, " # default")),
       ).toEqual([
         "commands:",
-        "  build-setup: [] # default",
+        "  before-cloud-session: [] # default",
         "  before-commit: [] # default",
         "  gate:",
         "    - make check",
@@ -1963,7 +2019,7 @@ describe("lunamill config explain", () => {
   describe("the plugins", () => {
     const plugins = (out: string[]) =>
       out
-        .slice(out.indexOf("plugins:"), out.indexOf("auto-merge:"))
+        .slice(out.indexOf("plugins:"), out.indexOf("pr-review:"))
         .map((l) => l.replace(/ +# default$/, " # default"));
 
     it("prints them by phase, Lunamill's own marked as defaults and the empty lists written out", async () => {
@@ -2079,7 +2135,17 @@ describe("lunamill config explain", () => {
           ? [line, "    in: lib", "    files: [lib/**]"]
           : line === "  url: http://localhost:$PORT"
             ? [line, "  in: web", "  files: [./**]"]
-            : [line],
+            : line === "    allow: [docs/**, '**/*.md']"
+              ? [
+                  line,
+                  "  approval-policies:",
+                  "    - name: licenses",
+                  "      run: node check.mjs",
+                  "      agent: reader",
+                  "      in: lib",
+                  "      files: [./**]",
+                ]
+              : [line],
     );
     const r = await explain(
       every.concat([
@@ -2087,12 +2153,6 @@ describe("lunamill config explain", () => {
         "  board: 3",
         LUNAMILL_COLUMNS_YAML,
         "pr-review: true",
-        "approval-policies:",
-        "  - name: licenses",
-        "    run: node check.mjs",
-        "    agent: reader",
-        "    in: lib",
-        "    files: [./**]",
       ]),
     );
     const text = r.out.join("\n");
@@ -2171,6 +2231,83 @@ describe("lunamill config explain", () => {
   });
 });
 
+describe("an old name", () => {
+  const BARE = `version: 1\nrepository: a/b\n${CODE_HOST_YAML}\n`;
+  /** Each old name, as a file writes it, and the line it prints. */
+  const OLD: [string, string, string][] = [
+    ["builds.runner", "builds:\n  runner: github-actions", "cloud.runner"],
+    [
+      "builds.hosts",
+      "builds:\n  hosts: [a.example.com]",
+      "cloud.allowed-hosts",
+    ],
+    ["session-minutes", "session-minutes:\n  build: 300", "cloud.max-minutes"],
+    [
+      "commands.build-setup",
+      "commands:\n  build-setup: [make tools]",
+      "commands.before-cloud-session",
+    ],
+    ["before-commit", "before-commit: [npm test]", "commands.before-commit"],
+    [
+      "build-setup",
+      "build-setup: [make tools]",
+      "commands.before-cloud-session",
+    ],
+    ["rules.review-rounds", "rules:\n  review-rounds: 3", "pr-review.rounds"],
+    ["auto-merge", "auto-merge:\n  allow: [docs/**]", "merge.automatic"],
+    [
+      "approval-policies",
+      "approval-policies:\n  - name: credentials\n    off: true",
+      "merge.approval-policies",
+    ],
+  ];
+  const check = async (file: string) => {
+    const r = deps({ readFile: () => file });
+    return { code: await main(["check"], r.d), out: r.out, err: r.err };
+  };
+
+  it.each(OLD)(
+    "config check says where %s moved, and fails",
+    async (old, yaml, now) => {
+      expect(await check(`${BARE}${yaml}\n`)).toEqual({
+        code: 1,
+        out: [],
+        err: [`.claude/lunamill.yaml: ${old}: moved to ${now}`],
+      });
+    },
+  );
+
+  it("config check prints every old name in one run, in the file's order", async () => {
+    const r = await check(
+      `${BARE}auto-merge:\n  allow: [docs/**]\ncommands:\n  gate: [npm test]\n  build-setup: [make tools]\nbuilds:\n  hosts: [a.example.com]\n`,
+    );
+    expect(r.code).toBe(1);
+    expect(r.err.join("\n").split("\n")).toEqual([
+      ".claude/lunamill.yaml: auto-merge: moved to merge.automatic",
+      ".claude/lunamill.yaml: commands.build-setup: moved to commands.before-cloud-session",
+      ".claude/lunamill.yaml: builds.hosts: moved to cloud.allowed-hosts",
+    ]);
+  });
+
+  it.each(OLD)(
+    "config get %s says where it moved, and fails",
+    async (old, _, now) => {
+      const r = deps({ readFile: () => BARE });
+      expect(await main([old], r.d)).toBe(1);
+      expect(r.out).toEqual([]);
+      expect(r.err).toEqual([`.claude/lunamill.yaml: ${old}: moved to ${now}`]);
+    },
+  );
+
+  it("config get of a key under an old name names the key where it is now", async () => {
+    const r = deps({ readFile: () => BARE });
+    expect(await main(["auto-merge.allow"], r.d)).toBe(1);
+    expect(r.err).toEqual([
+      ".claude/lunamill.yaml: auto-merge.allow: moved to merge.automatic.allow",
+    ]);
+  });
+});
+
 describe("main", () => {
   it("prints a setting, a list one item per line", async () => {
     const { d, out } = deps();
@@ -2183,7 +2320,7 @@ describe("main", () => {
   it("prints the code host and the runner a file leaves out", async () => {
     const { d, out } = deps();
     expect(await main(["code-host.type"], d)).toBe(0);
-    expect(await main(["builds.runner"], d)).toBe(0);
+    expect(await main(["cloud.runner"], d)).toBe(0);
     expect(out).toEqual(["github", "github-actions"]);
   });
 
@@ -2193,8 +2330,20 @@ describe("main", () => {
       '.claude/lunamill.yaml: code-host.type "gitlab" is not supported. "github" is the only code host built.',
     ],
     [
-      `${CODE_HOST_YAML}\nbuilds:\n  runner: buildkite`,
-      '.claude/lunamill.yaml: builds.runner "buildkite" is not supported. "github-actions" is the only runner built.',
+      `${CODE_HOST_YAML}\ncloud:\n  runner: buildkite`,
+      '.claude/lunamill.yaml: cloud.runner "buildkite" is not supported. "github-actions" is the only runner built.',
+    ],
+    [
+      `${CODE_HOST_YAML}\ncloud:\n  allowed-hosts: [api.github.com]`,
+      ".claude/lunamill.yaml: cloud.allowed-hosts can't name GitHub: a session in the cloud has no GitHub access",
+    ],
+    [
+      `${CODE_HOST_YAML}\npr-review:`,
+      ".claude/lunamill.yaml: pr-review: must be true or false: write pr-review: true to turn the review on",
+    ],
+    [
+      `${CODE_HOST_YAML}\npr-review: {}`,
+      ".claude/lunamill.yaml: pr-review: must be true or false: write pr-review: true to turn the review on",
     ],
   ])("fails the check on %s", async (written, message) => {
     const { d, err } = deps({
@@ -2240,7 +2389,7 @@ describe("main", () => {
       "  type: openspec",
       "  check: make specs",
       "commands:",
-      "  build-setup: [make tools, make data]",
+      "  before-cloud-session: [make tools, make data]",
       "  before-commit: [make lint]",
       "  gate: [make check, make e2e]",
       "  test-one: make test FILE=$FILE",
@@ -2252,7 +2401,7 @@ describe("main", () => {
     ].join("\n");
 
     it.each([
-      ["commands.build-setup", ["make tools", "make data"]],
+      ["commands.before-cloud-session", ["make tools", "make data"]],
       ["commands.before-commit", ["make lint"]],
       ["commands.gate", ["make check", "make e2e"]],
       ["commands.test-one", ["make test FILE=$FILE"]],
@@ -2265,7 +2414,7 @@ describe("main", () => {
     });
 
     it.each([
-      "commands.build-setup",
+      "commands.before-cloud-session",
       "commands.before-commit",
       "commands.gate",
     ])("prints nothing for %s when it is an empty list", async (key) => {
@@ -2281,10 +2430,10 @@ describe("main", () => {
       expect(await get(BARE, key)).toEqual({ code: 0, out: ["none"], err: [] });
     });
 
-    it("prints builds.hosts one host per line, and nothing when it is not set", async () => {
-      const key = "builds.hosts";
+    it("prints cloud.allowed-hosts one host per line, and nothing when it is not set", async () => {
+      const key = "cloud.allowed-hosts";
       const written =
-        "builds:\n  hosts: [repo.packagist.org, '*.example.org']\n";
+        "cloud:\n  allowed-hosts: [repo.packagist.org, '*.example.org']\n";
       expect(await get(`${BARE}${written}`, key)).toEqual({
         code: 0,
         out: ["repo.packagist.org", "*.example.org"],
@@ -2304,6 +2453,34 @@ describe("main", () => {
         out: ["on"],
         err: [],
       });
+      expect(
+        await get(`${BARE}pr-review:\n  enabled: true\n`, "pr-review"),
+      ).toEqual({ code: 0, out: ["on"], err: [] });
+    });
+
+    it.each([
+      ["", "pr-review.enabled", "false"],
+      ["pr-review: true", "pr-review.enabled", "true"],
+      ["", "pr-review.rounds", "2"],
+      ["pr-review:\n  rounds: 3", "pr-review.rounds", "3"],
+      ["", "cloud.runner", "github-actions"],
+      ["", "cloud.max-minutes.build", "230"],
+      [
+        "cloud:\n  max-minutes:\n    build: 300",
+        "cloud.max-minutes.build",
+        "300",
+      ],
+      [
+        "merge:\n  automatic:\n    allow: [docs/**]",
+        "merge.automatic.allow",
+        "docs/**",
+      ],
+    ])("prints %s's %s as %s", async (written, key, line) => {
+      expect(await get(`${BARE}${written}\n`, key)).toEqual({
+        code: 0,
+        out: [line],
+        err: [],
+      });
     });
 
     it("prints npm install for commands.relock when it is not set", async () => {
@@ -2312,9 +2489,11 @@ describe("main", () => {
 
     it.each([
       [FULL, "commands"],
-      [FULL, "before-commit"],
-      [FULL, "build-setup"],
+      [FULL, "gate"],
+      [FULL, "before-cloud-session"],
       [BARE, "commands.coverage.lines"],
+      [BARE, "merge"],
+      [BARE, "cloud.max-minutes"],
     ])("fails on a block, or a key that is not one: %#", async (file, key) => {
       expect(await get(file, key)).toEqual({
         code: 1,
@@ -2354,11 +2533,11 @@ describe("main", () => {
   it("fails the check, naming the key, when a command list is not a list of text", async () => {
     const { d, err } = deps({
       readFile: () =>
-        `version: 1\nrepository: a/b\n${CODE_HOST_YAML}\ncommands:\n  build-setup: make tools\n`,
+        `version: 1\nrepository: a/b\n${CODE_HOST_YAML}\ncommands:\n  before-cloud-session: make tools\n`,
     });
     expect(await main(["check"], d)).toBe(1);
     expect(err).toEqual([
-      ".claude/lunamill.yaml: commands.build-setup: must be a list",
+      ".claude/lunamill.yaml: commands.before-cloud-session: must be a list",
     ]);
   });
 
@@ -2691,10 +2870,10 @@ describe("site settings", () => {
   });
 
   it.each([
-    ["session-minutes.build", "230"],
-    ["session-minutes.conflicts", "110"],
-    ["session-minutes.review", "50"],
-    ["session-minutes.dependencies", "50"],
+    ["cloud.max-minutes.build", "230"],
+    ["cloud.max-minutes.conflicts", "110"],
+    ["cloud.max-minutes.review", "50"],
+    ["cloud.max-minutes.dependencies", "50"],
   ])("prints %s, the value in effect", async (key, value) => {
     const { d, out } = deps();
     expect(await main([key], d)).toBe(0);
@@ -2783,8 +2962,8 @@ describe("lunamill config explain, in color", () => {
       at("    backlog: Todo", "default"),
       "    building: Doing",
       "  # coverage: none (default)",
-      "rules:",
-      at("  review-rounds: 3", "@acme/factory-preset/node"),
+      "pr-review:",
+      at("  rounds: 3", "@acme/factory-preset/node"),
     ];
     expect(explainedLines(lines).map(look)).toEqual([
       "version: 1",
@@ -2793,8 +2972,8 @@ describe("lunamill config explain, in color", () => {
       dim(at("    backlog: Todo", "default")),
       "    building: Doing",
       dim("  # coverage: none (default)"),
-      "rules:",
-      `${"  review-rounds: 3".padEnd(26)}${dim("# @acme/factory-preset/node")}`,
+      "pr-review:",
+      `${"  rounds: 3".padEnd(26)}${dim("# @acme/factory-preset/node")}`,
     ]);
   });
 
@@ -2975,10 +3154,10 @@ describe("commands by path", () => {
     );
   });
 
-  it("fails on files under build-setup", () => {
+  it("fails on files under before-cloud-session", () => {
     fails(
-      { "build-setup": ["a", { run: "x", in: "a", files: ["./**"] }] },
-      "commands.build-setup[1].files: build-setup runs before there is a change, so every command runs. Leave files out",
+      { "before-cloud-session": ["a", { run: "x", in: "a", files: ["./**"] }] },
+      "commands.before-cloud-session[1].files: it runs before there is a change, so every command runs. Leave files out",
     );
   });
 

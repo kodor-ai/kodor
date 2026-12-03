@@ -316,7 +316,7 @@ describe("git's last line", () => {
 describe("a preset at one commit", () => {
   const TWO = {
     "": {
-      settings: "version: 1\nrules:\n  review-rounds: 3\n",
+      settings: "version: 1\npr-review:\n  rounds: 3\n",
       agents: { a: "one\n" },
       skills: { tidy: "tidy\n" },
     },
@@ -330,7 +330,7 @@ describe("a preset at one commit", () => {
       name: ACME,
       commit,
       poller: false,
-      settings: { rules: { "review-rounds": 3 } },
+      settings: { "pr-review": { rounds: 3 } },
       files: {
         ".claude/agents/a.md": fileHash("one\n"),
         ".claude/skills/tidy/SKILL.md": fileHash("tidy\n"),
@@ -473,7 +473,7 @@ describe("moving a preset's pin in the lock", () => {
     );
     const next = publish(REPO, {
       "": {
-        settings: "version: 1\nrules:\n  review-rounds: 4\n",
+        settings: "version: 1\npr-review:\n  rounds: 4\n",
         agents: { a: "two\n" },
       },
       node: { settings: "version: 1\n" },
@@ -487,7 +487,7 @@ describe("moving a preset's pin in the lock", () => {
       name: ACME,
       commit: next,
       poller: false,
-      settings: { rules: { "review-rounds": 4 } },
+      settings: { "pr-review": { rounds: 4 } },
       files: { ".claude/agents/a.md": fileHash("two\n") },
     });
     const text = read(root, ".claude/lunamill.lock")!;
@@ -513,8 +513,8 @@ describe("moving a preset's pin in the lock", () => {
     install(root, REPO, { ...BASE, node: { settings: "version: 1\n" } });
     const before = read(root, ".claude/lunamill.lock");
     const commit = publish(REPO, {
-      "": { settings: "version: 1\nrules:\n  review-rounds: 4\n" },
-      node: { settings: "version: 1\nrules:\n  review-rounds: zero\n" },
+      "": { settings: "version: 1\npr-review:\n  rounds: 4\n" },
+      node: { settings: "version: 1\npr-review:\n  rounds: zero\n" },
     });
     await expect(
       movePins(
@@ -527,7 +527,7 @@ describe("moving a preset's pin in the lock", () => {
       ),
     ).rejects.toThrow(
       new PresetError(
-        `${NODE}: rules.review-rounds: must be a whole number above zero`,
+        `${NODE}: pr-review.rounds: must be a whole number above zero`,
       ),
     );
     expect(read(root, ".claude/lunamill.lock")).toBe(before);
@@ -545,13 +545,13 @@ describe("what is wrong with a lock's pins beside the base lock's", () => {
   it("is nothing for a moved pin that holds what its commit holds, though a value there is not valid", () => {
     const pins = setUp();
     const commit = publish(REPO, {
-      "": { settings: "version: 1\nrules:\n  review-rounds: zero\n" },
+      "": { settings: "version: 1\npr-review:\n  rounds: zero\n" },
     });
     const moved = {
       name: ACME,
       commit,
       poller: false,
-      settings: { rules: { "review-rounds": "zero" } },
+      settings: { "pr-review": { rounds: "zero" } },
       files: {},
     };
     expect(pinFaults(fetching(), [moved], pins, load)).toEqual([]);
@@ -578,7 +578,7 @@ describe("what is wrong with a lock's pins beside the base lock's", () => {
   });
 
   it.each([
-    ["settings", { settings: { rules: { "review-rounds": 9 } } }],
+    ["settings", { settings: { "pr-review": { rounds: 9 } } }],
     ["hashes", { files: { ".claude/agents/a.md": fileHash("mine\n") } }],
     ["poller's record", { poller: true }],
   ])(
@@ -603,7 +603,7 @@ describe("what is wrong with a lock's pins beside the base lock's", () => {
   });
 
   it.each([
-    ["settings", { settings: { rules: { "review-rounds": 9 } } }],
+    ["settings", { settings: { "pr-review": { rounds: 9 } } }],
     ["hashes", { files: { ".claude/agents/a.md": fileHash("mine\n") } }],
     ["poller's record", { poller: true }],
   ])(
@@ -655,7 +655,7 @@ describe("what is wrong with a lock's pins beside the base lock's", () => {
       pinFaults(
         fetching(),
         [
-          { ...pinned!, settings: { rules: { "review-rounds": 9 } } },
+          { ...pinned!, settings: { "pr-review": { rounds: 9 } } },
           { ...pinned!, name: `${REPO}//go` },
         ],
         [],

@@ -322,7 +322,7 @@ async function main(argv: string[]) {
     process.exit(1);
   }
 
-  const reviewOn = (await loadSettings()).prReview;
+  const reviewOn = (await loadSettings()).prReview.enabled;
   const seenFile = execFileSync(
     "git",
     ["rev-parse", "--git-path", `watch-pr-${pr}.json`],

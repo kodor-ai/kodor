@@ -25,6 +25,7 @@ import {
   deps,
   install,
   installAcme,
+  ACME_SETTINGS,
   NODE_SETTINGS,
   lockPin,
   NODE,
@@ -60,11 +61,11 @@ const lineOf = (lines: string[], start: string) =>
 
 describe("combining presets", () => {
   it("applies the defaults, then each preset in the order listed, then .claude/lunamill.yaml", async () => {
-    acme([ACME, NODE], ["rules:", "  review-rounds: 5"]);
+    acme([ACME, NODE], ["pr-review:", "  rounds: 5"]);
     const { settings } = await resolveAt(root);
     expect(settings.rules.smallChangeLines).toBe(30);
-    expect(settings.rules.reviewRounds).toBe(5);
-    expect(settings.sessionMinutes.build).toBe(230);
+    expect(settings.prReview.rounds).toBe(5);
+    expect(settings.cloud.maxMinutes.build).toBe(230);
   });
 
   it("takes the later preset's single value, or the earlier one a choice names", async () => {
@@ -172,34 +173,43 @@ describe("combining presets", () => {
   });
 
   it("adds up every layer's list of values, each once, in layer order", async () => {
-    acme([ACME, NODE], ["auto-merge:", "  deny: [node, package-lock.json]"]);
-    expect((await resolveAt(root)).settings.autoMerge.deny).toEqual([
+    acme(
+      [ACME, NODE],
+      ["merge:", "  automatic:", "    deny: [node, package-lock.json]"],
+    );
+    expect((await resolveAt(root)).settings.merge.automatic.deny).toEqual([
       "package-lock.json",
       "node",
     ]);
   });
 
-  it.each([
-    [[], true],
-    [["pr-review: false"], false],
+  it.each<[string[], { enabled: boolean; rounds: number }]>([
+    [[], { enabled: true, rounds: 2 }],
+    [["pr-review: false"], { enabled: false, rounds: 2 }],
+    [["pr-review:", "  rounds: 3"], { enabled: true, rounds: 3 }],
+    [["pr-review:", "  enabled: false"], { enabled: false, rounds: 2 }],
   ])(
-    "takes a preset's pr-review: true unless the repository's %j says otherwise",
-    async (body, on) => {
+    "combines a preset's pr-review: true with the repository's %j key by key",
+    async (body, prReview) => {
       root = repo(own([ACME, NODE], body));
-      installAcme(root, undefined, `${NODE_SETTINGS}pr-review: true\n`);
-      expect((await resolveAt(root)).settings.prReview).toBe(on);
+      installAcme(
+        root,
+        ACME_SETTINGS.replace("pr-review:\n  rounds: 2\n", ""),
+        NODE_SETTINGS.replace("pr-review:\n  rounds: 3\n", "pr-review: true\n"),
+      );
+      expect((await resolveAt(root)).settings.prReview).toEqual(prReview);
     },
   );
 
-  it("adds up every layer's builds.hosts, each once", async () => {
+  it("adds up every layer's cloud.allowed-hosts, each once", async () => {
     root = repo(
-      own([ACME], ["builds:", "  hosts: [own.example, shared.example]"]),
+      own([ACME], ["cloud:", "  allowed-hosts: [own.example, shared.example]"]),
     );
     installAcme(
       root,
-      "version: 1\nbuilds:\n  hosts: [acme.example, shared.example]\n",
+      "version: 1\ncloud:\n  allowed-hosts: [acme.example, shared.example]\n",
     );
-    expect((await resolveAt(root)).settings.builds.hosts).toEqual([
+    expect((await resolveAt(root)).settings.cloud.allowedHosts).toEqual([
       "acme.example",
       "shared.example",
       "own.example",
@@ -220,13 +230,15 @@ describe("combining presets", () => {
   });
 
   it("applies the keys two layers set of one block, each chosen as a single value is", async () => {
-    root = repo(own([ACME, NODE], ["session-minutes:", "  conflicts: 70"]));
+    root = repo(
+      own([ACME, NODE], ["cloud:", "  max-minutes:", "    conflicts: 70"]),
+    );
     installAcme(
       root,
-      "version: 1\nsession-minutes:\n  build: 100\n  review: 20\n",
-      "version: 1\nsession-minutes:\n  review: 30\n",
+      "version: 1\ncloud:\n  max-minutes:\n    build: 100\n    review: 20\n",
+      "version: 1\ncloud:\n  max-minutes:\n    review: 30\n",
     );
-    expect((await resolveAt(root)).settings.sessionMinutes).toEqual({
+    expect((await resolveAt(root)).settings.cloud.maxMinutes).toEqual({
       build: 100,
       conflicts: 70,
       review: 30,
@@ -368,8 +380,11 @@ describe("what a preset can't do", () => {
 
   it.each([
     [{ repository: "a/b" }, "repository"],
-    [{ "auto-merge": { allow: ["src/**"] } }, "auto-merge.allow"],
-    [{ "auto-merge": { commands: ["npm test"] } }, "auto-merge.commands"],
+    [{ merge: { automatic: { allow: ["src/**"] } } }, "merge.automatic.allow"],
+    [
+      { merge: { automatic: { commands: ["npm test"] } } },
+      "merge.automatic.commands",
+    ],
   ])("refuses a preset that sets %o", async (settings, key) => {
     await refused(settings, `${ACME}: ${key}: a preset can't set this`);
   });
@@ -504,14 +519,14 @@ describe("a pinned preset's values", () => {
 
   it.each<[string, Record<string, unknown>, string[]]>([
     [
-      "rules.review-rounds: must be a whole number above zero",
-      { rules: { "review-rounds": "zero" } },
+      "pr-review.rounds: must be a whole number above zero",
+      { "pr-review": { rounds: "zero" } },
       [],
     ],
     [
-      "builds.hosts can't name GitHub: a build has no GitHub access",
-      { builds: { hosts: ["github.com"] } },
-      ["builds:", "  hosts: [example.com]"],
+      "cloud.allowed-hosts can't name GitHub: a session in the cloud has no GitHub access",
+      { cloud: { "allowed-hosts": ["github.com"] } },
+      ["cloud:", "  allowed-hosts: [example.com]"],
     ],
     [
       'tickets.type "linear" is not supported. "github" is the only ticket system built.',
@@ -538,9 +553,9 @@ describe("a pinned preset's values", () => {
   );
 
   it("stop nothing when the repository's own file replaces them", async () => {
-    const r = await checked({ rules: { "review-rounds": "zero" } }, [
-      "rules:",
-      "  review-rounds: 3",
+    const r = await checked({ "pr-review": { rounds: "zero" } }, [
+      "pr-review:",
+      "  rounds: 3",
     ]);
     expect(r.err).toEqual([]);
     expect(r.code).toBe(0);
@@ -552,12 +567,12 @@ describe("a pinned preset's values", () => {
     lockPin(root, {
       ...at,
       name: ACME,
-      settings: { rules: { "review-rounds": "zero" } },
+      settings: { "pr-review": { rounds: "zero" } },
     });
     lockPin(root, {
       ...at,
       name: NODE,
-      settings: { rules: { "review-rounds": 3 } },
+      settings: { "pr-review": { rounds: 3 } },
     });
     const r = deps(root);
     expect(await config(["check"], r.d)).toBe(0);
@@ -581,14 +596,14 @@ describe("a pinned preset's values", () => {
   it("are not blamed for a fault that is another's, though one that is replaced is not valid", async () => {
     const r = await checked(
       {
-        rules: { "review-rounds": "zero" },
+        "pr-review": { rounds: "zero" },
         plugins: {
           build: {
             reviewers: [{ agent: "lunamill-ui-reviewer", files: ["src/**"] }],
           },
         },
       },
-      ["rules:", "  review-rounds: 3"],
+      ["pr-review:", "  rounds: 3"],
     );
     expect(r.err).toEqual([
       ".claude/lunamill.yaml: site: is required to list lunamill-ui-reviewer",
@@ -596,12 +611,12 @@ describe("a pinned preset's values", () => {
   });
 
   it("are not blamed for the repository's own value that is not valid", async () => {
-    const r = await checked({ rules: { "review-rounds": "zero" } }, [
-      "rules:",
-      "  review-rounds: none",
+    const r = await checked({ "pr-review": { rounds: "zero" } }, [
+      "pr-review:",
+      "  rounds: none",
     ]);
     expect(r.err).toEqual([
-      ".claude/lunamill.yaml: rules.review-rounds: must be a whole number above zero",
+      ".claude/lunamill.yaml: pr-review.rounds: must be a whole number above zero",
     ]);
   });
 });
@@ -701,8 +716,8 @@ describe("lunamill config explain with presets", () => {
   it("marks a value from a preset with its name, and a disagreement with whether it is chosen", async () => {
     acme();
     let { out } = await explain();
-    expect(lineOf(out, "review-rounds:")).toMatch(
-      /^review-rounds: 3 +# acme\/lunamill-config\/\/node, not chosen yet$/,
+    expect(lineOf(out, "rounds:")).toMatch(
+      /^rounds: 3 +# acme\/lunamill-config\/\/node, not chosen yet$/,
     );
     put(
       root,
@@ -726,7 +741,7 @@ describe("lunamill config explain with presets", () => {
   });
 
   it("marks each item of a list that adds up with the layer it came from", async () => {
-    acme([ACME, NODE], ["auto-merge:", "  deny: [node]"]);
+    acme([ACME, NODE], ["merge:", "  automatic:", "    deny: [node]"]);
     const { out } = await explain();
     expect(lineOf(out, "- package-lock.json")).toMatch(
       /^- package-lock.json +# acme\/lunamill-config\/\/node$/,
@@ -737,9 +752,9 @@ describe("lunamill config explain with presets", () => {
     );
   });
 
-  it("marks each of builds.hosts with the layer it came from, a wildcard in quotes", async () => {
-    root = repo(own([ACME], ["builds:", '  hosts: ["*.own.example"]']));
-    installAcme(root, "version: 1\nbuilds:\n  hosts: [acme.example]\n");
+  it("marks each of cloud.allowed-hosts with the layer it came from, a wildcard in quotes", async () => {
+    root = repo(own([ACME], ["cloud:", '  allowed-hosts: ["*.own.example"]']));
+    installAcme(root, "version: 1\ncloud:\n  allowed-hosts: [acme.example]\n");
     const { out } = await explain();
     expect(lineOf(out, "- acme.example")).toMatch(
       /^- acme\.example +# acme\/lunamill-config$/,
@@ -756,7 +771,7 @@ describe("reading the settings from the lock", () => {
       over.presets ?? "presets: []",
       `settings-hash: ${over.hash ?? settingsHash(settings, null)}`,
       over.settings ??
-        'settings:\n  version: 1\n  repository: o/r\n  code-host:\n    type: github\n    branch-name: "{ticket}"\n  rules:\n    review-rounds: 7  # @x/y',
+        'settings:\n  version: 1\n  repository: o/r\n  code-host:\n    type: github\n    branch-name: "{ticket}"\n  pr-review:\n    rounds: 7  # @x/y',
       "overridden: {}",
       "files: []",
       "",
@@ -771,7 +786,7 @@ describe("reading the settings from the lock", () => {
 
   it("reads every setting from the lock's settings, not .claude/lunamill.yaml", async () => {
     const { d } = lockDeps(lock());
-    expect((await loadSettings(d)).rules.reviewRounds).toBe(7);
+    expect((await loadSettings(d)).prReview.rounds).toBe(7);
   });
 
   it("prints the lock's settings lines for config explain", async () => {
@@ -783,8 +798,8 @@ describe("reading the settings from the lock", () => {
       "version: 1",
       "repository: o/r",
       ...CODE_HOST_YAML.split("\n"),
-      "rules:",
-      "  review-rounds: 7  # @x/y",
+      "pr-review:",
+      "  rounds: 7  # @x/y",
     ]);
   });
 
@@ -792,7 +807,7 @@ describe("reading the settings from the lock", () => {
     const r = lockDeps(lock());
     const looks: string[] = [];
     expect(await config(["explain"], { ...r.d, out: into([], looks) })).toBe(0);
-    expect(looks.at(-1)).toBe("  review-rounds: 7  {skip:# @x/y}");
+    expect(looks.at(-1)).toBe("  rounds: 7  {skip:# @x/y}");
   });
 
   const stops = async (d: Deps, message: string) => {
@@ -832,6 +847,19 @@ describe("reading the settings from the lock", () => {
 
   it("stops on a lock from an earlier release, which has no settings", async () => {
     const { d } = lockDeps("# old\nversion: 0.4.0\nfiles:\n  - a\n");
+    await stops(
+      d,
+      ".claude/lunamill.lock is from an earlier version of Lunamill. Run: lunamill sync",
+    );
+  });
+
+  it("stops on a lock whose settings have old names, as from an earlier release", async () => {
+    const { d } = lockDeps(
+      lock({
+        settings:
+          'settings:\n  version: 1\n  repository: o/r\n  code-host:\n    type: github\n    branch-name: "{ticket}"\n  auto-merge:\n    allow: []  # default',
+      }),
+    );
     await stops(
       d,
       ".claude/lunamill.lock is from an earlier version of Lunamill. Run: lunamill sync",
@@ -882,14 +910,14 @@ describe("reading the settings from the lock", () => {
     root = repo(settings);
     put(root, "base.lock", lock({ hash: settingsHash("anything else", null) }));
     const d = defaultDeps(root, { LUNAMILL_LOCK: join(root, "base.lock") });
-    expect((await loadSettings(d)).rules.reviewRounds).toBe(7);
+    expect((await loadSettings(d)).prReview.rounds).toBe(7);
   });
 
   it("reads the file LUNAMILL_SETTINGS names, with no lock", async () => {
     root = repo(settings);
-    put(root, "try.yaml", own([], ["rules:", "  review-rounds: 6"]));
+    put(root, "try.yaml", own([], ["pr-review:", "  rounds: 6"]));
     const d = defaultDeps(root, { LUNAMILL_SETTINGS: join(root, "try.yaml") });
-    expect((await loadSettings(d)).rules.reviewRounds).toBe(6);
+    expect((await loadSettings(d)).prReview.rounds).toBe(6);
   });
 
   it("stops on a file LUNAMILL_SETTINGS names that lists presets, even ones the lock pins", async () => {
@@ -1034,9 +1062,9 @@ describe("a preset for some folders", () => {
 
   it("refuses a setting that is the repository's", async () => {
     forServices();
-    python("rules:\n  review-rounds: 4\n");
+    python("pr-review:\n  rounds: 4\n");
     await expect(resolveAt(root)).rejects.toThrow(
-      "presets[0]: acme/python sets rules, which a preset for some folders can't",
+      "presets[0]: acme/python sets pr-review, which a preset for some folders can't",
     );
   });
 
@@ -1054,10 +1082,11 @@ describe("a preset for some folders", () => {
 
 describe("approval policies from presets", () => {
   const POLICY = [
-    "approval-policies:",
-    "  - name: licenses",
-    "    run: node .claude/approval-policies/licenses/check.mjs",
-    "    files: [package-lock.json]",
+    "merge:",
+    "  approval-policies:",
+    "    - name: licenses",
+    "      run: node .claude/approval-policies/licenses/check.mjs",
+    "      files: [package-lock.json]",
     "",
   ].join("\n");
 
@@ -1070,7 +1099,7 @@ describe("approval policies from presets", () => {
       },
     });
     const { settings, resolution } = await resolveAt(root);
-    expect(settings.approvalPolicies.map((p) => p.name)).toEqual([
+    expect(settings.merge.approvalPolicies.map((p) => p.name)).toEqual([
       "licenses",
       "credentials",
     ]);
@@ -1087,16 +1116,17 @@ describe("approval policies from presets", () => {
       "": {
         settings: [
           "version: 1",
-          "approval-policies:",
-          "  - name: licenses",
-          "    run: node strict.mjs",
-          "    files: [package-lock.json]",
+          "merge:",
+          "  approval-policies:",
+          "    - name: licenses",
+          "      run: node strict.mjs",
+          "      files: [package-lock.json]",
           "",
         ].join("\n"),
       },
     });
     const { settings } = await resolveAt(root);
-    expect(settings.approvalPolicies.map((p) => p.run)).toEqual([
+    expect(settings.merge.approvalPolicies.map((p) => p.run)).toEqual([
       "node strict.mjs",
       LUNAMILL_POLICY.run,
     ]);
@@ -1110,13 +1140,20 @@ describe("approval policies from presets", () => {
     root = repo(
       own(
         [ACME],
-        ["approval-policies:", "  - name: licenses", "    off: true"],
+        [
+          "merge:",
+          "  approval-policies:",
+          "    - name: licenses",
+          "      off: true",
+        ],
       ),
     );
-    const both = `${POLICY}  - name: migrations\n    run: node m.mjs\n    files: [db/**]\n`;
+    const both = `${POLICY}    - name: migrations\n      run: node m.mjs\n      files: [db/**]\n`;
     install(root, ACME, { "": { settings: `version: 1\n${both}` } });
     expect(
-      (await resolveAt(root)).settings.approvalPolicies.map((p) => p.name),
+      (await resolveAt(root)).settings.merge.approvalPolicies.map(
+        (p) => p.name,
+      ),
     ).toEqual(["migrations", "credentials"]);
   });
 
@@ -1124,17 +1161,22 @@ describe("approval policies from presets", () => {
     root = repo(
       own(
         [ACME],
-        ["approval-policies:", "  - name: credentials", "    off: true"],
+        [
+          "merge:",
+          "  approval-policies:",
+          "    - name: credentials",
+          "      off: true",
+        ],
       ),
     );
     install(root, ACME, { "": { settings: "version: 1\n" } });
-    expect((await resolveAt(root)).settings.approvalPolicies).toEqual([]);
+    expect((await resolveAt(root)).settings.merge.approvalPolicies).toEqual([]);
   });
 
   it("gives a preset's policies only its folders when it is added with --in", async () => {
     root = repo(own([`{name: ${ACME}, in: services/*}`]));
     install(root, ACME, { "": { settings: `version: 1\n${POLICY}` } });
-    expect((await resolveAt(root)).settings.approvalPolicies).toEqual([
+    expect((await resolveAt(root)).settings.merge.approvalPolicies).toEqual([
       {
         name: "licenses",
         run: "node .claude/approval-policies/licenses/check.mjs",

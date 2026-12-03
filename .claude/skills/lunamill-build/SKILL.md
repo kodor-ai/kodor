@@ -542,7 +542,7 @@ review with the `lunamill-address-review` skill. A session in the cloud ends
 before this step: its run waits for CI, and then marks the pull request
 ready.
 
-Where the settings list a file under `auto-merge.allow`, the merge policy labels the pull request `merge-automatic` or `merge-manual` from
+Where the settings list a file under `merge.automatic.allow`, the merge policy labels the pull request `merge-automatic` or `merge-manual` from
 the files it changes, and turns auto-merge on for `merge-automatic` ones, which
 then merge themselves once every gate passes. Never enable auto-merge,
 merge, or add the `verdict-override` or `policy-override` label yourself.

@@ -654,14 +654,14 @@ describe("lunamill guard commit", () => {
       });
     });
 
-    it("blocks the commit on settings that still have before-commit at the top level, saying where it moved", () => {
+    it("blocks the commit on a lock that still has before-commit at the top level, saying to sync", () => {
       withLoader(
         `version: 1\nrepository: o/r\n${CODE_HOST_YAML}\nbefore-commit: ["echo old >> ${LOG}"]\n`,
       );
       const r = hook("git commit -m x", repo);
       expect(r.status).toBe(2);
       expect(r.stderr).toContain(
-        "before-commit: moved to commands.before-commit",
+        ".claude/lunamill.lock is from an earlier version of Lunamill. Run: lunamill sync",
       );
       expect(ran()).toEqual([]);
     });

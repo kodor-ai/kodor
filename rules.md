@@ -221,7 +221,7 @@ A pull request merges itself only when the merge policy labels it
 `merge-automatic` and every gate passes on its newest commit,
 `Review verdict` included. The agents' own rules always wait for the
 owner. Its `Who merges` status in the checks list says which, and why.
-Where `.claude/lunamill.yaml` lists no file under `auto-merge.allow`, the
+Where `.claude/lunamill.yaml` lists no file under `merge.automatic.allow`, the
 merge policy does not run: no pull request gets either label or a `Who merges`
 status, and every one waits for the owner, so wherever these rules or a
 skill name them, read it as "waits for the owner".
