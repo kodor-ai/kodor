@@ -515,6 +515,16 @@ describe("lunamill init, run again", () => {
     expect(r.yaml()).toMatchObject({ "pr-review": false });
   });
 
+  it("takes out merge when pull requests that merge themselves are turned off and it holds nothing else", async () => {
+    const r = init({
+      settings: `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\nmerge:\n  automatic:\n    allow: [docs/**]\n`,
+      secrets: { LUNAMILL_AUTOMERGE_TOKEN: "x" },
+      answers: { checkbox: [[]], confirm: [true] },
+    });
+    expect(await r.run()).toBe(0);
+    expect(r.yaml()).not.toHaveProperty("merge");
+  });
+
   it("keeps merge's approval policies when pull requests that merge themselves are turned off", async () => {
     const r = init({
       settings: `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\nmerge:\n  automatic:\n    allow: [docs/**]\n  approval-policies:\n    - name: credentials\n      off: true\n`,
