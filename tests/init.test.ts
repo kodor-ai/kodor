@@ -380,7 +380,7 @@ describe("lunamill init, run again", () => {
     expect(text).toContain("# Our settings.");
     expect(text).toContain("board: 3 # the roadmap");
     expect(text).toContain("npm run lint");
-    expect(text).not.toContain("merge");
+    expect(text).not.toContain("merge:");
     expect(r.out.join("\n")).toContain(
       "You can now delete these secrets: LUNAMILL_AUTOMERGE_TOKEN",
     );

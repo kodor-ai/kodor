@@ -808,6 +808,7 @@ export function oldNames(text: string, page = ""): string[] {
     const open = /^(\s*)```ya?ml\s*$/.exec(lines[i]!);
     if (!open) continue;
     const end = lines.findIndex((l, j) => j > i && /^\s*```\s*$/.test(l));
+    if (end < 0) break;
     const body = lines
       .slice(i + 1, end)
       .map((l) => l.slice(open[1]!.length))
