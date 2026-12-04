@@ -8,7 +8,7 @@
 //   2. The source in the repository it was run from: the first folder at or
 //      above `cwd` that has `.git`, when it is this package's own repository,
 //      its `package.json` carrying this package's name. So a git worktree
-//      runs its own copy.
+//      runs its own copy, where LUNAMILL_SOURCE is not set.
 //   3. The version that repository names, in `version:` of its
 //      `.lunamill/config.lock`, or of `.claude/lunamill.lock`, where
 //      releases before 0.2.0 kept it, or LUNAMILL_VERSION when that is set: this

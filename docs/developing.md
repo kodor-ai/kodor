@@ -216,7 +216,7 @@ checkout's is `bin/lunamill.js`. Both carry out what `chooseEntry` in
 2. The source in the repository it was run from: the first folder at or
    above the current directory that has `.git`, when that is this
    package's own repository: its `package.json` has this package's name.
-   So a git worktree runs its own copy.
+   So a git worktree runs its own copy, where `LUNAMILL_SOURCE` is not set.
 3. The version that repository names, in the `version:` line of its
    `.lunamill/config.lock`, or `LUNAMILL_VERSION` when that is set, which is
    how `lunamill update` hands the sync to the newest release. That is the

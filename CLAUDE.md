@@ -82,6 +82,8 @@ no UI reviewer: `docs-reader`, the one reviewer plugin, reads the docs.
 - **A dependency bump** is made by a session, by hand, since there is no
   Dependabot here yet. `package-lock.json` does not count toward a change's
   size, and the gate with `binary-check` is its check, with no new test.
+  `binary-check` builds only with the Bun `.bun-version` names, so on a
+  machine with another, or none, CI's run of it is the check.
 
 ## Branching, pushing, and review: this repository
 
