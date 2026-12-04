@@ -30,6 +30,7 @@ import type { PinMove } from "./preset-fetch.mts";
 import { POLLER_FILE } from "./workflow-files.mts";
 import * as say from "./lib/output.mts";
 import { LOCK_FILE } from "./lib/layout.mts";
+import { selfCommand } from "./lib/package-root.mts";
 import {
   isOldLayout,
   OLD_CONFIG_FILE,
@@ -473,6 +474,22 @@ export const lockTextAt = (root: string): string | null =>
     LOCK_FILE,
   )?.text ?? null;
 
+/** The `lunamill sync` an update runs once it has raised the version: this
+ * copy again, which hands over to `version` as the launcher does for any
+ * command. */
+export function syncCommand(
+  version: string | null,
+  env: NodeJS.ProcessEnv,
+  self: string[] = selfCommand(),
+): { command: string; args: string[]; env: NodeJS.ProcessEnv } {
+  const [command, ...args] = self;
+  return {
+    command: command!,
+    args: [...args, "sync"],
+    env: { ...env, ...(version ? { LUNAMILL_VERSION: version } : {}) },
+  };
+}
+
 /** `lunamill update [--pull-requests]`. */
 export async function run(argv: string[]): Promise<number> {
   const { repoRoot } = await import("./config.mts");
@@ -585,18 +602,8 @@ export async function run(argv: string[]): Promise<number> {
       },
     },
     sync: async (version) => {
-      const r = spawnSync(
-        process.execPath,
-        [join(PACKAGE, "bin", "lunamill.js"), "sync"],
-        {
-          cwd: root,
-          encoding: "utf8",
-          env: {
-            ...process.env,
-            ...(version ? { LUNAMILL_VERSION: version } : {}),
-          },
-        },
-      );
+      const { command, args, env } = syncCommand(version, process.env);
+      const r = spawnSync(command, args, { cwd: root, encoding: "utf8", env });
       if (r.status !== 0) say.write(`${r.stdout}${r.stderr}`, process.stderr);
       return { code: r.status ?? 1, lines: r.stdout.split("\n") };
     },

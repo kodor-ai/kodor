@@ -18,6 +18,7 @@ import {
   main,
   pollerRepository,
   settingsNow,
+  syncCommand,
   updatePoller,
   type PollerDeps,
   type PresetPin,
@@ -749,6 +750,33 @@ describe("lunamill update, where an organization's poller is", () => {
     expect(of({}, remote)).toBe("acme/lunamill-config");
     expect(of({}, null)).toBeNull();
     expect(of({}, "https://example.com/a/b.git")).toBeNull();
+  });
+});
+
+describe("the sync lunamill update hands to the version it raised to", () => {
+  it("is the single file itself, told the version to run as", () => {
+    expect(
+      syncCommand("0.4.0", { A: "1" }, ["/home/sam/.local/bin/lunamill"]),
+    ).toEqual({
+      command: "/home/sam/.local/bin/lunamill",
+      args: ["sync"],
+      env: { A: "1", LUNAMILL_VERSION: "0.4.0" },
+    });
+  });
+
+  it("is Node and the checkout's launcher, run from source", () => {
+    expect(
+      syncCommand("0.4.0", {}, ["/usr/bin/node", "/repo/bin/lunamill.js"]),
+    ).toMatchObject({
+      command: "/usr/bin/node",
+      args: ["/repo/bin/lunamill.js", "sync"],
+    });
+  });
+
+  it("names no version when the update raised none", () => {
+    expect(
+      syncCommand(null, { A: "1" }, ["/home/sam/.local/bin/lunamill"]).env,
+    ).toEqual({ A: "1" });
   });
 });
 
