@@ -190,7 +190,7 @@ describe("lunamill sync", () => {
         matcher: "Bash",
         hooks: [
           expect.objectContaining({
-            command: `command -v lunamill >/dev/null 2>&1 || { echo "lunamill is not installed on this machine. Install it once: npm install -g @o/factory" >&2; exit 2; }; lunamill guard`,
+            command: `command -v lunamill >/dev/null 2>&1 || { echo "lunamill is not installed on this machine. Install it once: curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh" >&2; exit 2; }; lunamill guard`,
           }),
         ],
       }),
@@ -1010,9 +1010,9 @@ describe("launcherPath", () => {
 
 describe("factoryHooks", () => {
   const MISSING =
-    "lunamill is not installed on this machine. Install it once: npm install -g @o/factory";
+    "lunamill is not installed on this machine. Install it once: curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh";
   const commands = (launcher: string | null) =>
-    factoryHooks(launcher, "@o/factory").map(
+    factoryHooks(launcher).map(
       ([event, group]) => `${event}: ${group.hooks[0].command}`,
     );
   /** What the hook when a session ends runs before lunamill: it reads its
@@ -1049,7 +1049,7 @@ describe("factoryHooks", () => {
   });
 
   describe("the hook when a session ends, run by sh", () => {
-    const [, group] = factoryHooks(null, "@o/factory").find(
+    const [, group] = factoryHooks(null).find(
       ([event]) => event === "SessionEnd",
     ) ?? [null, { hooks: [{ command: "exit 99" }] }];
     let box = "";
@@ -1093,7 +1093,7 @@ describe("factoryHooks", () => {
   });
 
   describe("the hook on the credentials file, run by sh", () => {
-    const [, group] = factoryHooks(null, "@o/factory").find(
+    const [, group] = factoryHooks(null).find(
       ([, g]) => g.matcher === "Read|Grep|Glob",
     ) ?? [null, { hooks: [{ command: "exit 99" }] }];
     const FILE = "/home/dana/.config/lunamill/credentials.yaml";
@@ -1163,7 +1163,7 @@ describe("factoryHooks", () => {
 
   it("replaces an entry an earlier release wrote, which ran a copy in node_modules", () => {
     const old = withHooks(null, "node_modules/@o/factory/bin/lunamill.js");
-    const now = JSON.parse(withHooks(old, null, "@o/factory"));
+    const now = JSON.parse(withHooks(old, null));
     expect(now.hooks.PreToolUse).toHaveLength(2);
     expect(now.hooks.PreToolUse[0].hooks[0].command).toMatch(
       /; lunamill guard$/,
@@ -1187,7 +1187,6 @@ describe("factoryHooks", () => {
     const once = withHooks(
       JSON.stringify({ hooks: { PreToolUse: [earlier] } }),
       null,
-      "@o/factory",
     );
     const guards = (text: string) =>
       (JSON.parse(text).hooks.PreToolUse as (typeof earlier)[])
@@ -1196,7 +1195,7 @@ describe("factoryHooks", () => {
     expect(guards(once)).toEqual([
       expect.stringMatching(/\| lunamill guard credentials$/),
     ]);
-    expect(withHooks(once, null, "@o/factory")).toBe(once);
+    expect(withHooks(once, null)).toBe(once);
   });
 
   describe("the folder other repositories are cloned into", () => {
@@ -1207,25 +1206,25 @@ describe("factoryHooks", () => {
       const own = JSON.stringify({
         permissions: { allow: ["Bash"], additionalDirectories: ["../docs"] },
       });
-      const once = withHooks(own, null, "@o/factory");
+      const once = withHooks(own, null);
       expect(permissions(once)).toEqual({
         allow: ["Bash"],
         additionalDirectories: ["../docs", WORK],
       });
-      expect(withHooks(once, null, "@o/factory")).toBe(once);
-      expect(permissions(withHooks(null, null, "@o/factory"))).toEqual({
+      expect(withHooks(once, null)).toBe(once);
+      expect(permissions(withHooks(null, null))).toEqual({
         additionalDirectories: [WORK],
       });
     });
 
     it("is written as a formatter writes it, on one line where it fits", () => {
-      expect(withHooks(null, null, "@o/factory")).toContain(
+      expect(withHooks(null, null)).toContain(
         `    "additionalDirectories": ["${WORK}"]\n`,
       );
       const long = JSON.stringify({
         permissions: { additionalDirectories: ["../a-longer-folder"] },
       });
-      expect(withHooks(long, null, "@o/factory")).toContain(
+      expect(withHooks(long, null)).toContain(
         `    "additionalDirectories": [\n      "../a-longer-folder",\n      "${WORK}"\n    ]\n`,
       );
     });
@@ -1234,9 +1233,9 @@ describe("factoryHooks", () => {
       const own = {
         permissions: { allow: ["Bash"], additionalDirectories: ["../docs"] },
       };
-      const text = withHooks(JSON.stringify(own), null, "@o/factory");
+      const text = withHooks(JSON.stringify(own), null);
       expect(permissions(withoutHooks(text)!)).toEqual(own.permissions);
-      const alone = withHooks(null, null, "@o/factory");
+      const alone = withHooks(null, null);
       expect(permissions(withoutHooks(alone)!)).toBeUndefined();
     });
   });

@@ -26,6 +26,10 @@ export function docsPage(version: string, page: string): string {
   return `${organizationHosts().github!.addressOf(owner)}/${name}/blob/${at}/docs/${page}`;
 }
 
+/** What installs Lunamill's newest release on a machine, wherever a
+ * message or a hook gives it. */
+export const INSTALL_COMMAND = `curl -fsSL ${organizationHosts().github!.addressOf("lunamill-ai")}/lunamill/releases/latest/download/install.sh | sh`;
+
 /** The version of the copy of Lunamill that is running, from its own
  * `package.json`. */
 export const installedVersion = packageVersion;

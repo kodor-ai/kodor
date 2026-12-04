@@ -157,7 +157,7 @@ const ending = (because?: string) => [
   "",
   "Next, in each repository you want Lunamill in:",
   "  1. A developer installs Lunamill once on their machine:",
-  "       npm install -g @lunamill-ai/lunamill",
+  "       curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh",
   "  2. In the repository's checkout, they run:",
   "       lunamill init",
   "     It asks them for no token, and opens the pull request that sets the repository up.",
@@ -599,7 +599,6 @@ function setup(o: Setup = {}) {
       if (!queue.typed.length) throw new Error("nothing typed");
       return queue.typed.shift()!;
     },
-    packageName: "@lunamill-ai/lunamill",
     packageVersion: o.version ?? "0.4.0",
     now: () => new Date("2026-11-27T12:00:00Z"),
     // Never the machine's own credentials file, which may hold a key.
@@ -976,7 +975,7 @@ describe("lunamill init --org, a first run", () => {
       "",
       "{yourTurn:Next, in each repository you want Lunamill in:}",
       "  {yourTurn:1.} A developer installs Lunamill once on their machine:",
-      "       {copy:npm install -g @lunamill-ai/lunamill}",
+      "       {copy:curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh}",
       "  {yourTurn:2.} In the repository's checkout, they run:",
       "       {copy:lunamill init}",
       "     It asks them for no token, and opens the pull request that sets the repository up.",
