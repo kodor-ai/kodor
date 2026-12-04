@@ -14,6 +14,7 @@ import {
   type Snapshot,
 } from "./measure.mts";
 import { SiteError } from "./servers.mts";
+import { isSingleFile, packageRoot } from "../lib/package-root.mts";
 
 export const NO_BROWSER =
   "site needs a browser: npx playwright install chromium";
@@ -51,6 +52,14 @@ export async function launch(root: string): Promise<PwBrowser> {
       throw new SiteError(NO_BROWSER);
     throw e;
   }
+}
+
+/** axe-core's script: among a single file's own files, and otherwise
+ * wherever Node finds the package. */
+export function axePath(single: boolean = isSingleFile()): string {
+  return single
+    ? join(packageRoot(), "node_modules", "axe-core", "axe.min.js")
+    : createRequire(import.meta.url).resolve("axe-core/axe.min.js");
 }
 
 const STILL = `*, *::before, *::after {
@@ -147,10 +156,7 @@ export async function measureView(
     const snap = tidied((await page.evaluate(COLLECT)) as Snapshot);
     let violations: AxeViolation[] = [];
     if (tags.length) {
-      const src = readFileSync(
-        createRequire(import.meta.url).resolve("axe-core/axe.min.js"),
-        "utf8",
-      );
+      const src = readFileSync(axePath(), "utf8");
       await page.addScriptTag({ content: src });
       violations = (await page.evaluate(axeRun(tags))) as AxeViolation[];
     }

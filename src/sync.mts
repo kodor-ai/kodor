@@ -29,7 +29,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { firstRefusal, npmrcAt } from "./npmrc.mts";
 import { refOf } from "./tickets/index.mts";
 import {
@@ -82,6 +81,7 @@ import {
 } from "./lib/default-branch.mts";
 import * as say from "./lib/output.mts";
 import { moveOldLayout, readEither } from "./lib/old-layout.mts";
+import { packageRoot } from "./lib/package-root.mts";
 import {
   IMPORT_LINE,
   LOCK_FILE as LOCK,
@@ -89,9 +89,8 @@ import {
   RULES_FILE,
 } from "./lib/layout.mts";
 
-/** The package's own folder: the parent of `src/`, or of `dist/` once
- * compiled. */
-export const PACKAGE = dirname(dirname(fileURLToPath(import.meta.url)));
+/** The package's own folder. */
+export const PACKAGE = packageRoot();
 
 export { IMPORT_LINE, LOCK_FILE as LOCK } from "./lib/layout.mts";
 export const SETTINGS_JSON = ".claude/settings.json";

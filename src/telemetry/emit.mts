@@ -13,6 +13,7 @@ import type {
 } from "@lunamill-ai/telemetry";
 import { installedVersion } from "../lib/docs-page.mts";
 import { RULES_FILE } from "../lib/layout.mts";
+import { isSingleFile } from "../lib/package-root.mts";
 import { send, type Sent } from "./send.mts";
 import { markTaken } from "./sessions.mts";
 import { apiUrl, spoolDir, telemetryKey, turnedOff } from "./settings.mts";
@@ -61,8 +62,11 @@ export function telemetryModule(
   return "@lunamill-ai/telemetry";
 }
 
+// A single file holds only what an import names outright.
 export const loadTelemetry = (): Promise<Telemetry> =>
-  import(telemetryModule(import.meta.url));
+  isSingleFile()
+    ? import("@lunamill-ai/telemetry")
+    : import(telemetryModule(import.meta.url));
 
 const defaults = (): EmitDeps => ({
   env: process.env,

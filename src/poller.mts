@@ -24,7 +24,6 @@ import { TICKET_LABELS } from "./labels.mts";
 import { BUILT } from "./tool-names.mts";
 import { randomBytes } from "node:crypto";
 import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
 import {
   columnsOf,
   loadSettings,
@@ -36,7 +35,7 @@ import {
   type Settings,
 } from "./config.mts";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileURLToPath, pathToFileURL } from "node:url";
+import { pathToFileURL } from "node:url";
 import {
   DEFAULT_COLUMNS,
   cardOf,
@@ -58,6 +57,7 @@ import type { Runner } from "./runner/types.mts";
 import { DEFAULT_TICKETS, openSystem } from "./tickets/index.mts";
 import type { Registry } from "./tools.mts";
 import { HttpError, fetchTransport, statusOf } from "./tickets/transport.mts";
+import { isSingleFile, packageVersion } from "./lib/package-root.mts";
 import {
   boardOf,
   compareKeys,
@@ -617,16 +617,6 @@ export async function hostedSettings(
   return { settings };
 }
 
-/** Lunamill's version, from its package's manifest. */
-function ownVersion(): string {
-  const root = dirname(dirname(fileURLToPath(import.meta.url)));
-  return (
-    JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
-      version: string;
-    }
-  ).version;
-}
-
 /** One pass of the hosted poller: the settings from the lock on the
  * default branch, then the board as `tick` reads it. It never throws. */
 export async function hosted(d: Deps, state: State): Promise<void> {
@@ -675,7 +665,7 @@ export async function hosted(d: Deps, state: State): Promise<void> {
       : await hostedSettings(
           found.text,
           branch,
-          d.version ?? ownVersion(),
+          d.version ?? packageVersion(),
           found.path,
         );
   if ("reason" in read) {
@@ -908,7 +898,10 @@ export async function run(argv: string[] = []): Promise<number> {
   process.exit(await main());
 }
 
+// Every module of a single file has the address of the file itself, so
+// there this would start the poller whenever anything loads this module.
 if (
+  !isSingleFile() &&
   process.argv[1] &&
   import.meta.url === pathToFileURL(process.argv[1]).href
 ) {

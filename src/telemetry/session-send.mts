@@ -8,9 +8,9 @@ import { execFileSync } from "node:child_process";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
-import { fileURLToPath } from "node:url";
 import type { Stage } from "@lunamill-ai/telemetry";
 import { stretchesIn } from "../lib/active-time.mts";
+import { packageRoot } from "../lib/package-root.mts";
 import {
   clockPath,
   costStart,
@@ -63,9 +63,7 @@ export type Window = {
 const HOUR = 60 * 60_000;
 const DAYS_30 = 30 * 24 * HOUR;
 
-/** The package's own folder: `src/telemetry` and `dist/telemetry` are
- * both two below it. */
-const PACKAGE = fileURLToPath(new URL("../../", import.meta.url));
+const PACKAGE = packageRoot();
 
 const namesIn = (dir: string, pick: (name: string) => string | null) => {
   try {
