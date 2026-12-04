@@ -3,7 +3,7 @@
 Refining turns a ticket into something a session can build without asking
 you anything. You answer only the decisions that are yours.
 
-```text
+```agent
 /lunamill-refine 12
 ```
 

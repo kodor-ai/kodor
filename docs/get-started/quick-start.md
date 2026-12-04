@@ -100,7 +100,7 @@ This page uses 12 for its number.
 
 ## 5. Refine it
 
-```text
+```agent
 /lunamill-refine 12
 ```
 
@@ -117,7 +117,7 @@ Once you've answered, it writes the spec into the ticket.
 
 ## 6. Build it
 
-```text
+```agent
 /lunamill-build 12
 ```
 
@@ -134,7 +134,7 @@ The pull request's description says what changed, how it was verified,
 and what the session [noticed and didn't fix](../workflow/follow-ups.md).
 To ask for changes, comment on it, then have a session answer:
 
-```text
+```agent
 /lunamill-address-review 15
 ```
 
