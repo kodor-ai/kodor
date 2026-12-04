@@ -1,32 +1,36 @@
-// Which copy of lunamill the `lunamill` command runs. Plain JavaScript,
-// since Node will not run TypeScript from inside node_modules, and free of
-// the file system, which `deps` stands in for, so it can be tested alone.
-// In order:
+// Which copy of lunamill the `lunamill` command runs, and how a version is
+// downloaded. Plain JavaScript, shared by the two launchers, `lunamill.js`
+// beside it under Node and `src/main.mts` in a single file, and free of the
+// file system and the network, which `deps` stands in for, so it can be
+// tested alone. In order:
 //
-//   1. The source in the repository it was run from: the first folder at or
+//   1. The source of the checkout LUNAMILL_SOURCE names, in any folder.
+//   2. The source in the repository it was run from: the first folder at or
 //      above `cwd` that has `.git`, when it is this package's own repository,
 //      its `package.json` carrying this package's name. So a git worktree
 //      runs its own copy.
-//   2. The version that repository names, in `version:` of its
+//   3. The version that repository names, in `version:` of its
 //      `.lunamill/config.lock`, or of `.claude/lunamill.lock`, where
 //      releases before 0.2.0 kept it, or LUNAMILL_VERSION when that is set: this
-//      copy when it is that version, and otherwise the copy of it in the
-//      cache, which the caller downloads the first time.
-//   3. Itself, where no version is named: a repository not set up yet,
+//      copy when it is that version, and otherwise that version's single
+//      file in the cache, which the caller downloads the first time.
+//   4. Itself, where no version is named: a repository not set up yet,
 //      outside any repository, as in the poller's image, and for `update`,
 //      the command that changes the version a repository names.
-//
-// "Itself" is `src/cli.mts` beside it when that exists, or `dist/cli.mjs`,
-// the compiled code an installed package ships.
 
 import { dirname, join } from "node:path";
 
 const RELEASE = /^\d+\.\d+\.\d+$/;
+const DOWNLOADS = "https://github.com/lunamill-ai/lunamill/releases/download";
+const RELEASES =
+  "https://api.github.com/repos/lunamill-ai/lunamill/releases/tags";
+/** The systems and processors a release holds a file for, as Node names
+ * them. */
+const BUILT = { darwin: ["arm64", "x64"], linux: ["arm64", "x64"] };
 
 /**
  * @param {{
  *   cwd: string,
- *   here: string,
  *   name: string,
  *   version: string,
  *   cache: string,
@@ -36,42 +40,50 @@ const RELEASE = /^\d+\.\d+\.\d+$/;
  *   readName: (manifest: string) => string | null,
  *   read: (path: string) => string | null,
  * }} deps
- * @returns {{ run: string }
+ * @returns {{ source: string, by?: "LUNAMILL_SOURCE" }
+ *   | { self: true }
+ *   | { file: string }
  *   | { download: { version: string, dir: string, entry: string } }
  *   | { fault: string }}
+ *   `source` is a checkout's `src/cli.mts`, which Node runs, and `file` a
+ *   version's single file.
  */
 export function chooseEntry(deps) {
-  const { cwd, here, name, exists, readName } = deps;
-  const root = repositoryRoot(cwd, exists);
+  const { cwd, name, exists, readName } = deps;
+  const checkout = (dir) => {
+    const cli = join(dir, "src", "cli.mts");
+    return exists(cli) && readName(join(dir, "package.json")) === name
+      ? cli
+      : null;
+  };
 
-  if (root) {
-    const cli = join(root, "src", "cli.mts");
-    if (exists(cli) && readName(join(root, "package.json")) === name)
-      return { run: cli };
+  const named = deps.env.LUNAMILL_SOURCE;
+  if (named) {
+    const cli = checkout(named);
+    return cli
+      ? { source: cli, by: "LUNAMILL_SOURCE" }
+      : {
+          fault: `✗ LUNAMILL_SOURCE is ${named}, which is not a checkout of Lunamill. Point it at one, or unset it.`,
+        };
   }
 
-  const beside = join(here, "src", "cli.mts");
-  const self = { run: exists(beside) ? beside : join(here, "dist", "cli.mjs") };
+  const root = repositoryRoot(cwd, exists);
+  const own = root && checkout(root);
+  if (own) return { source: own };
 
   const locked =
     deps.command === "update" || !root ? null : lockVersion(root, deps.read);
   const wanted = deps.env.LUNAMILL_VERSION || locked?.version;
-  if (!wanted || wanted === deps.version) return self;
+  if (!wanted || wanted === deps.version) return { self: true };
   if (!RELEASE.test(wanted))
     return {
       fault: `✗ ${locked?.file ?? "LUNAMILL_VERSION"} names Lunamill ${wanted}, which is not a release. Run: lunamill update`,
     };
 
   const dir = join(deps.cache, "versions", wanted);
-  const entry = join(
-    dir,
-    "node_modules",
-    ...name.split("/"),
-    "dist",
-    "cli.mjs",
-  );
+  const entry = join(dir, "lunamill");
   return exists(entry)
-    ? { run: entry }
+    ? { file: entry }
     : { download: { version: wanted, dir, entry } };
 }
 
@@ -94,60 +106,144 @@ export function cacheRoot(env, home) {
   return join(env.XDG_CACHE_HOME || join(home, ".cache"), "lunamill");
 }
 
-/** The line of npm's output that says why it failed: its last `npm error`
- * line but the one naming its log file, or the output's last line when
- * there is none. */
-export function lastNpmError(output) {
-  const lines = output.split("\n").filter((line) => line.trim() !== "");
-  const errors = lines.filter(
-    (line) =>
-      /^npm (error|ERR!)/.test(line) && !/complete log of this run/.test(line),
-  );
-  return (errors.at(-1) ?? lines.at(-1) ?? "").trim();
+/** Whether the code host has a release of `version`. Asked without a
+ * sign-in, and it throws when the answer is neither yes nor no.
+ *
+ * @param {string} version
+ * @param {(url: string, init?: object) => Promise<{ ok: boolean, status: number }>} fetch
+ */
+export async function releaseExists(version, fetch) {
+  const answer = await fetch(`${RELEASES}/v${version}`, {
+    headers: { "user-agent": "lunamill" },
+  });
+  if (answer.ok) return true;
+  if (answer.status === 404) return false;
+  throw new Error(`api.github.com answered ${answer.status}`);
 }
 
 /**
- * Downloads one version into the cache with npm, into a folder of its own
- * that is moved into place whole, so two commands that start at once never
- * run a half-installed copy. Returns null, or why it failed.
+ * Downloads one version's single file from its release into the cache,
+ * checks it against the release's SHA256SUMS, and only then moves it into
+ * place whole, so two commands that start at once never run a file that is
+ * half written or unchecked. Returns null, or the line that says why not.
+ *
+ * It is written beside where it goes, not as a folder moved into place: the
+ * version's own files may already be unpacked under `dir`.
  *
  * @param {{ version: string, dir: string, entry: string }} download
  * @param {{
- *   name: string,
  *   pid: number,
- *   npm: (args: string[]) => { status: number | null, output: string },
+ *   platform: string,
+ *   arch: string,
+ *   fetch: (url: string) => Promise<{
+ *     ok: boolean,
+ *     status: number,
+ *     arrayBuffer: () => Promise<ArrayBuffer>,
+ *     text: () => Promise<string>,
+ *   }>,
+ *   sha256: (bytes: Uint8Array) => string,
+ *   releaseExists: (version: string) => Promise<boolean>,
  *   mkdir: (path: string) => void,
+ *   write: (path: string, bytes: Uint8Array) => void,
  *   rename: (from: string, to: string) => void,
  *   remove: (path: string) => void,
  *   exists: (path: string) => boolean,
  * }} deps
- * @returns {string | null}
+ * @returns {Promise<string | null>}
  */
-export function install(download, deps) {
+export async function downloadRelease(download, deps) {
   const { version, dir, entry } = download;
-  const staging = `${dir}.${deps.pid}`;
-  deps.mkdir(staging);
-  const npm = deps.npm([
-    "install",
-    "--prefix",
-    staging,
-    "--no-save",
-    "--no-audit",
-    "--no-fund",
-    `${deps.name}@${version}`,
-  ]);
-  if (npm.status === 0) {
-    // A folder with no copy in it was cut short, and would refuse the move.
-    if (!deps.exists(entry)) deps.remove(dir);
-    try {
-      deps.rename(staging, dir);
-    } catch {
-      // Another command put it there first.
+  const notDownloaded = (why) =>
+    `✗ This repository names Lunamill ${version}, and it could not be downloaded: ${why}`;
+  if (!BUILT[deps.platform]?.includes(deps.arch))
+    return notDownloaded(
+      `Lunamill has no build for ${deps.platform} on ${deps.arch}`,
+    );
+  const name = `lunamill-${deps.platform}-${deps.arch}`;
+  const base = `${DOWNLOADS}/v${version}`;
+  const answered = (status) => `${new URL(base).host} answered ${status}`;
+
+  let bytes;
+  let sums;
+  try {
+    const file = await deps.fetch(`${base}/${name}`);
+    if (file.status === 404) {
+      let released;
+      try {
+        released = await deps.releaseExists(version);
+      } catch {
+        return notDownloaded(answered(404));
+      }
+      return released
+        ? `✗ This repository names Lunamill ${version}, from before Lunamill shipped as one file. Run: lunamill update`
+        : `✗ This repository names Lunamill ${version}, which is not released. Run: lunamill update`;
     }
+    if (!file.ok) return notDownloaded(answered(file.status));
+    bytes = new Uint8Array(await file.arrayBuffer());
+    const list = await deps.fetch(`${base}/SHA256SUMS`);
+    if (!list.ok) return notDownloaded(answered(list.status));
+    sums = await list.text();
+  } catch (e) {
+    // fetch's own message is "fetch failed", and its cause says why.
+    return notDownloaded(e?.cause?.message ?? e?.message ?? String(e));
   }
-  deps.remove(staging);
-  return deps.exists(entry) ? null : lastNpmError(npm.output);
+
+  const listed = sums
+    .split("\n")
+    .map((line) => /^(\S+) [ *](\S+)$/.exec(line))
+    .find((m) => m?.[2] === name)?.[1];
+  if (!listed || deps.sha256(bytes) !== listed)
+    return `✗ Lunamill ${version}'s download did not match its checksum, and was not run. Run the command again.`;
+
+  const staging = `${entry}.${deps.pid}`;
+  deps.mkdir(dir);
+  try {
+    deps.write(staging, bytes);
+    deps.rename(staging, entry);
+  } catch (e) {
+    deps.remove(staging);
+    // Another command put it there first.
+    if (!deps.exists(entry)) return notDownloaded(e?.message ?? String(e));
+  }
+  return null;
 }
+
+/** Whether output to `stream` is colored, by the rule Node's `styleText`
+ * follows and Bun's does not: wherever FORCE_COLOR says, and otherwise on a
+ * terminal that reports colors, unless NO_COLOR, NODE_DISABLE_COLORS, or
+ * TERM=dumb.
+ *
+ * @param {unknown} stream
+ * @param {Record<string, string | undefined>} env
+ */
+export function colorFor(stream, env) {
+  const force = env.FORCE_COLOR;
+  if (force !== undefined) return ["", "1", "true", "2", "3"].includes(force);
+  if (env.NODE_DISABLE_COLORS || env.NO_COLOR || env.TERM === "dumb")
+    return false;
+  const terminal =
+    /** @type {{ isTTY?: boolean, getColorDepth?: () => number } | undefined} */ (
+      stream
+    );
+  if (!terminal?.isTTY) return false;
+  return typeof terminal.getColorDepth === "function"
+    ? terminal.getColorDepth() > 2
+    : true;
+}
+
+/** What a launcher exits with for the copy it ran: its code, or 128 plus
+ * the number of the signal that ended it.
+ *
+ * @param {number | null} code
+ * @param {string | null} signal
+ * @param {Record<string, number>} [signals]
+ */
+export function exitCodeOf(code, signal, signals = SIGNALS) {
+  if (code !== null) return code;
+  return signal && signals[signal] ? 128 + signals[signal] : 1;
+}
+
+const SIGNALS = { SIGHUP: 1, SIGINT: 2, SIGQUIT: 3, SIGKILL: 9, SIGTERM: 15 };
 
 /** The first folder at or above `dir` that has `.git`, or null. */
 function repositoryRoot(dir, exists) {

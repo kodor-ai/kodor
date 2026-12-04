@@ -1,6 +1,8 @@
 import { execFileSync, spawnSync } from "node:child_process";
+import { createHash } from "node:crypto";
 import {
   copyFileSync,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   readdirSync,
@@ -267,25 +269,33 @@ describe("Lunamill's usage", () => {
   });
 });
 
-// Three folders, each with a package of lunamill's name whose cli prints
-// which copy ran.
+// Folders that each hold a checkout of lunamill's name whose cli prints
+// which copy ran, and versions' single files that do the same.
 describe("the launcher", () => {
   let dir: string;
 
-  /** A package folder at `at` whose entry, at `entry`, prints `says`. */
-  function fakePackage(at: string, entry: string | null, says: string) {
+  /** A checkout at `at` whose `src/cli.mts` prints `says`. */
+  function fakeCheckout(at: string, says: string | null) {
     mkdirSync(join(at, "bin"), { recursive: true });
-    copyFileSync(LAUNCHER, join(at, "bin/lunamill.js"));
-    copyFileSync(join(PACKAGE, "bin/launch.js"), join(at, "bin/launch.js"));
+    for (const file of ["lunamill.js", "launch.js", "carry.js"])
+      copyFileSync(join(PACKAGE, "bin", file), join(at, "bin", file));
     writeFileSync(
       join(at, "package.json"),
-      JSON.stringify({ name: NAME, version: "0.3.0" }),
+      JSON.stringify({ name: NAME, version: "0.3.0", type: "module" }),
     );
-    if (entry) {
-      mkdirSync(dirname(join(at, entry)), { recursive: true });
-      writeFileSync(join(at, entry), `console.log(${JSON.stringify(says)});\n`);
+    if (says !== null) {
+      mkdirSync(join(at, "src"), { recursive: true });
+      writeFileSync(
+        join(at, "src/cli.mts"),
+        `console.log(${JSON.stringify(says)});\n`,
+      );
     }
   }
+
+  /** A version's single file, which prints `says`, its arguments, and the
+   * version of the machine's copy it was told. */
+  const singleFile = (says: string) =>
+    `#!/bin/sh\necho "${says}: $* (machine $LUNAMILL_INSTALLED_VERSION)"\n`;
 
   beforeEach(() => {
     dir = mkdtempSync(join(tmpdir(), "factory-launcher-"));
@@ -295,16 +305,17 @@ describe("the launcher", () => {
   it("runs the source of the repository it was run from, not the checkout whose node_modules it came from", () => {
     // The main checkout's package, which npx finds up the tree.
     const main = join(dir, "main");
-    fakePackage(main, "src/cli.mts", "main");
+    fakeCheckout(main, "main");
     mkdirSync(join(main, ".git"));
     // A worktree with its own source and no node_modules.
     const worktree = join(main, ".claude/worktrees/w");
-    fakePackage(worktree, "src/cli.mts", "worktree");
+    fakeCheckout(worktree, "worktree");
     writeFileSync(join(worktree, ".git"), "gitdir: elsewhere\n");
 
     const out = execFileSync("node", [join(main, "bin/lunamill.js")], {
       cwd: join(worktree, "src"),
       encoding: "utf8",
+      env: { ...process.env, LUNAMILL_SOURCE: "" },
     });
 
     expect(out.trim()).toBe("worktree");
@@ -322,46 +333,193 @@ describe("the launcher", () => {
     return repo;
   }
 
-  it("runs the cached copy of the version the repository's lock names", () => {
+  /** The machine's own copy, and the environment to start it in. */
+  function machine(extra: Record<string, string> = {}) {
     const global = join(dir, "global");
-    fakePackage(global, "dist/cli.mjs", "the machine's 0.3.0");
-    const cache = join(dir, "cache");
-    fakePackage(
-      join(cache, "lunamill/versions/0.2.0/node_modules", NAME),
-      "dist/cli.mjs",
-      "cached 0.2.0",
-    );
+    fakeCheckout(global, "the machine's 0.3.0");
+    return {
+      launcher: join(global, "bin/lunamill.js"),
+      env: {
+        ...process.env,
+        XDG_CACHE_HOME: join(dir, "cache"),
+        LUNAMILL_VERSION: "",
+        LUNAMILL_SOURCE: "",
+        LUNAMILL_INSTALLED_VERSION: "",
+        ...extra,
+      },
+    };
+  }
 
-    const out = execFileSync("node", [join(global, "bin/lunamill.js")], {
-      cwd: repository("0.2.0"),
-      encoding: "utf8",
-      env: { ...process.env, XDG_CACHE_HOME: cache, LUNAMILL_VERSION: "" },
+  /** A release of `version` that answers the launcher's downloads. */
+  function release(version: string, file: string | null) {
+    const base = `https://github.com/lunamill-ai/lunamill/releases/download/v${version}`;
+    const name = `lunamill-${process.platform}-${process.arch}`;
+    const answers: Record<string, object> = {};
+    if (file !== null) {
+      writeFileSync(join(dir, name), file);
+      answers[`${base}/${name}`] = { status: 200, file: join(dir, name) };
+      answers[`${base}/SHA256SUMS`] = {
+        status: 200,
+        body: `${createHash("sha256").update(file).digest("hex")}  ${name}\n`,
+      };
+    }
+    writeFileSync(join(dir, "release.json"), JSON.stringify(answers));
+    return {
+      FAKE_RELEASE: join(dir, "release.json"),
+      NODE_OPTIONS: `--import=${join(PACKAGE, "tests/fake-release.mts")}`,
+    };
+  }
+
+  it("runs the cached single file of the version the repository's lock names, with the arguments, and tells it the machine's version", () => {
+    const { launcher, env } = machine();
+    const cached = join(dir, "cache/lunamill/versions/0.2.0");
+    mkdirSync(cached, { recursive: true });
+    writeFileSync(join(cached, "lunamill"), singleFile("cached 0.2.0"), {
+      mode: 0o755,
     });
 
-    expect(out.trim()).toBe("cached 0.2.0");
+    const out = execFileSync("node", [launcher, "status", "--watch"], {
+      cwd: repository("0.2.0"),
+      encoding: "utf8",
+      env,
+    });
+
+    expect(out.trim()).toBe("cached 0.2.0: status --watch (machine 0.3.0)");
+  });
+
+  it("downloads the version the lock names from its release once, checks it, and runs it", () => {
+    const { launcher, env } = machine(
+      release("0.2.0", singleFile("downloaded 0.2.0")),
+    );
+    const at = repository("0.2.0");
+    const run = () =>
+      spawnSync("node", [launcher, "status"], {
+        cwd: at,
+        encoding: "utf8",
+        env,
+      });
+
+    const first = run();
+    expect(first.stdout.trim()).toBe(
+      "downloaded 0.2.0: status (machine 0.3.0)",
+    );
+    expect(first.stderr.trim()).toBe(
+      "Downloading Lunamill 0.2.0, which this repository names. This happens once.",
+    );
+    expect(first.status).toBe(0);
+    expect(readdirSync(join(dir, "cache/lunamill/versions/0.2.0"))).toEqual([
+      "lunamill",
+    ]);
+
+    const second = run();
+    expect(second.stdout.trim()).toBe(
+      "downloaded 0.2.0: status (machine 0.3.0)",
+    );
+    expect(second.stderr).toBe("");
+  });
+
+  it("runs nothing and keeps nothing when the download does not match its checksum", () => {
+    const sums = release("0.2.0", singleFile("downloaded 0.2.0"));
+    writeFileSync(
+      join(dir, `lunamill-${process.platform}-${process.arch}`),
+      singleFile("another file"),
+    );
+    const { launcher, env } = machine(sums);
+
+    const r = spawnSync("node", [launcher, "status"], {
+      cwd: repository("0.2.0"),
+      encoding: "utf8",
+      env,
+    });
+
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe("");
+    expect(r.stderr.trim().split("\n").at(-1)).toBe(
+      "✗ Lunamill 0.2.0's download did not match its checksum, and was not run. Run the command again.",
+    );
+    expect(existsSync(join(dir, "cache/lunamill/versions/0.2.0"))).toBe(false);
+  });
+
+  it("exits as the version it ran did", () => {
+    const { launcher, env } = machine();
+    const cached = join(dir, "cache/lunamill/versions/0.2.0");
+    mkdirSync(cached, { recursive: true });
+    writeFileSync(join(cached, "lunamill"), "#!/bin/sh\nexit 7\n", {
+      mode: 0o755,
+    });
+
+    const r = spawnSync("node", [launcher, "status"], {
+      cwd: repository("0.2.0"),
+      encoding: "utf8",
+      env,
+    });
+
+    expect(r.status).toBe(7);
   });
 
   it("runs itself where the repository names the version installed", () => {
-    const global = join(dir, "global");
-    fakePackage(global, "dist/cli.mjs", "the machine's 0.3.0");
+    const { launcher, env } = machine();
 
-    const out = execFileSync("node", [join(global, "bin/lunamill.js")], {
+    const out = execFileSync("node", [launcher], {
       cwd: repository("0.3.0"),
       encoding: "utf8",
-      env: { ...process.env, LUNAMILL_VERSION: "" },
+      env,
     });
 
     expect(out.trim()).toBe("the machine's 0.3.0");
   });
 
-  it("stops on a lock that names no release, and exits 1", () => {
-    const global = join(dir, "global");
-    fakePackage(global, "dist/cli.mjs", "the machine's 0.3.0");
+  it("prints its own version and nothing else for --version, whatever the lock and LUNAMILL_VERSION name", () => {
+    const { launcher, env } = machine({ LUNAMILL_VERSION: "0.4.0" });
 
-    const r = spawnSync("node", [join(global, "bin/lunamill.js")], {
+    const r = spawnSync("node", [launcher, "--version"], {
+      cwd: repository("0.2.0"),
+      encoding: "utf8",
+      env,
+    });
+
+    expect(r.stdout).toBe("0.3.0\n");
+    expect(r.stderr).toBe("");
+    expect(r.status).toBe(0);
+  });
+
+  it("runs the checkout LUNAMILL_SOURCE names in a repository whose lock names a version", () => {
+    const source = join(dir, "code/lunamill");
+    fakeCheckout(source, "the source in code/lunamill");
+    const { launcher, env } = machine({ LUNAMILL_SOURCE: source });
+
+    const out = execFileSync("node", [launcher, "doctor"], {
+      cwd: repository("0.2.0"),
+      encoding: "utf8",
+      env,
+    });
+
+    expect(out.trim()).toBe("the source in code/lunamill");
+  });
+
+  it("stops on a LUNAMILL_SOURCE that is not a checkout of Lunamill, and exits 1", () => {
+    const { launcher, env } = machine({ LUNAMILL_SOURCE: dir });
+
+    const r = spawnSync("node", [launcher, "doctor"], {
+      cwd: repository("0.3.0"),
+      encoding: "utf8",
+      env,
+    });
+
+    expect(r.status).toBe(1);
+    expect(r.stdout).toBe("");
+    expect(r.stderr.trim()).toBe(
+      `✗ LUNAMILL_SOURCE is ${dir}, which is not a checkout of Lunamill. Point it at one, or unset it.`,
+    );
+  });
+
+  it("stops on a lock that names no release, and exits 1", () => {
+    const { launcher, env } = machine();
+
+    const r = spawnSync("node", [launcher], {
       cwd: repository("banana"),
       encoding: "utf8",
-      env: { ...process.env, LUNAMILL_VERSION: "" },
+      env,
     });
 
     expect(r.status).toBe(1);
@@ -372,18 +530,11 @@ describe("the launcher", () => {
   });
 
   it("marks what stops it in red, and dims that it downloads, in color", () => {
-    const global = join(dir, "global");
-    fakePackage(global, "dist/cli.mjs", "the machine's 0.3.0");
-    // An npm that fails, so nothing is downloaded.
-    const bin = join(dir, "bin");
-    mkdirSync(bin);
-    writeFileSync(
-      join(bin, "npm"),
-      "#!/bin/sh\necho 'npm error no' >&2\nexit 1\n",
-      {
-        mode: 0o755,
-      },
-    );
+    // A release with no file, so nothing is downloaded.
+    const { launcher, env } = machine({
+      ...release("9.9.9", null),
+      FORCE_COLOR: "1",
+    });
     const at = repository("banana");
     const lines = (version: string) => {
       writeFileSync(
@@ -393,17 +544,7 @@ describe("the launcher", () => {
           version,
         ),
       );
-      return spawnSync("node", [join(global, "bin/lunamill.js")], {
-        cwd: at,
-        encoding: "utf8",
-        env: {
-          ...process.env,
-          LUNAMILL_VERSION: "",
-          FORCE_COLOR: "1",
-          PATH: `${bin}:${process.env.PATH}`,
-          XDG_CACHE_HOME: join(dir, "cache"),
-        },
-      })
+      return spawnSync("node", [launcher], { cwd: at, encoding: "utf8", env })
         .stderr.trim()
         .split("\n")
         .map(marked);
@@ -414,22 +555,23 @@ describe("the launcher", () => {
     ]);
     expect(lines("9.9.9")).toEqual([
       "{skip:Downloading Lunamill 9.9.9, which this repository names. This happens once.}",
-      "{bad:✗} This repository names Lunamill 9.9.9, and it could not be downloaded: npm error no",
+      "{bad:✗} This repository names Lunamill 9.9.9, which is not released. Run: lunamill update",
     ]);
   });
 
-  it("runs dist/ when there is no source", () => {
-    const pkg = join(dir, "node_modules/factory");
-    fakePackage(pkg, "dist/cli.mjs", "compiled");
-    mkdirSync(join(dir, ".git"));
+  it("leaves its lines plain where standard error is not a terminal", () => {
+    const { launcher, env } = machine({ FORCE_COLOR: "" });
+    delete (env as Record<string, string | undefined>).FORCE_COLOR;
 
-    const out = execFileSync("node", [join(pkg, "bin/lunamill.js")], {
-      cwd: dir,
+    const r = spawnSync("node", [launcher], {
+      cwd: repository("banana"),
       encoding: "utf8",
-      env: { ...process.env, LUNAMILL_VERSION: "" },
+      env,
     });
 
-    expect(out.trim()).toBe("compiled");
+    expect(r.stderr.trim()).toBe(
+      "✗ .lunamill/config.lock names Lunamill banana, which is not a release. Run: lunamill update",
+    );
   });
 });
 

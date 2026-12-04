@@ -741,11 +741,11 @@ describe("the boundaries", () => {
     expect(found).toEqual([]);
   });
 
-  it("no source file but the printer and the prompts prints, colors, or asks a question, and no file under bin/ but the launcher", () => {
+  it("no source file but the printer and the prompts prints, colors, or asks a question, and no file under bin/ but the launchers' own", () => {
     const allowed = [
       "src/lib/output.mts",
       "src/lib/prompts.mts",
-      "bin/lunamill.js",
+      "bin/carry.js",
     ];
     const files = ["src", "bin"]
       .flatMap((dir) => filesUnder(join(PACKAGE, dir)))
