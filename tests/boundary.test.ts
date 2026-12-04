@@ -68,6 +68,21 @@ export function specToolCallsIn(text: string): string[] {
     .map((line) => line.trim());
 }
 
+/** Each place a skill, agent, or rule runs `lunamill` through npx, on one
+ * line or as a command with its arguments on the next. npx finds only a
+ * copy npm installed, and the install script's is not one. */
+export function npxFactoryIn(text: string): string[] {
+  const lines = text.split("\n");
+  return lines
+    .filter(
+      (line, n) =>
+        /\bnpx\b.*\blunamill\b/.test(line) ||
+        (/["']npx["'],\s*$/.test(line) &&
+          /\blunamill\b/.test(lines[n + 1] ?? "")),
+    )
+    .map((line) => line.trim());
+}
+
 /** Each line that names GitHub's CLI, as a command or in a sentence, or
  * GitHub's own name for whether a pull request can merge. */
 export function hostToolIn(text: string): string[] {
@@ -287,6 +302,20 @@ describe("specToolCallsIn", () => {
     expect(specToolCallsIn("Each build writes an openspec change.")).toEqual(
       [],
     );
+  });
+});
+
+describe("npxFactoryIn", () => {
+  it("finds Lunamill run with npx, on one line and as a command with its arguments on the next", () => {
+    expect(npxFactoryIn("npx --no-install lunamill gate")).toHaveLength(1);
+    expect(
+      npxFactoryIn('  "npx",\n  ["--no-install", "lunamill", "test-one"],'),
+    ).toHaveLength(1);
+  });
+
+  it("lets through Lunamill on its own, and another tool run with npx", () => {
+    expect(npxFactoryIn("lunamill test-one FILE")).toEqual([]);
+    expect(npxFactoryIn("npx playwright install\nlunamill gate")).toEqual([]);
   });
 });
 
@@ -653,6 +682,15 @@ describe("the boundaries", () => {
         .split("\n")
         .filter((line) => /\bpython3?\b/.test(line))
         .map((line) => `${path}: ${line.trim()}`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("no skill, agent, rule, or review instruction runs Lunamill through npx", () => {
+    const found = guideFiles().flatMap((file) =>
+      npxFactoryIn(readFileSync(join(PACKAGE, file), "utf8")).map(
+        (line) => `${file}: ${line}`,
+      ),
     );
     expect(found).toEqual([]);
   });
