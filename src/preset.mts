@@ -111,7 +111,8 @@ export const fileHash = (text: string) =>
 
 /** Where a file a preset ships is in the preset's own folder, from its
  * path in a repository that follows it. */
-export const shippedFrom = (to: string) => to.replace(/^\.claude\//, "");
+export const shippedFrom = (to: string) =>
+  to.replace(/^\.(claude|lunamill)\//, "");
 
 /** Whether a path is one a preset's file is written to: an agent's file,
  * or a file in a skill's or an approval policy's folder. */

@@ -17,6 +17,7 @@ import {
   parseName,
   PresetNameError,
   settingsHash,
+  shippedFrom,
   staleReason,
   type StaleDeps,
 } from "../src/preset.mts";
@@ -1186,5 +1187,15 @@ describe("approval policies from presets", () => {
       },
       LUNAMILL_POLICY,
     ]);
+  });
+});
+
+describe("where a shipped file is in its preset's folder", () => {
+  it.each([
+    [".claude/agents/rev.md", "agents/rev.md"],
+    [".claude/skills/s/SKILL.md", "skills/s/SKILL.md"],
+    [".lunamill/approval-policies/p/run.mts", "approval-policies/p/run.mts"],
+  ])("finds %s at %s", (to, from) => {
+    expect(shippedFrom(to)).toBe(from);
   });
 });
