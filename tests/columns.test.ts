@@ -15,7 +15,11 @@ import {
   type BoardConfig,
   type Deps as BoardDeps,
 } from "../src/board.mts";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
+  defaultDeps,
   main as configMain,
   parseSettings,
   settingsPath,
@@ -372,6 +376,25 @@ describe("tickets.columns and tickets.fields in the settings", () => {
       "/tmp/s.yaml",
     );
     expect(settingsPath("/repo", {})).toBe("/repo/.lunamill/config.yaml");
+  });
+
+  it("reads the file LUNAMILL_CONFIG names, and no longer LUNAMILL_SETTINGS", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lunamill-config-env-"));
+    try {
+      const file = join(dir, "try.yaml");
+      writeFileSync(file, "version: 1\n");
+      expect(defaultDeps(dir, { LUNAMILL_CONFIG: file }).readFile()).toBe(
+        "version: 1\n",
+      );
+      expect(settingsPath(dir, { LUNAMILL_SETTINGS: file })).toBe(
+        join(dir, ".lunamill/config.yaml"),
+      );
+      expect(() =>
+        defaultDeps(dir, { LUNAMILL_SETTINGS: file }).readFile(),
+      ).toThrow(/ENOENT/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
