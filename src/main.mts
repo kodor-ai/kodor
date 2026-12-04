@@ -13,39 +13,71 @@ import {
 } from "./lib/package-root.mts";
 
 const NAME = "@lunamill-ai/lunamill";
-const argv = process.argv.slice(2);
 
-if (argv[0] === "--version") {
-  print(packageVersion());
-} else {
-  const choice = chooseEntry({
-    cwd: process.cwd(),
-    name: NAME,
-    version: packageVersion(),
-    cache: cacheRoot(process.env, homedir()),
-    env: process.env,
-    command: argv[0],
-    exists: existsSync,
-    readName,
-    read,
-  });
-  if ("self" in choice) {
-    let fault: string | null = null;
-    try {
-      packageRoot();
-    } catch (e) {
-      if (!(e instanceof PackageFault)) throw e;
-      fault = e.message;
-    }
-    if (fault === null) await import("./cli.mts");
-    else {
-      report(fault);
-      process.exitCode = 1;
-    }
-  } else {
-    process.exitCode = await carryOut(choice, argv, {
-      env: process.env,
-      installed: packageVersion(),
-    });
+type Choice = ReturnType<typeof chooseEntry>;
+
+export type MainDeps = {
+  /** This copy's own version. */
+  version: () => string;
+  choose: (command: string | undefined) => Choice;
+  /** Writes this copy's files where its commands read them. */
+  unpack: () => unknown;
+  /** Runs the command in this process. */
+  cli: () => Promise<unknown>;
+  carry: (
+    choice: Exclude<Choice, { self: true }>,
+    argv: string[],
+    installed: string,
+  ) => Promise<number>;
+  print: (text: string) => void;
+  report: (line: string) => void;
+};
+
+/** Gives what to exit with, or null where the command, run in this
+ * process, says. */
+export async function main(
+  argv: string[],
+  d: MainDeps,
+): Promise<number | null> {
+  if (argv[0] === "--version") {
+    d.print(d.version());
+    return 0;
   }
+  const choice = d.choose(argv[0]);
+  if (!("self" in choice)) return d.carry(choice, argv, d.version());
+  try {
+    d.unpack();
+  } catch (e) {
+    if (!(e instanceof PackageFault)) throw e;
+    d.report(e.message);
+    return 1;
+  }
+  await d.cli();
+  return null;
+}
+
+/** The entry, with the process's own arguments and environment. */
+export async function start(): Promise<void> {
+  const code = await main(process.argv.slice(2), {
+    version: packageVersion,
+    choose: (command) =>
+      chooseEntry({
+        cwd: process.cwd(),
+        name: NAME,
+        version: packageVersion(),
+        cache: cacheRoot(process.env, homedir()),
+        env: process.env,
+        command,
+        exists: existsSync,
+        readName,
+        read,
+      }),
+    unpack: packageRoot,
+    cli: () => import("./cli.mts"),
+    carry: (choice, argv, installed) =>
+      carryOut(choice, argv, { env: process.env, installed }),
+    print,
+    report,
+  });
+  if (code !== null) process.exitCode = code;
 }

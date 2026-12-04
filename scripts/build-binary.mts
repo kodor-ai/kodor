@@ -111,7 +111,8 @@ function build(version: string, targets: string[]): void {
       'import { embed } from "../src/lib/package-root.mts";',
       'import { FILES } from "./embedded.mts";',
       "embed(FILES);",
-      'await import("../src/main.mts");',
+      'const { start } = await import("../src/main.mts");',
+      "await start();",
       "",
     ].join("\n"),
   );
