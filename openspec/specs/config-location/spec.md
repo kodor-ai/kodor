@@ -122,3 +122,12 @@ Lunamill SHALL behave as this line says: When `lunamill update` runs in a checko
 
 - **WHEN** `lunamill update` runs in a checkout that has `.claude/lunamill.yaml` and no `.lunamill/config.yaml`
 - **THEN** It reads the version, the presets, and the repository from the `.claude/` files, as it did before, and the sync it runs at the newest version moves them.
+
+### Requirement: A preset's policy under the old folder
+
+Lunamill SHALL behave as this line says: When a preset's approval policy has a `run:` line that names `.claude/approval-policies/`, the policy runs it from `.lunamill/approval-policies/`, where the sync wrote the preset's files.
+
+#### Scenario: A preset's policy under the old folder
+
+- **WHEN** a preset's approval policy has a `run:` line that names `.claude/approval-policies/`
+- **THEN** The policy runs it from `.lunamill/approval-policies/`, where the sync wrote the preset's files.

@@ -27,7 +27,7 @@ import {
 import { BUILT } from "./tool-names.mts";
 import { NPMRC, refusal } from "./npmrc.mts";
 import { APPROVAL_POLICIES, CHOICES_FILE, LOCK_FILE } from "./lib/layout.mts";
-import { newPathOf } from "./lib/old-layout.mts";
+import { newPathOf, newPolicyPaths } from "./lib/old-layout.mts";
 
 export const PRESET_FILE = "lunamill-preset.yaml";
 export { CHOICES_FILE, LOCK_FILE } from "./lib/layout.mts";
@@ -148,6 +148,16 @@ export function readPreset(
   }
   // The version is the preset file's own, and never the repository's.
   const { version: _, ...settings } = raw ?? {};
+  const merge = settings.merge;
+  if (isObj(merge) && Array.isArray(merge["approval-policies"]))
+    settings.merge = {
+      ...merge,
+      "approval-policies": merge["approval-policies"].map((p) =>
+        isObj(p) && typeof p.run === "string"
+          ? { ...p, run: newPolicyPaths(p.run) }
+          : p,
+      ),
+    };
   return {
     settings,
     files: Object.fromEntries(

@@ -85,16 +85,19 @@ export function moveOldLayout(root: string): string[] {
 
   const config = join(root, CONFIG_FILE);
   const text = readFileSync(config, "utf8");
-  const after = text.replaceAll(
-    `${OLD_APPROVAL_POLICIES}/`,
-    `${APPROVAL_POLICIES}/`,
-  );
+  const after = newPolicyPaths(text);
   if (after !== text) {
     writeFileSync(config, after);
     lines.push(`wrote ${CONFIG_FILE}`);
   }
   return lines;
 }
+
+/** Text with each approval policy's old folder named at its new one: a
+ * preset written for an earlier release names `.claude/approval-policies/`
+ * in its `run:` lines. */
+export const newPolicyPaths = (text: string) =>
+  text.replaceAll(`${OLD_APPROVAL_POLICIES}/`, `${APPROVAL_POLICIES}/`);
 
 /** A file read at its new path, or at its old one where that is missing,
  * with the path it was read from; null when neither is there. */

@@ -1174,6 +1174,19 @@ describe("approval policies from presets", () => {
     expect((await resolveAt(root)).settings.merge.approvalPolicies).toEqual([]);
   });
 
+  it("runs a policy a preset names under .claude/, from .lunamill/", async () => {
+    root = repo(own([ACME]));
+    install(root, ACME, {
+      "": {
+        settings: `version: 1\n${POLICY.replace(".lunamill/", ".claude/")}`,
+      },
+    });
+    const [policy] = (await resolveAt(root)).settings.merge.approvalPolicies;
+    expect(policy?.run).toBe(
+      "node .lunamill/approval-policies/licenses/check.mjs",
+    );
+  });
+
   it("gives a preset's policies only its folders when it is added with --in", async () => {
     root = repo(own([`{name: ${ACME}, in: services/*}`]));
     install(root, ACME, { "": { settings: `version: 1\n${POLICY}` } });
