@@ -50,5 +50,5 @@ columns and your ticket fields to Lunamill's. You confirm, and nothing is
 guessed after that. [Integrations](../integrations/README.md) names the
 tool of each kind supported today.
 
-You need a repository on a supported code host, a supported coding agent,
-and [Node 22.18 or later](https://nodejs.org/en/download). The repository can be in any language.
+You need a repository on a supported code host and a supported coding
+agent. The repository can be in any language.

@@ -46,7 +46,7 @@ without Lunamill, and its hooks stop its commands until it's there. Put
 this in the setup of the session's environment:
 
 ```bash
-npm install -g @lunamill-ai/lunamill
+curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | LUNAMILL_INSTALL_DIR=/usr/local/bin sh
 ```
 
 Then sign in there, as [What you need](repository.md#what-you-need) says.

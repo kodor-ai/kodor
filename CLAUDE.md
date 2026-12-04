@@ -1,17 +1,19 @@
 @.lunamill/rules.md
 
-This repository is Lunamill itself: the npm package
-`@lunamill-ai/lunamill`, its docs, and its tests. It also uses Lunamill on itself, so the skills, agents, rules, and workflows under
+This repository is Lunamill itself: the `lunamill` command, released as a
+single file for each system and processor, its docs, and its tests. It also uses Lunamill on itself, so the skills, agents, rules, and workflows under
 `.claude/`, `.lunamill/`, and `.github/` are copies of this repository's own source,
 written by `lunamill sync`.
 
 ## Stack
 
-- TypeScript run directly by Node 22.18 or later, with no build step except
-  `prepack`, which compiles `src/` to `dist/` for the published package.
+- TypeScript run directly by Node 22.18 or later, with no build step. A
+  release is built with Bun, at the version `.bun-version` names, by
+  `scripts/build-binary.mts`: a single file that needs no Node to run.
 - Vitest for the unit tests, Prettier for formatting, and Playwright for
   the site comparison's check.
-- Releases publish to npm from `.github/workflows/release.yml`.
+- Releases attach the single files to a GitHub Release, from
+  `.github/workflows/release.yml`, and publish nothing to npm.
 
 ## After every code change
 
@@ -35,13 +37,14 @@ The other commands Lunamill's skills run here:
 ```bash
 lunamill test-one PATH "NAME"   # one unit test, by commands.test-one
 lunamill specs check            # the spec check, after an OpenSpec change
-npm run pack-check                              # pack, install into an empty repository, and run it there
+npm run binary-check                            # build the single file with Bun, and run it in an empty repository
 npm run site-check                              # the site comparison against the sample sites, with a browser
 ```
 
 CI runs the same checks on every pull request, in `ci.yml` (format, types,
-specs, unit tests under the same coverage floors, `pack-check`, and
-`site-check`, and uploads the coverage to Codecov) and the "Lunamill files
+specs, unit tests under the same coverage floors, `binary-check`, a build
+of the poller's image, and `site-check`, and uploads the coverage to
+Codecov) and the "Lunamill files
 in step" job of the synced `lunamill-review.yml` (Lunamill's files and
 config, and that `lunamill.yml` is enabled). There is no end-to-end suite.
 
@@ -78,7 +81,7 @@ no UI reviewer: `docs-reader`, the one reviewer plugin, reads the docs.
   in the gate are its check.
 - **A dependency bump** is made by a session, by hand, since there is no
   Dependabot here yet. `package-lock.json` does not count toward a change's
-  size, and the gate with `pack-check` is its check, with no new test.
+  size, and the gate with `binary-check` is its check, with no new test.
 
 ## Branching, pushing, and review: this repository
 

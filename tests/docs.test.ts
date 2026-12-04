@@ -18,7 +18,7 @@ import {
 } from "../src/config.mts";
 import { factoryWorkflow } from "../src/workflow-files.mts";
 import { ROLES as LOOKS } from "../src/lib/output.mts";
-import { DOCS_PAGES } from "../src/lib/docs-page.mts";
+import { DOCS_PAGES, INSTALL_COMMAND } from "../src/lib/docs-page.mts";
 
 const PACKAGE = ".";
 const CLI = "docs/reference/cli.md";
@@ -1589,9 +1589,7 @@ describe("the README", () => {
     expect(lead.indexOf("For a developer")).toBeLessThan(
       lead.indexOf("**Early, and not yet for general use.**"),
     );
-    expect(sectionOf(readme, "## Install")).toContain(
-      "npm install -g @lunamill-ai/lunamill",
-    );
+    expect(sectionOf(readme, "## Install")).toContain(INSTALL_COMMAND);
     const next = sectionOf(readme, "## Next");
     for (const link of [
       "](https://www.lunamill.ai)",
@@ -1743,5 +1741,67 @@ describe("the docs' sections", () => {
 
   it("give the rules a glossary entry", () => {
     expect(read("docs/reference/glossary.md")).toMatch(/^### Rules$/m);
+  });
+});
+
+describe("the docs on installing Lunamill", () => {
+  const INSTALL = "docs/get-started/install.md";
+
+  it("install it with the command Lunamill itself prints", () => {
+    for (const page of [
+      INSTALL,
+      "README.md",
+      "docs/get-started/quick-start.md",
+    ])
+      expect(read(page), page).toContain(
+        `\`\`\`bash\n${INSTALL_COMMAND}\n\`\`\``,
+      );
+  });
+
+  it("name npm's install of Lunamill on no page, and its uninstall only on the install page", () => {
+    expect(
+      pages().filter((p) =>
+        /npm (?:install|i|add)\b[^\n]*@lunamill-ai\/lunamill/.test(read(p)),
+      ),
+    ).toEqual([]);
+    expect(
+      pages().filter((p) =>
+        read(p).includes("npm uninstall -g @lunamill-ai/lunamill"),
+      ),
+    ).toEqual([INSTALL]);
+  });
+
+  it("link Node's download page only from the install page, a tool's own page, and the page for developing Lunamill", () => {
+    const linking = pages().filter((p) => read(p).includes("nodejs.org"));
+    expect(linking).toContain(INSTALL);
+    expect(
+      linking.filter(
+        (p) =>
+          p !== INSTALL &&
+          p !== "docs/developing.md" &&
+          !p.startsWith("docs/integrations/"),
+      ),
+    ).toEqual([]);
+  });
+
+  it("say where Lunamill runs, with a file for Windows itself marked planned and the single file working", () => {
+    const everywhere = flat(
+      sectionOf(read("docs/about/limitations.md"), "## Everywhere"),
+    );
+    expect(everywhere).toContain(
+      "**It runs on macOS and Linux,** and on Windows only through WSL.",
+    );
+    expect(everywhere).toContain(
+      "Windows itself is [_Planned_](../developing.md#what-is-built).",
+    );
+    const built = rows(
+      sectionOf(read("docs/developing.md"), "## What is built"),
+    );
+    const stateOf = (part: RegExp) =>
+      built.filter(([name]) => part.test(name!)).map(([, state]) => state);
+    expect(stateOf(/^A single file for macOS and Linux/)).toEqual(["Working"]);
+    expect(stateOf(/Windows itself/)).toEqual([
+      expect.stringMatching(/^Planned: #\d+$/),
+    ]);
   });
 });

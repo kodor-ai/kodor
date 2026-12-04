@@ -5,8 +5,9 @@ How to work on Lunamill itself. For using it, start with the
 
 ## Where it lives
 
-This repository holds the package, its docs, and its tests, and publishes
-the package to npm as `@lunamill-ai/lunamill`. It was developed
+This repository holds the package, its docs, and its tests, and releases
+it as one file for each system and processor, attached to a GitHub
+Release. It was developed
 inside the private repository it was drawn out of until 0.1.0, and moved
 here with a fresh history. Its tickets are issues here, shown on a board
 it shares with that repository: each repository's sync reads only its own
@@ -28,14 +29,15 @@ what is this repository's own, and the `lunamill` command, run here, runs
 this repository's source.
 
 A change reaches a repository that uses Lunamill as a release: a new
-version on npm and its tag here, then a pull request there, which that
+version's GitHub Release and its tag here, then a pull request there, which that
 repository's update job opens with the files the version writes
 ([Updating](maintain/updating.md)).
 
 ## What is built
 
-Lunamill is the npm package `@lunamill-ai/lunamill`. Parts not
-marked working below exist only in these docs.
+A release of Lunamill is one file for each system and processor, with no
+Node on the machine that runs it. Parts not marked working below exist only
+in these docs.
 
 | Part                                                                                                                                                                            | State                                               |
 | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------- |
@@ -56,11 +58,11 @@ marked working below exist only in these docs.
 | A job that passes or is skipped when its part is off, and a session job that looks for work before a token                                                                      | Working                                             |
 | The Actions policy a public repository needs for `pull_request_target`, added by `init` and checked by `doctor`                                                                 | Working                                             |
 | The automated review as one of Lunamill's runs, and [`pr-review`](reference/config/pr-review.md#pr-review)                                                                      | Working                                             |
-| Nothing in the package names the repository it was drawn out of, checked in the folder and the packed tarball                                                                   | Working                                             |
+| Nothing in the package names the repository it was drawn out of, checked in the folder and in the files a single file holds                                                     | Working                                             |
 | The `lunamill-` names and the `LUNAMILL_` secrets                                                                                                                               | Working                                             |
 | Ticket commands that go through one interface                                                                                                                                   | Working                                             |
 | The code host and the runner, each behind one interface                                                                                                                         | Working                                             |
-| A published package                                                                                                                                                             | Working                                             |
+| A single file for macOS and Linux, on x64 and arm64, built with Bun, installed by its release's `install.sh`, and run with no Node on the machine                               | Working                                             |
 | `lunamill update`, and the update job that opens a pull request for each release and each preset's change                                                                       | Working                                             |
 | Presets from a repository, each pinned to a commit in the lock                                                                                                                  | Working                                             |
 | `lunamill board --dry-run`                                                                                                                                                      | Working                                             |
@@ -73,7 +75,7 @@ marked working below exist only in these docs.
 | `init`, which can be re-run, and `doctor`                                                                                                                                       | Working                                             |
 | A second repository set up and removed from the quick start alone                                                                                                               | Working                                             |
 | `lunamill remove`                                                                                                                                                               | Working                                             |
-| Starting builds from a scheduled job, `lunamill poller --once`, and a poller built from an installed package                                                                    | Working                                             |
+| Starting builds from a scheduled job, `lunamill poller --once`, and a poller's image built from a release's Linux file                                                          | Working                                             |
 | [`rules`](reference/config/rules.md#rules) in the config, `lunamill config explain`, and the `lunamill-trace` skill                                                             | Working                                             |
 | Config version 2: commands, a spec check, and plugins grouped by phase                                                                                                          | Working                                             |
 | `lunamill gate`, `test-one`, `end-to-end`, and `specs check`, which run the config's commands                                                                                   | Working                                             |
@@ -93,6 +95,7 @@ marked working below exist only in these docs.
 | [Approval policies](reviews/approval-policies.md): checks whose findings wait for a person's `policy-override`                                                                  | Built. Not yet run end to end                       |
 | A person's GitHub and Claude tokens kept on their machine, for their next repository                                                                                            | Working                                             |
 | Verified commits from a build that acts as an organization's App                                                                                                                | Planned: #77                                        |
+| A file that runs on Windows itself, without WSL                                                                                                                                 | Planned: #202                                       |
 | Another ticket system, such as Jira                                                                                                                                             | Planned: #63                                        |
 | A ticket system or code host named by a package, for an adapter you write yourself                                                                                              | Not planned. The design leaves room                 |
 | Another code host or runner                                                                                                                                                     | Not planned. The design leaves room                 |
@@ -108,10 +111,13 @@ built or planned.
 
 ```text
 ./
-  package.json                 name, version, bin, files, and its own dependencies
+  package.json                 name, bin, the files a single file holds, and its own dependencies
+  .bun-version                 the version of Bun that builds a release's single files
   .claude-plugin/plugin.json   so the folder is also a valid Claude Code plugin
-  bin/lunamill.js              the launcher: plain JavaScript, no logic of its own
-  bin/launch.js                which version the launcher runs, and its download
+  bin/lunamill.js              a checkout's launcher, under Node: plain JavaScript, no logic of its own
+  bin/launch.js                which version a launcher runs, and its download
+  bin/carry.js                 carries out what launch.js chose, for both launchers
+  src/main.mts                 a single file's launcher
   src/cli.mts                  reads the command and loads only that command's module
   src/commands-list.mts        every command, who reads what it prints, and its module
   src/lib/output.mts           what every command prints through, and the table of looks
@@ -132,7 +138,7 @@ built or planned.
   src/approval-policies.mts    which approval policies a change sets off, a check's input, and the status
   src/approval-job.mts         lunamill approval-policies: the steps of its jobs, and check
   src/telemetry/               the hidden lunamill login, logout, and telemetry commands, the spool, and what each command sends
-  packages/telemetry/          @lunamill-ai/telemetry: the event schema, its validator, and the price table, bundled into the package
+  packages/telemetry/          @lunamill-ai/telemetry: the event schema, its validator, and the price table, built into a single file
   skills/lunamill-*/SKILL.md    the skills
   agents/lunamill-*.md          the built-in reviewers
   rules.md                     the process rules
@@ -140,6 +146,8 @@ built or planned.
   src/workflow-files.mts       writes the two workflow files a repository gets, and an organization's lunamill-poller.yml
   .github/workflows/           run.yml, its three run-*.yml groups, review.yml, session.yml, and poller.yml: the jobs those files call
   poller.Dockerfile            the poller's image
+  scripts/build-binary.mts     builds the single files, their SHA256SUMS, and a release's install.sh
+  scripts/install.sh           the install script a release attaches, its version filled in by the build
   docs/                        these pages
   tests/                       the tool's tests and their fixtures
 ```
@@ -183,29 +191,46 @@ The tool is TypeScript, run directly by Node 22.18 or later with no build
 step. In this repository, `npm ci` and then `node bin/lunamill.js`, or the
 `lunamill` command installed on the machine, runs the source.
 
-Node refuses to run TypeScript from inside `node_modules`, so an installed
-package runs compiled JavaScript. `prepack` compiles `src/` to `dist/` with
-`tsc`, and `src/` and `tests/` are not packed. The launcher, `bin/lunamill.js`,
-serves both, and carries out what `chooseEntry` in `bin/launch.js` picks, in
-this order:
+To run a checkout's source in any other repository, ahead of the version
+its lock names, set `LUNAMILL_SOURCE` to the checkout's folder. Claude
+Code's hooks inherit it from the terminal the session starts in, and
+`lunamill doctor` says so:
 
-1. The source in the repository it was run from: the first folder at or
+```console
+$ export LUNAMILL_SOURCE=~/code/lunamill
+$ cd ~/code/web && lunamill doctor
+...
+✓ Lunamill runs from the source in ~/code/lunamill, by LUNAMILL_SOURCE
+```
+
+A release is a single file for each system and processor, which
+`scripts/build-binary.mts` builds with Bun, at the version `.bun-version`
+names. It holds the code and the files `package.json` lists under `files`,
+which it writes once into the cache, where `packageRoot` in
+`src/lib/package-root.mts` finds them. Its launcher is `src/main.mts`, and a
+checkout's is `bin/lunamill.js`. Both carry out what `chooseEntry` in
+`bin/launch.js` picks, in this order:
+
+1. The source in the folder `LUNAMILL_SOURCE` names. A folder that is not
+   a checkout of Lunamill stops the command with a line that says so.
+2. The source in the repository it was run from: the first folder at or
    above the current directory that has `.git`, when that is this
    package's own repository: its `package.json` has this package's name.
    So a git worktree runs its own copy.
-2. The version that repository names, in the `version:` line of its
+3. The version that repository names, in the `version:` line of its
    `.lunamill/config.lock`, or `LUNAMILL_VERSION` when that is set, which is
    how `lunamill update` hands the sync to the newest release. That is the
-   launcher's own copy when it is that version, and otherwise the copy in
-   the cache, `~/.cache/lunamill/versions/VERSION/`, which the
-   launcher downloads the first time with `npm install --prefix`. A
-   version that is not a release, or cannot be downloaded, stops the
-   command with a line that says so.
-3. Itself, where no version is named: in a repository not set up yet,
+   launcher's own copy when it is that version, and otherwise that
+   version's file in the cache,
+   `~/.cache/lunamill/versions/VERSION/lunamill`, which the launcher
+   downloads the first time from the version's GitHub Release and checks
+   against its `SHA256SUMS`. A version that is not a release, is from
+   before the single file, or cannot be downloaded, stops the command with
+   a line that says so.
+4. Itself, where no version is named: in a repository not set up yet,
    outside any repository, as in the poller's image, and for
    `lunamill update`, the command that changes the version a repository
-   names. "Itself" is `src/cli.mts` beside the launcher, when it exists,
-   and otherwise `dist/cli.mjs`.
+   names.
 
 The launcher reads the lock's version with a pattern, since it loads no
 package to parse YAML with. [Which version runs](get-started/install.md#which-version-runs)
@@ -216,14 +241,24 @@ uses Lunamill they run `lunamill` from the machine's `PATH`, and where
 it is missing, the two guards block the call and print how to install it
 (`factoryHooks` in `src/sync.mts`).
 
-To prove the package works outside its host, CI packs the folder, installs
-the tarball once as a machine does, and runs `lunamill sync`,
-`lunamill sync --check`, `lunamill config check`, and `lunamill plugins`
-in an empty repository, which must be left with no `package.json` and no
-`node_modules`:
+To prove the single file works outside its host, CI builds the Linux one
+and runs `lunamill sync`, `lunamill sync --check`, `lunamill config check`,
+`lunamill plugins`, and `lunamill guard` with it in an empty repository,
+which must be left with no `package.json` and no `node_modules`. It needs
+Bun at the version `.bun-version` names:
 
 ```bash
-npm run pack-check
+npm run binary-check
+```
+
+The install script's tests run it against a local server. To try it by
+hand against a file you built, here Linux x64's, `LUNAMILL_DOWNLOAD_URL`
+names where it downloads from, in place of the release:
+
+```bash
+node scripts/build-binary.mts --version 1.2.3 --targets linux-x64
+node scripts/build-binary.mts --finish --version 1.2.3
+LUNAMILL_DOWNLOAD_URL="file://$PWD/build" LUNAMILL_INSTALL_DIR=/tmp/try sh build/install.sh
 ```
 
 To try a config against a board without changing the repository's, point
@@ -723,7 +758,7 @@ one file.
 | ----------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | The tool's unit tests   | Each command does what it says, with coverage at or above the floors in `vitest.config.ts`, which only a build that deleted well-covered code may lower, saying so. A new test is seen failing before it is trusted                                                                                                                                             |
 | `lunamill sync --check` | The copies match the source                                                                                                                                                                                                                                                                                                                                     |
-| Pack and install        | CI packs the folder, installs the tarball once as a machine does, and runs `sync`, `config check`, and one read-only command in an empty scratch repository, which is left with no `package.json`. It works outside its host                                                                                                                                    |
+| The built file          | CI builds the Linux single file and runs `sync`, `config check`, a read-only command, and a hook's guard with it in an empty scratch repository, which is left with no `package.json`. It works outside its host, with no Node. A release checks each of its four files the same way, on a runner of its own system, before anything is published               |
 | Usage check             | Once a day, in this repository alone, a small real session's transcript, read by `src/lib/usage.mts`, adds up to Claude Code's own token counts (`.github/workflows/usage-check.yml`). A red run means the newest Claude Code writes its transcript another way: the reader is fixed before the next release                                                    |
 | `lunamill-trace`        | A change to a rule did not make some kind of change heavier, lighter, or ambiguous                                                                                                                                                                                                                                                                              |
 | Fork safety             | No `pull_request_target` or `workflow_run` job it runs or ships checks out a pull request's code, which would run a fork's code with secrets (`tests/fork-safety.test.ts`). A cloud run lays a pull request's branch out from a bundle, only for one from the same repository, and only on the Session job's machine, where nothing runs it outside the sandbox |
@@ -740,43 +775,43 @@ last row is the only real proof that a change to one still works.
    0.1.2, they give 0.1.3, 0.2.0, and 1.0.0.
 2. The run raises the highest `vX.Y.Z` tag by that part, and runs the
    whole CI on `main`'s commit, the same jobs a pull request gets. Only
-   once they pass does it publish the version to npm, then the poller's
-   image of that version to GitHub's container registry. Last, it tags the
-   commit and creates a GitHub Release whose notes list the pull requests
-   merged since the previous version. The tag is what each repository's
-   two workflow files call `run.yml` and `review.yml` at, and the newest
-   GitHub Release is how a repository's update job learns of a version.
-   Those notes are the changelog, and the update's pull request in each
-   repository links them, so a pull request's title is the line a user
-   reads. When a release needs something done by hand in a repository
-   that uses Lunamill, edit its GitHub Release as soon as the run
-   ends, and put the steps first.
-3. A run that stops partway has made no tag. Re-running its failed jobs,
-   from the run's page, finishes it on the same commit and version, and
-   does not publish to npm twice. A new run for a version npm already has
-   stops and says so.
-4. After the first release that publishes the image, pull it with no
+   once they pass does it build that version's files:
+   `lunamill-darwin-arm64`, `lunamill-darwin-x64`, `lunamill-linux-arm64`,
+   and `lunamill-linux-x64`, the macOS ones signed, then `SHA256SUMS` over
+   the four and `install.sh` with the version filled in.
+3. It installs each file with that `install.sh` on a runner of the file's
+   own system and processor, and runs it in an empty repository, as
+   `binary-check` does. A file that fails stops the run.
+4. It pushes the poller's image, built from the Linux x64 file, to
+   GitHub's container registry. Last, it tags the commit and creates a
+   GitHub Release that holds the six files, whose notes list the pull
+   requests merged since the previous version. Nothing is published to
+   npm.
+5. The tag is what each repository's two workflow files call `run.yml`
+   and `review.yml` at, and the newest GitHub Release is how a repository's
+   update job learns of a version, and where the install command finds
+   `install.sh`. Those notes are the changelog, and the update's pull
+   request in each repository links them, so a pull request's title is the
+   line a user reads. When a release needs something done by hand in a
+   repository that uses Lunamill, edit its GitHub Release as soon as the
+   run ends, and put the steps first.
+6. A run that stops partway has made no tag and no release. Re-running
+   its failed jobs, from the run's page, finishes it on the same commit
+   and version, with the files it already built.
+7. After the first release that publishes the image, pull it with no
    sign-in: `docker logout ghcr.io` and
    `docker pull ghcr.io/lunamill-ai/lunamill-poller:VERSION`. If it
    is refused, set the package to Public on its GitHub page, once.
 
 Nothing is committed for a release. `package.json` on `main` keeps the
-version `0.0.0-development`, and the run writes the real one into its own
-copy before publishing, so the tags and npm hold the released versions.
+version `0.0.0-development`, and the build writes the real one into each
+file, so the tags and the GitHub Releases hold the released versions.
 
-The first version, 0.1.0, was published by hand, since npm sets up a
-trusted publisher only for a package that exists:
-
-```bash
-npm ci
-npm publish --access public
-```
-
-Then, on npmjs.com, the package's settings name this repository's
-`release.yml` as its trusted publisher, so later versions publish with no
-token. Nothing published can be taken back after 72 hours, and
-`pack-check` fails when a packed file names the repository Lunamill was
-drawn out of.
+The versions before the single file are on npm, as
+`@lunamill-ai/lunamill`, and stay there: a machine that installed one
+keeps working in a repository that names one. No later version is
+published there. `binary-check` fails when a file a single file holds
+names the repository Lunamill was drawn out of.
 
 ## Writing for Lunamill
 
