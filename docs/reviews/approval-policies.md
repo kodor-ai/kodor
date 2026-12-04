@@ -50,7 +50,7 @@ type Finding = { file: string; title: string; why?: string };
 
 const change: { diff: string } = JSON.parse(readFileSync(0, "utf8"));
 const allowed: string[] = JSON.parse(
-  readFileSync(".lunamill/approval-policies/licenses/allowed.json", "utf8"),
+  readFileSync(new URL("allowed.json", import.meta.url), "utf8"),
 );
 
 const findings: Finding[] = [];
@@ -67,7 +67,8 @@ console.log(JSON.stringify({ findings }));
 ```
 
 It reads the licenses npm writes into `package-lock.json`. Save the
-licenses you allow beside it, as `allowed.json`:
+licenses you allow beside it, as `allowed.json`, which it reads by its
+place beside the check, not by a path from the root:
 
 ```json
 ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC"]

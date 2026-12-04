@@ -75,8 +75,19 @@ Lunamill 0.2.0 keeps its own files in `.lunamill/`, not `.claude/`
 The update's pull request moves them, whichever `lunamill` opened it,
 since 0.2.0's `lunamill sync` does the move. It also changes the line in
 your `CLAUDE.md` that imports the rules, and any path in your config that
-names an approval policy. Its description lists each file, and nothing
-else in the files changes.
+names an approval policy, and its description lists each file. A
+preset's `run:` line that names `.claude/approval-policies/` is read at
+`.lunamill/approval-policies/`, so a preset needs no change for it.
+
+**A check that names its own folder isn't changed.** If a check of yours,
+or one a preset ships, reads a file by a path such as
+`.claude/approval-policies/licenses/allowed.json`, change it in the
+update's pull request, before you merge it, to read the file beside the
+check. That works in both layouts:
+
+```ts
+readFileSync(new URL("allowed.json", import.meta.url), "utf8");
+```
 
 Two things outside the repository don't move with it: the
 [poller](../reference/glossary.md#poller) and the `lunamill` command on
