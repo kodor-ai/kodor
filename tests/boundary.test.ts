@@ -871,7 +871,7 @@ describe("hostWordsIn", () => {
 /** Every file of the package's own, but the list of words and this test,
  * whose examples have to use them. */
 function packageFiles(): string[] {
-  const skip = new Set(["node_modules", "dist", ".git", "coverage"]);
+  const skip = new Set(["node_modules", "dist", "build", ".git", "coverage"]);
   const walk = (dir: string): string[] =>
     readdirSync(dir).flatMap((name) => {
       if (skip.has(name)) return [];
