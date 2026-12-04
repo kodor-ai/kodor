@@ -37,12 +37,6 @@ jobs:
       - name: Checkout the default branch
         uses: actions/checkout@v7
 
-      - &node
-        name: Set up Node
-        uses: actions/setup-node@v7
-        with:
-          node-version: 22
-
       - &install
         name: Install Lunamill
         run: |
@@ -51,7 +45,9 @@ jobs:
             echo "::error::.github/workflows/lunamill-poller.yml names no release of Lunamill after poller.yml@v."
             exit 1
           fi
-          npm install --global --no-audit --no-fund "@lunamill-ai/lunamill@$version"
+          curl -fsSL -o "$RUNNER_TEMP/install.sh" "https://github.com/lunamill-ai/lunamill/releases/download/v$version/install.sh"
+          LUNAMILL_INSTALL_DIR="$HOME/.local/bin" sh "$RUNNER_TEMP/install.sh"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
 
       - &key
         name: Check the app's key reaches the repository
@@ -119,8 +115,6 @@ jobs:
         with:
           fetch-depth: 0
           token: ${{ steps.app.outputs.token }}
-
-      - *node
 
       - *install
 

@@ -88,7 +88,9 @@ jobs:
               echo "::error::.lunamill/config.lock names no release of Lunamill. Run lunamill sync, and commit what it writes."
               exit 1
             fi
-            npm install --global --no-audit --no-fund "@lunamill-ai/lunamill@$version"
+            curl -fsSL -o "$RUNNER_TEMP/install.sh" "https://github.com/lunamill-ai/lunamill/releases/download/v$version/install.sh"
+            LUNAMILL_INSTALL_DIR="$HOME/.local/bin" sh "$RUNNER_TEMP/install.sh"
+            echo "$HOME/.local/bin" >> "$GITHUB_PATH"
           fi
 
       - name: Post the verdict
