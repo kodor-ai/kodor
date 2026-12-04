@@ -8,9 +8,9 @@ set -eu
 
 VERSION=__VERSION__
 
-# A mark, in its color where output is a terminal that takes one.
+# A mark, in its color where $3, the output it goes to, takes one.
 mark() {
-  if [ -t "$3" ] && [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
+  if [ -n "$3" ]; then
     printf '\033[%sm%s\033[39m' "$2" "$1"
   else
     printf '%s' "$1"
@@ -18,7 +18,7 @@ mark() {
 }
 
 fail() {
-  printf '%s %s\n' "$(mark ✗ 31 2)" "$1" >&2
+  printf '%s %s\n' "$(mark ✗ 31 "$color_err")" "$1" >&2
   exit 1
 }
 
@@ -65,7 +65,7 @@ on_path() {
 path_note() {
   if on_path; then return 0; fi
   printf '%s %s is not on your PATH. Add it, then open a new terminal:\n' \
-    "$(mark '?' 33 1)" "$shown"
+    "$(mark '?' 33 "$color_out")" "$shown"
   folder=$dir
   if [ -n "${HOME:-}" ]; then
     case $dir in "$HOME"/*) folder="\$HOME${dir#"$HOME"}" ;; esac
@@ -77,10 +77,18 @@ path_note() {
     *fish) line="echo 'fish_add_path $folder' >> ~/.config/fish/config.fish" ;;
     *) line="$export_line ~/.profile" ;;
   esac
-  printf '    %s\n' "$(mark "$line" 36 1)"
+  printf '    %s\n' "$(mark "$line" 36 "$color_out")"
 }
 
 main() {
+  # Asked here, once: inside $(...) standard output is never a terminal.
+  color_out=
+  color_err=
+  if [ -z "${NO_COLOR:-}" ] && [ "${TERM:-}" != dumb ]; then
+    if [ -t 1 ]; then color_out=1; fi
+    if [ -t 2 ]; then color_err=1; fi
+  fi
+
   system=$(uname -s)
   machine=$(uname -m)
   case $system in
@@ -134,7 +142,7 @@ main() {
   fi
   if [ "$was" = "$VERSION" ]; then
     printf '%s Lunamill %s, the newest release, is already at %s/lunamill\n' \
-      "$(mark ✓ 32 1)" "$VERSION" "$shown"
+      "$(mark ✓ 32 "$color_out")" "$VERSION" "$shown"
     path_note
     return 0
   fi
@@ -169,10 +177,10 @@ main() {
   made=
   if [ -n "$was" ]; then
     printf '%s Updated Lunamill %s → %s at %s/lunamill\n' \
-      "$(mark ✓ 32 1)" "$was" "$VERSION" "$shown"
+      "$(mark ✓ 32 "$color_out")" "$was" "$VERSION" "$shown"
   else
     printf '%s Installed Lunamill %s at %s/lunamill\n' \
-      "$(mark ✓ 32 1)" "$VERSION" "$shown"
+      "$(mark ✓ 32 "$color_out")" "$VERSION" "$shown"
   fi
   path_note
 }

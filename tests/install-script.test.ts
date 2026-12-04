@@ -58,6 +58,13 @@ const BASICS = [
 ];
 const FETCHERS = ["curl", "wget"].filter(found);
 const SUMMERS = ["sha256sum", "shasum"].filter(found);
+/** `script`, which runs a command on a terminal of its own. */
+const SCRIPT = found("script");
+/** The command that runs a shell script there, as each system's takes it. */
+const onTerminal = (file: string): [string, string[]] =>
+  process.platform === "darwin"
+    ? [SCRIPT!, ["-q", "/dev/null", "/bin/sh", file]]
+    : [SCRIPT!, ["-qec", `/bin/sh '${file}'`, "/dev/null"]];
 
 type Answer = { status?: number; body?: string; stop?: boolean };
 let server: Server;
@@ -116,6 +123,8 @@ type Setup = {
   fake?: Record<string, string>;
   /** Whether the folder is on the PATH, or how the PATH writes it. */
   onPath?: boolean | ((dir: string) => string);
+  /** Run on a terminal, which gives both outputs as one, in `stdout`. */
+  terminal?: boolean;
   env?: Record<string, string | undefined>;
 };
 
@@ -168,19 +177,22 @@ async function install(o: Setup = {}) {
   };
   for (const [name, value] of Object.entries(env))
     if (value === undefined) delete env[name];
+  const [command, args] = o.terminal
+    ? onTerminal(script)
+    : ["/bin/sh", [script]];
   const result = await new Promise<{
     code: number;
     stdout: string;
     stderr: string;
   }>((done) =>
     execFile(
-      "/bin/sh",
-      [script],
+      command,
+      args,
       { env: env as NodeJS.ProcessEnv, encoding: "utf8" },
       (error, stdout, stderr) =>
         done({
           code: error ? ((error.code as number | undefined) ?? 1) : 0,
-          stdout,
+          stdout: stdout.replaceAll("\r\n", "\n"),
           stderr,
         }),
     ),
@@ -321,6 +333,44 @@ describe("install.sh", () => {
 
       expect(r.lines).toHaveLength(2);
     });
+  });
+
+  describe.skipIf(!SCRIPT)("on a terminal", () => {
+    const green = "\x1b[32m✓\x1b[39m";
+    const yellow = "\x1b[33m?\x1b[39m";
+    const command = `echo 'export PATH="$HOME/.local/bin:$PATH"' >> ~/.bashrc`;
+
+    it("colors each mark, and the line to copy", async () => {
+      const r = await install({ terminal: true, onPath: false });
+
+      expect(r.lines).toEqual([
+        "Downloading Lunamill 0.3.0 for Linux on x64",
+        `${green} Installed Lunamill 0.3.0 at ~/.local/bin/lunamill`,
+        `${yellow} ~/.local/bin is not on your PATH. Add it, then open a new terminal:`,
+        `    \x1b[36m${command}\x1b[39m`,
+      ]);
+    });
+
+    it("colors the mark of what stopped it", async () => {
+      const r = await install({ terminal: true, uname: ["FreeBSD", "amd64"] });
+
+      expect(r.stdout).toBe(
+        "\x1b[31m✗\x1b[39m Lunamill has no build for FreeBSD on x64. It runs on macOS and Linux, on x64 and arm64.\n",
+      );
+    });
+
+    it.each([{ NO_COLOR: "1" }, { TERM: "dumb" }])(
+      "colors nothing with %o",
+      async (env) => {
+        const r = await install({ terminal: true, onPath: false, env });
+
+        expect(r.lines.slice(1)).toEqual([
+          "✓ Installed Lunamill 0.3.0 at ~/.local/bin/lunamill",
+          "? ~/.local/bin is not on your PATH. Add it, then open a new terminal:",
+          `    ${command}`,
+        ]);
+      },
+    );
   });
 
   it.each([
