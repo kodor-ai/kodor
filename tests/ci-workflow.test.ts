@@ -49,6 +49,32 @@ describe("ci.yml", () => {
   });
 });
 
+describe("ci.yml's check of the single file", () => {
+  const built = steps.findIndex((s) => s.run === "npm run binary-check");
+
+  it("builds it with the Bun the repository pins, and runs it in an empty repository", () => {
+    const bun = steps.findIndex((s) =>
+      s.uses?.startsWith("oven-sh/setup-bun@"),
+    );
+    expect(steps[bun]?.with).toEqual({ "bun-version-file": ".bun-version" });
+    expect(built).toBeGreaterThan(bun);
+  });
+
+  it("builds the poller's image with that file, and runs it", () => {
+    const image = steps.findIndex((s) =>
+      s.run?.includes("docker build -f poller.Dockerfile"),
+    );
+    expect(image).toBeGreaterThan(built);
+    expect(steps[image]?.run).toContain("lunamill --version");
+  });
+
+  it("packs nothing for npm", () => {
+    expect(steps.some((s) => /pack-check|npm pack/.test(s.run ?? ""))).toBe(
+      false,
+    );
+  });
+});
+
 describe("Codecov's settings", () => {
   const codecov = load(
     readFileSync(new URL("../codecov.yml", import.meta.url), "utf8"),

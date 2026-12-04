@@ -25,6 +25,11 @@ jobs:
           node-version: 22
           cache: npm
 
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
       - name: Install dependencies
         run: npm ci
 
@@ -51,11 +56,17 @@ jobs:
           token: ${{ secrets.CODECOV_TOKEN }}
           fail_ci_if_error: false
 
-      # Packs the package, installs the tarball into an empty repository,
-      # runs it there, and fails when a packed file names the repository
-      # Lunamill was drawn out of.
-      - name: Check the packed package
-        run: npm run pack-check
+      # Builds this runner's single file, runs it in an empty repository,
+      # and fails when a file it holds names the repository Lunamill was
+      # drawn out of.
+      - name: Check the built file
+        run: npm run binary-check
+
+      # The image a release pushes, with the file just built and checked.
+      - name: Check the poller's image
+        run: |
+          docker build -f poller.Dockerfile -t lunamill-poller:check .
+          test "$(docker run --rm lunamill-poller:check lunamill --version)" = 1.2.3
 
   site:
     name: The site comparison, with a real browser

@@ -1426,12 +1426,13 @@ describe("the poller's start", () => {
 
 describe("poller.Dockerfile", () => {
   const file = readFileSync("poller.Dockerfile", "utf8");
-  const name = JSON.parse(readFileSync("package.json", "utf8")).name as string;
 
-  it("installs Lunamill's published version the build names, without its dev tools", () => {
-    expect(file).toMatch(/^ARG VERSION$/m);
-    expect(file).toContain(`npm install --omit=dev`);
-    expect(file).toContain(`"${name}@\${VERSION}"`);
+  it("is the release's single file for Linux on x64, on a slim image with no Node and no npm", () => {
+    expect(file).toMatch(/^FROM debian:bookworm-slim$/m);
+    expect(file).toMatch(
+      /^COPY --chmod=755 build\/lunamill-linux-x64 \/usr\/local\/bin\/lunamill$/m,
+    );
+    expect(file).not.toMatch(/\bnode\b|\bnpm\b/i);
   });
 
   it("names this repository as its source, so Dependabot can read its versions", () => {
@@ -1440,14 +1441,21 @@ describe("poller.Dockerfile", () => {
     );
   });
 
-  it("runs the installed poller as an unprivileged user", () => {
-    expect(file).toMatch(/^USER node$/m);
-    expect(file).toMatch(
-      new RegExp(
-        `^CMD \\["node", "node_modules/${name.replace("/", "\\/")}/bin/lunamill\\.js", "poller"\\]$`,
-        "m",
-      ),
+  it("runs the poller as an unprivileged user with a home folder, where the file unpacks its own", () => {
+    expect(file).toContain("useradd --create-home --home-dir /home/lunamill");
+    expect(file).toMatch(/^USER lunamill$/m);
+    expect(file).toMatch(/^CMD \["lunamill", "poller"\]$/m);
+    expect(file.indexOf("USER lunamill")).toBeGreaterThan(
+      file.indexOf("COPY --chmod=755"),
     );
+  });
+
+  it("sends the build only the file the image holds", () => {
+    expect(
+      readFileSync("poller.Dockerfile.dockerignore", "utf8")
+        .split("\n")
+        .filter((l) => l && !l.startsWith("#")),
+    ).toEqual(["*", "!build/lunamill-linux-x64"]);
   });
 });
 
