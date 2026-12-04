@@ -1,6 +1,6 @@
 ---
 name: lunamill-design
-description: Design a visible change to a website, a new page or a redesign, as the designer rather than asking the owner to be one: real-content mockups built from the site itself, pictured at its widths in light and dark, reviewed before anyone sees them, and one recommended design. Use when asked to redesign, restyle, or rethink how a page looks or what it says, when an issue asks for renderings to approve, and as the `mockups` plugin `lunamill-refine` calls.
+description: "Design a visible change to a website, a new page or a redesign, as the designer rather than asking the owner to be one: real-content mockups built from the site itself, pictured at its widths in light and dark, reviewed before anyone sees them, and one recommended design. Use when asked to redesign, restyle, or rethink how a page looks or what it says, when an issue asks for renderings to approve, and as the `mockups` plugin `lunamill-refine` calls."
 ---
 
 # Designing a change
@@ -10,7 +10,7 @@ them a recommendation, not a menu. Each round the owner has to spend
 catching a defect or making a design call is a round this skill exists to
 remove.
 
-It works on any site whose settings have a `site` block:
+It works on any site whose config has a `site` block:
 `site.start` says how to build and serve it, and `lunamill site compare`
 pictures it.
 
@@ -25,7 +25,7 @@ criteria and Decisions. Stop here, and say why, when:
   to targets, focus rings, contrast, or markup, and no Decision says the
   look changes; or
 - the only choice is one the design guide already makes; or
-- the change is small ("Small changes" in `.claude/lunamill/rules.md`): its
+- the change is small ("Small changes" in `.lunamill/rules.md`): its
   pull request carries the built result, and that is the picture.
 
 The proof for a change with no look to choose is not a picture of it. It

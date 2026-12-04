@@ -20,7 +20,7 @@ Nothing beyond `lunamill init`, which reads issues through the GitHub CLI
 Optionally, a Lunamill field, such as the Spec, can live in an
 [issue field](https://docs.github.com/en/issues/tracking-your-work-with-issues/using-issues/managing-issue-fields-in-your-organization)
 rather than the description, as
-[`tickets.fields`](../reference/settings/tickets.md#ticketsfields) says.
+[`tickets.fields`](../reference/config/tickets.md#ticketsfields) says.
 Create the field in your account's or organization's settings before you
 run `lunamill init`, which offers only fields that exist.
 
@@ -28,7 +28,7 @@ run `lunamill init`, which offers only fields that exist.
 
 The [labels](../reference/labels-and-statuses.md) Lunamill uses, each made
 the first time it's needed, which
-[`tickets.labels`](../reference/settings/tickets.md#ticketslabels) can
+[`tickets.labels`](../reference/config/tickets.md#ticketslabels) can
 rename.
 
 ## What Lunamill can and cannot do there
@@ -43,7 +43,7 @@ rename.
   ([The fields the sync writes](../workflow/board.md#the-fields-the-sync-writes)).
 - **Labels serve issues and pull requests alike,** so a name under
   `tickets.labels` can't match one under
-  [`code-host.labels`](../reference/settings/code-host.md#code-hostlabels).
+  [`code-host.labels`](../reference/config/code-host.md#code-hostlabels).
 
 ## Limits that come from GitHub
 

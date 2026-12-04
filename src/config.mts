@@ -1,11 +1,11 @@
 #!/usr/bin/env node
-// Lunamill's settings, from `.claude/lunamill.yaml`. This is the one place
+// Lunamill's settings, from `.lunamill/config.yaml`. This is the one place
 // they are read: a command loads them once when it starts and passes down
 // what its functions need, and nothing under src/lib/ loads them.
 //
 //   lunamill config get KEY     # e.g. repository, tickets.board
 //   lunamill plugins [ROLE]     # kind, name, role, files or labels
-//   lunamill config check       # ✓ The settings are valid., or what is wrong
+//   lunamill config check       # ✓ The config is valid., or what is wrong
 //
 // A list prints one item per line. A failure names the key and exits 1.
 import { execFileSync } from "node:child_process";
@@ -41,6 +41,14 @@ import {
   type Status,
 } from "./lib/work-status.mts";
 import * as say from "./lib/output.mts";
+import { installedVersion } from "./lib/docs-page.mts";
+import { isOldLayout, oldLayoutMessage, oldPathOf } from "./lib/old-layout.mts";
+import {
+  APPROVAL_POLICIES,
+  CHOICES_FILE as CHOICES,
+  CONFIG_FILE,
+  LOCK_FILE as LOCK,
+} from "./lib/layout.mts";
 
 export class SettingsError extends Error {}
 
@@ -356,7 +364,7 @@ export const NO_PLAYWRIGHT = "site needs Playwright: npm install -D playwright";
  * file and `plugins.build.builders[]` is one builder. `settings.schema.json`
  * lists the same keys, and a test fails when the two differ. A key the code
  * accepts goes here, in the schema, and on its page under
- * docs/reference/settings/. */
+ * docs/reference/config/. */
 export const SETTINGS_KEYS: Record<string, readonly string[]> = {
   "": [
     "version",
@@ -545,13 +553,13 @@ export function repoRoot(from = process.cwd()): string {
     if (dirname(dir) === dir) return from;
   }
 }
-export const SETTINGS_FILE = ".claude/lunamill.yaml";
+export { CONFIG_FILE };
 
 type Obj = Record<string, unknown>;
 
 /** A fault as every reader of the settings words it, after the file's name. */
 const worded = (key: string, message: string) =>
-  `${SETTINGS_FILE}: ${key ? `${key}: ` : ""}${message}`;
+  `${CONFIG_FILE}: ${key ? `${key}: ` : ""}${message}`;
 
 const fail = (key: string, message: string): never => {
   throw new SettingsError(worded(key, message));
@@ -609,8 +617,8 @@ export function movedTo(path: string): string | null {
 
 /** What a fault says after the file's name. */
 export const wordsOf = (e: SettingsError) =>
-  e.message.startsWith(`${SETTINGS_FILE}: `)
-    ? e.message.slice(SETTINGS_FILE.length + 2)
+  e.message.startsWith(`${CONFIG_FILE}: `)
+    ? e.message.slice(CONFIG_FILE.length + 2)
     : e.message;
 
 const isObj = (v: unknown): v is Obj =>
@@ -625,7 +633,7 @@ function object(
   extra: readonly string[] = [],
 ): Obj {
   if (v === undefined) return {};
-  if (!isObj(v)) return fail(key, "must be a block of settings");
+  if (!isObj(v)) return fail(key, "must be a block of keys");
   const allowed = [...SETTINGS_KEYS[path]!, ...extra];
   for (const k of Object.keys(v)) {
     if (!allowed.includes(k))
@@ -660,7 +668,7 @@ function allowedHosts(v: unknown): string[] {
     if (!HOST.test(host)) fail(`${key}[${i}]`, "must be a host name");
     if (namesGitHub(host))
       throw new SettingsError(
-        `${SETTINGS_FILE}: ${key} can't name GitHub: a session in the cloud has no GitHub access`,
+        `${CONFIG_FILE}: ${key} can't name GitHub: a session in the cloud has no GitHub access`,
       );
     return host;
   });
@@ -1199,7 +1207,7 @@ function commandsOf(
  * name: `lunamill sync` writes its two files. */
 export const LUNAMILL_POLICY: ApprovalPolicy = {
   name: "credentials",
-  run: "node .claude/approval-policies/credentials/find.mts",
+  run: `node ${APPROVAL_POLICIES}/credentials/find.mts`,
   agent: "lunamill-credentials-reader",
   in: null,
   files: ["**"],
@@ -1290,7 +1298,7 @@ export function parseSettings(
   // told so, not told its keys are unknown.
   if (isObj(written)) {
     if (written.version !== 1) fail("version", "must be 1");
-    refuseMoved(written, SETTINGS_FILE);
+    refuseMoved(written, CONFIG_FILE);
   }
   const top = object(written, "");
   presetEntriesOf(top.presets);
@@ -1310,7 +1318,7 @@ export function parseSettings(
   if (typeof ticketType !== "string" || !(ticketType in built.tickets))
     // The same words every ticket command fails with (`tickets/index.mts`).
     throw new SettingsError(
-      `${SETTINGS_FILE}: ${unsupported("tickets.type", String(ticketType), "ticket system", Object.keys(built.tickets))}`,
+      `${CONFIG_FILE}: ${unsupported("tickets.type", String(ticketType), "ticket system", Object.keys(built.tickets))}`,
     );
   const tickets = typed(top.tickets, "tickets", declared(top.tickets));
   const options = Object.fromEntries(
@@ -1335,7 +1343,7 @@ export function parseSettings(
   const codeHost = codeHostBlock.type ?? DEFAULT_CODE_HOST;
   if (typeof codeHost !== "string" || !built.codeHost.includes(codeHost))
     throw new SettingsError(
-      `${SETTINGS_FILE}: ${unsupportedCodeHost(String(codeHost), built.codeHost)}`,
+      `${CONFIG_FILE}: ${unsupportedCodeHost(String(codeHost), built.codeHost)}`,
     );
   const branchName = branchNameOf(codeHostBlock["branch-name"], partial);
   const ticketLabels = labelsOf(
@@ -1367,7 +1375,7 @@ export function parseSettings(
     !(preset && builds.trigger === undefined)
   )
     throw new SettingsError(
-      `${SETTINGS_FILE}: builds.poll-minutes needs builds.trigger: github-action`,
+      `${CONFIG_FILE}: builds.poll-minutes needs builds.trigger: github-action`,
     );
   const pollMinutes =
     minutes === undefined
@@ -1389,7 +1397,7 @@ export function parseSettings(
   const runner = cloud.runner ?? DEFAULT_RUNNER;
   if (typeof runner !== "string" || !built.runner.includes(runner))
     throw new SettingsError(
-      `${SETTINGS_FILE}: ${unsupportedRunner(String(runner), built.runner)}`,
+      `${CONFIG_FILE}: ${unsupportedRunner(String(runner), built.runner)}`,
     );
   const hasBoard = typeof board === "number";
   const boardToCome = preset && board === undefined;
@@ -1438,7 +1446,7 @@ export function parseSettings(
       "no column shows ready, so nothing would start a build: name one, or set builds.trigger to manual",
     );
   if (tickets.fields !== undefined && !isObj(tickets.fields))
-    fail("tickets.fields", "must be a block of settings");
+    fail("tickets.fields", "must be a block of keys");
   const fieldNames = names(
     boardFields,
     "tickets.fields",
@@ -1459,7 +1467,7 @@ export function parseSettings(
     !(preset && specsBlock.type === undefined)
   )
     throw new SettingsError(
-      `${SETTINGS_FILE}: specs.check needs specs.type: openspec`,
+      `${CONFIG_FILE}: specs.check needs specs.type: openspec`,
     );
   const specCheck =
     specs === "none" ? null : (specCheckText ?? built.specs[specs]!);
@@ -1710,7 +1718,7 @@ export function uncoveredLines(
 type YamlLoad = (text: string) => unknown;
 
 export type Deps = {
-  /** `.claude/lunamill.yaml`, or the file LUNAMILL_SETTINGS names. */
+  /** `.lunamill/config.yaml`, or the file LUNAMILL_CONFIG names. */
   readFile: () => string;
   exists: (path: string) => boolean;
   /** Whether an npm package resolves from the repository's root. */
@@ -1723,7 +1731,7 @@ export type Deps = {
    * `check` stops on a stale one. Unset, they are resolved from the files
    * the lock is made from. */
   lock?: { read: () => string | null; check: boolean };
-  /** `.claude/lunamill.choices.yaml`, null when there is none. */
+  /** `.lunamill/choices.yaml`, null when there is none. */
   readChoices?: () => string | null;
   /** The text of `.npmrc` at the root, or null. Read from disk unless
    * given. */
@@ -1732,6 +1740,9 @@ export type Deps = {
   root?: string;
   /** Which of the settings files differ from the last commit. */
   changed?: () => string[];
+  /** Whether the checkout keeps Lunamill's files where releases before
+   * 0.2.0 did, which only the sync moves. */
+  oldLayout?: () => boolean;
   /** The text of the lock that pins each preset to a commit, with its
    * settings and its files' hashes, or null when there is none. Read from
    * the root unless given, and only when `presets` names one. */
@@ -1739,7 +1750,7 @@ export type Deps = {
 };
 
 export const NO_DEPENDENCIES =
-  "Lunamill's settings cannot be read until dependencies are installed: run npm ci.";
+  "Lunamill's config cannot be read until dependencies are installed: run npm ci.";
 
 /** js-yaml is loaded when needed, so a checkout without dependencies gets
  * one line saying what to do rather than a stack trace. */
@@ -1760,13 +1771,13 @@ const readOrNull = (path: string) => {
 };
 
 /** The settings resolved from the files the lock is made from: the
- * presets, `.claude/lunamill.yaml`, and the choices between them. */
+ * presets, `.lunamill/config.yaml`, and the choices between them. */
 export type Resolved = {
   settings: Settings;
   resolution: import("./preset.mts").Resolution;
   /** Each preset listed, as the lock pins it. */
   presets: import("./preset.mts").Pinned[];
-  /** `.claude/lunamill.yaml` as written, and its text. */
+  /** `.lunamill/config.yaml` as written, and its text. */
   own: Record<string, unknown>;
   ownText: string;
   choices: Record<string, string>;
@@ -1782,9 +1793,7 @@ export function parseChoices(
 ): Record<string, string> {
   if (text === null) return {};
   const bad = () =>
-    new SettingsError(
-      '.claude/lunamill.choices.yaml: each line must be KEY: "PRESET"',
-    );
+    new SettingsError(`${CHOICES}: each line must be KEY: "PRESET"`);
   let v: unknown;
   try {
     v = load(text);
@@ -1823,7 +1832,7 @@ export function readYaml(text: string, name: string, load: YamlLoad): unknown {
 }
 
 /** The settings combined from Lunamill's defaults, each preset in
- * `presets` as the lock pins it, and `.claude/lunamill.yaml`, as
+ * `presets` as the lock pins it, and `.lunamill/config.yaml`, as
  * `lunamill sync` combines them into the lock. No preset's repository is
  * read. `factoryFile` and `ownFile` say which preset files are kept back:
  * Lunamill's own, and the repository's own. */
@@ -1839,15 +1848,16 @@ export async function resolveFiles(
     partial?: boolean;
   } = {},
 ): Promise<Resolved> {
+  refuseOldLayout(d);
   const load = await yamlOf(d);
   let ownText: string;
   try {
     ownText = d.readFile();
   } catch (e) {
-    throw new SettingsError(`${SETTINGS_FILE}: ${(e as Error).message}`);
+    throw new SettingsError(`${CONFIG_FILE}: ${(e as Error).message}`);
   }
-  const own = readYaml(ownText, SETTINGS_FILE, load);
-  if (isObj(own) && own.version === 1) refuseMoved(own, SETTINGS_FILE);
+  const own = readYaml(ownText, CONFIG_FILE, load);
+  if (isObj(own) && own.version === 1) refuseMoved(own, CONFIG_FILE);
   const P = await import("./preset.mts");
   const top = isObj(own) ? own : {};
   const entries = isObj(own) ? presetEntriesOf(top.presets) : [];
@@ -1950,7 +1960,7 @@ function withPoller(s: Settings, pollerIn: string | undefined): Settings {
 }
 
 /** A fault the settings' check found in a value a preset gave, named by
- * that preset rather than by `.claude/lunamill.yaml`. Where the value's
+ * that preset rather than by `.lunamill/config.yaml`. Where the value's
  * source does not say whose it is, as in a list, `alone` gives the fault
  * as the preset that has it by itself would be told it. */
 function fromPreset(
@@ -1967,7 +1977,7 @@ function fromPreset(
   ) {
     const from = r.sources.get(at)?.from;
     if (from === undefined) continue;
-    if (from === SETTINGS_FILE) return e;
+    if (from === CONFIG_FILE) return e;
     if (!from) break;
     return new SettingsError(`${from}: ${words}`);
   }
@@ -1975,10 +1985,16 @@ function fromPreset(
   return said === null ? e : new SettingsError(said);
 }
 
+function refuseOldLayout(d: Deps): void {
+  if (d.oldLayout?.())
+    throw new SettingsError(oldLayoutMessage(installedVersion()));
+}
+
 /** Why the lock `d` reads is stale, or null when it is current or `d`
  * reads none. */
 export async function staleOf(d: Deps): Promise<string | null> {
   if (!d.lock) return null;
+  if (d.oldLayout?.()) return oldLayoutMessage(installedVersion());
   const load = await yamlOf(d);
   const P = await import("./preset.mts");
   const root = d.root ?? repoRoot();
@@ -2050,54 +2066,60 @@ export function lockSettingsLines(text: string): string[] {
   return out;
 }
 
-/** The settings file: LUNAMILL_SETTINGS where it is set, for trying settings
+/** The settings file: LUNAMILL_CONFIG where it is set, for trying settings
  * against a board without changing the repository's, and otherwise the
  * repository's own. */
 export const settingsPath = (
   root: string,
   env: Record<string, string | undefined> = process.env,
-) => env.LUNAMILL_SETTINGS || `${root}/${SETTINGS_FILE}`;
+) => env.LUNAMILL_CONFIG || `${root}/${CONFIG_FILE}`;
 
 /** The settings of the checkout at `root`, read from its lock, or from
  * the lock LUNAMILL_LOCK names without checking it is current, or from the
- * settings file LUNAMILL_SETTINGS names with no lock at all: no lock pins
+ * settings file LUNAMILL_CONFIG names with no lock at all: no lock pins
  * a preset for that file, so it can list none. */
 export const defaultDeps = (
   root = repoRoot(),
   env: Record<string, string | undefined> = process.env,
+  /** Read the files where releases before 0.2.0 kept them, as the update
+   * does before its sync moves them. */
+  old = false,
 ): Deps => ({
-  readFile: () => readFileSync(settingsPath(root, env), "utf8"),
+  ...defaultsAt(root, env, old ? oldPathOf : (p) => p),
+  oldLayout: () =>
+    !old && !env.LUNAMILL_CONFIG && !env.LUNAMILL_LOCK && isOldLayout(root),
+});
+
+const defaultsAt = (
+  root: string,
+  env: Record<string, string | undefined>,
+  at: (path: string) => string,
+): Deps => ({
+  readFile: () =>
+    readFileSync(env.LUNAMILL_CONFIG || join(root, at(CONFIG_FILE)), "utf8"),
   root,
   readChoices: () =>
-    env.LUNAMILL_SETTINGS
-      ? null
-      : readOrNull(join(root, ".claude/lunamill.choices.yaml")),
+    env.LUNAMILL_CONFIG ? null : readOrNull(join(root, at(CHOICES))),
   readLock: () => {
-    if (env.LUNAMILL_SETTINGS)
+    if (env.LUNAMILL_CONFIG)
       throw new SettingsError(
-        "LUNAMILL_SETTINGS: presets are read through the lock. Use LUNAMILL_LOCK",
+        "LUNAMILL_CONFIG: presets are read through the lock. Use LUNAMILL_LOCK",
       );
-    return readOrNull(join(root, ".claude/lunamill.lock"));
+    return readOrNull(join(root, at(LOCK)));
   },
   lock: env.LUNAMILL_LOCK
     ? { read: () => readOrNull(env.LUNAMILL_LOCK!), check: false }
-    : env.LUNAMILL_SETTINGS
+    : env.LUNAMILL_CONFIG
       ? undefined
       : {
-          read: () => readOrNull(join(root, ".claude/lunamill.lock")),
+          read: () => readOrNull(join(root, at(LOCK))),
           check: true,
         },
   changed: () => {
     try {
       return execFileSync(
         "git",
-        [
-          "status",
-          "--porcelain",
-          "--",
-          SETTINGS_FILE,
-          ".claude/lunamill.choices.yaml",
-        ],
+        ["status", "--porcelain", "--", at(CONFIG_FILE), at(CHOICES)],
         { cwd: root, encoding: "utf8" },
       )
         .split("\n")
@@ -2156,7 +2178,8 @@ export function fieldNamesOf(s: Settings) {
 export const filesDeps = (
   root = repoRoot(),
   env: Record<string, string | undefined> = process.env,
-): Deps => ({ ...defaultDeps(root, env), lock: undefined });
+  old = false,
+): Deps => ({ ...defaultDeps(root, env, old), lock: undefined });
 
 /** The settings of the checkout the command runs in: from its lock, or
  * resolved from the files where `d` reads no lock. */
@@ -2259,7 +2282,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
   }
   const moved = movedTo(command);
   if (moved !== null) {
-    d.err(say.text(`${SETTINGS_FILE}: ${command}: moved to ${moved}`));
+    d.err(say.text(`${CONFIG_FILE}: ${command}: moved to ${moved}`));
     return 1;
   }
   // `config check` reads the files the lock is made from, so it can say
@@ -2292,7 +2315,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
       ...patternWarnings(s, files),
       ...commandWarnings(s, files, d.exists),
     ])
-      d.err(say.mark("look", `${SETTINGS_FILE}: ${w}`));
+      d.err(say.mark("look", `${CONFIG_FILE}: ${w}`));
     for (const line of uncoveredLines(s, files, d.exists)) d.err(line);
     if (s.sites.length > 0 && !s.plugins.some((p) => p.role === "mockups"))
       if (!d.exists(DESIGN_SKILL))
@@ -2303,7 +2326,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
             " to give the site its design skill",
           ]),
         );
-    d.out(say.mark("ok", "The settings are valid."));
+    d.out(say.mark("ok", "The config is valid."));
     return 0;
   }
   if (command === "explain") {
@@ -2319,7 +2342,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
           );
     // Printed only: the lock holds the settings, not how to read them.
     const header = [
-      '# The settings in effect. "# default" marks lunamill\'s own value,',
+      '# The config in effect. "# default" marks lunamill\'s own value,',
       "# a preset's name marks that preset's, and an unmarked line is yours.",
     ];
     for (const line of explainedLines([...header, ...lines])) d.out(line);
@@ -2359,7 +2382,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
     if (more.length > 0 || (one && hasPaths(one))) {
       d.err(
         say.text(
-          `${SETTINGS_FILE}: ${command}: commands.coverage is a list: run lunamill coverage, which runs each`,
+          `${CONFIG_FILE}: ${command}: commands.coverage is a list: run lunamill coverage, which runs each`,
         ),
       );
       return 1;
@@ -2389,7 +2412,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
         );
     }
     if (!unknown) return 0;
-    d.err(say.text(`${SETTINGS_FILE}: ${command}: not a setting that prints`));
+    d.err(say.text(`${CONFIG_FILE}: ${command}: not a setting that prints`));
     return 1;
   }
   // A block that turns a part on by being written, so its key prints
@@ -2408,7 +2431,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
     return 0;
   }
   if (v === undefined || isObj(v)) {
-    d.err(say.text(`${SETTINGS_FILE}: ${command}: not a setting that prints`));
+    d.err(say.text(`${CONFIG_FILE}: ${command}: not a setting that prints`));
     return 1;
   }
   // An unset key of the site's settings prints `none`; elsewhere, nothing.

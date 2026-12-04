@@ -50,7 +50,7 @@ A `package-lock.json` at your repository's root, since no job runs
    ```
 
 5. **Let sessions in the cloud reach it** under
-   [`cloud.allowed-hosts`](../reference/settings/cloud.md#cloudallowed-hosts), and run
+   [`cloud.allowed-hosts`](../reference/config/cloud.md#cloudallowed-hosts), and run
    `lunamill sync`:
 
    ```yaml

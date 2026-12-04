@@ -19,9 +19,9 @@ const USAGE: [string, [string, string][]][] = [
       ["init", "Set a repository up, or turn a part on or off"],
       [
         "sync [--check]",
-        "Write Lunamill's files from your settings, or check they match",
+        "Write Lunamill's files from your config, or check they match",
       ],
-      ["config check", "Check your settings"],
+      ["config check", "Check your config"],
       ["board check", "See how Lunamill reads your board"],
       ["doctor", "Check everything, when something seems off"],
     ],

@@ -1,7 +1,7 @@
-// `lunamill config explain`: the settings as `.claude/lunamill.yaml` would
+// `lunamill config explain`: the settings as `.lunamill/config.yaml` would
 // read with every default written out, each line marked with where its
 // value came from: `# default`, a preset's name, or nothing for a value
-// only `.claude/lunamill.yaml` sets. `lunamill sync` writes the same lines
+// only `.lunamill/config.yaml` sets. `lunamill sync` writes the same lines
 // into the lock.
 import {
   hasPaths,

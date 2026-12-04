@@ -395,7 +395,7 @@ describe("a suggestion that cannot be used", () => {
       );
       expect(a.out.slice(-3)).toEqual([
         `Claude Code's answer could not be used: ${reason}.`,
-        "Run lunamill init again, or write tickets.columns in .claude/lunamill.yaml yourself.",
+        "Run lunamill init again, or write tickets.columns in .lunamill/config.yaml yourself.",
         "Nothing changed.",
       ]);
     },

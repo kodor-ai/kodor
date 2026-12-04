@@ -2,7 +2,7 @@
 // `lunamill guard`. Blocks commits and pushes on the default branch, force
 // pushes, adding the owner's override label, and any commit the fast half of
 // the gate would fail: the `commands.before-commit` commands in
-// `.claude/lunamill.yaml`. A block is exit 2, which stops the call and shows
+// `.lunamill/config.yaml`. A block is exit 2, which stops the call and shows
 // the message to Claude.
 //
 // The default branch is whatever the repository calls it
@@ -16,6 +16,7 @@ import { existsSync, realpathSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, isAbsolute, join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { LOCK_FILE } from "./lib/layout.mts";
 import {
   defaultDeps,
   loadSettings,
@@ -93,7 +94,7 @@ export function addsOverride(raw: string, name: string): boolean {
 async function approverNames(dir: string): Promise<string[]> {
   const defaults = APPROVER_LABELS.map((k) => PR_LABELS[k]);
   const top = checkoutOf(dir);
-  const lock = join(top, ".claude/lunamill.lock");
+  const lock = join(top, LOCK_FILE);
   if (!existsSync(lock)) return defaults;
   try {
     const s = await loadSettings(defaultDeps(top, { LUNAMILL_LOCK: lock }));
@@ -301,7 +302,7 @@ export async function checkCommit(
     settings = await loadSettings(defaultDeps(top));
   } catch (e) {
     err(lastLines(e instanceof Error ? e.message : String(e)).join("\n"));
-    return "the gate failed: Lunamill's settings could not be read. Fix the error above, then commit.";
+    return "the gate failed: Lunamill's config could not be read. Fix the error above, then commit.";
   }
   const git = gitIn(top);
   const change = commitChange(git);

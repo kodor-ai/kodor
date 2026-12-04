@@ -1,8 +1,8 @@
-@.claude/lunamill/rules.md
+@.lunamill/rules.md
 
 This repository is Lunamill itself: the npm package
 `@lunamill-ai/lunamill`, its docs, and its tests. It also uses Lunamill on itself, so the skills, agents, rules, and workflows under
-`.claude/` and `.github/` are copies of this repository's own source,
+`.claude/`, `.lunamill/`, and `.github/` are copies of this repository's own source,
 written by `lunamill sync`.
 
 ## Stack
@@ -19,14 +19,14 @@ Run the gate before reporting the task as done:
 
 ```bash
 npm run format                  # auto-format with Prettier
-lunamill gate   # commands.gate in .claude/lunamill.yaml
+lunamill gate   # commands.gate in .lunamill/config.yaml
 ```
 
 The gate here is `npm run check`: format, types, specs, Lunamill's
-files and settings, and the unit tests with coverage, which fail under
+files and config, and the unit tests with coverage, which fail under
 the coverage floors set in `vitest.config.ts`.
 
-A hook runs the `commands.before-commit` commands in `.claude/lunamill.yaml`
+A hook runs the `commands.before-commit` commands in `.lunamill/config.yaml`
 before every `git commit` on a person's machine and blocks the commit if
 one fails.
 
@@ -43,7 +43,7 @@ CI runs the same checks on every pull request, in `ci.yml` (format, types,
 specs, unit tests under the same coverage floors, `pack-check`, and
 `site-check`, and uploads the coverage to Codecov) and the "Lunamill files
 in step" job of the synced `lunamill-review.yml` (Lunamill's files and
-settings, and that `lunamill.yml` is enabled). There is no end-to-end suite.
+config, and that `lunamill.yml` is enabled). There is no end-to-end suite.
 
 ## Rules by area
 
@@ -56,7 +56,7 @@ settings, and that `lunamill.yml` is enabled). There is no end-to-end suite.
   and `README.md` that shows the old output: search them for the old line,
   and change each transcript in the same pull request.
 - Tests follow "Small changes" and "Branching, pushing, and review" in
-  `.claude/lunamill/rules.md`. A test is seen failing first, by its red run
+  `.lunamill/rules.md`. A test is seen failing first, by its red run
   or one mutation, and a test that reads a workflow reads its YAML, as
   `tests/release-workflow.test.ts` does.
 
@@ -103,7 +103,7 @@ no UI reviewer: `docs-reader`, the one reviewer plugin, reads the docs.
 
 ## What merges without the owner: this repository
 
-Nothing. There is no `merge.automatic` in the settings in effect, which
+Nothing. There is no `merge.automatic` in the config in effect, which
 `lunamill config explain` prints, so every pull
 request waits for the owner, since every change here reaches every
 repository that uses Lunamill. The merge policy does not run, so no
@@ -136,9 +136,9 @@ command, a command's output, a setting, a file Lunamill writes, or a
 docs page, and whose body has no `## Proposed docs` yet. Each is what a
 Lunamill user meets, as "Spec track: this repository" reads them: the text
 of a skill, agent, rule, or workflow is not one, nor is this repository's
-own `.claude/lunamill.yaml`, and a docs page is `README.md` or one under
+own `.lunamill/config.yaml`, and a docs page is `README.md` or one under
 `docs/` other than `docs/developing.md`. Skip it for a small change
-("Small changes" in `.claude/lunamill/rules.md`), and a bug fix that restores
+("Small changes" in `.lunamill/rules.md`), and a bug fix that restores
 intended behavior. When `dx-first` posts its
 draft as a comment and waits, refinement stops there too.
 
@@ -182,7 +182,7 @@ The source of every Lunamill file is in this repository: `skills/`,
 the two workflow files a repository gets, `src/workflow-files.mts`. Change the source, run
 `node bin/lunamill.js sync`, and commit both; CI's `Lunamill files in step`
 fails when a copy differs from its source. Never edit the copy under
-`.claude/` or `.github/`.
+`.claude/`, `.lunamill/`, or `.github/`.
 These are not copies: they have no source elsewhere and are edited where
 they are.
 
@@ -195,6 +195,8 @@ they are.
   runs from `main`.
 - `.github/workflows/poller.yml`, the workflow an organization's
   `lunamill-poller.yml` calls. No file here calls it.
+- `.lunamill/config.yaml` and `.lunamill/change-types.md`, this
+  repository's config and the kinds of change its trace walks.
 - `.claude/agents/docs-reader.md`, this repository's own reviewer.
 - `.claude/skills/dx-first/`, `.claude/skills/docs-writing/`, and
   `.claude/skills/ticket-order/`, its own skills.
@@ -218,12 +220,12 @@ guard decide what runs with,
 which holds the App's permissions, `update.mts`,
 `lib/default-branch.mts`, `lib/refined-check.mts`, `specs/`, whose
 adapters name the files the merge policy holds, and `config.mts`'s
-`pluginsOf` and `MOVED_KEYS`, which refuses settings that still use a
+`pluginsOf` and `MOVED_KEYS`, which refuses config that still uses a
 moved name.
 
 A change here reaches every repository that uses Lunamill, through its
 next release, so the fresh-agent trace in "Changing the process" in
-`.claude/lunamill/rules.md` reads `.claude/change-types.md` here and asks,
+`.lunamill/rules.md` reads `.lunamill/change-types.md` here and asks,
 for each kind, both how it goes here and how it would go in a repository
 that installs Lunamill.
 

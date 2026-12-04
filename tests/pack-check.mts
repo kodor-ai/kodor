@@ -28,7 +28,7 @@ import { hostWordsIn } from "./host-names.mts";
 import { CODE_HOST_YAML } from "./settings-fixture.ts";
 
 const PACKAGE = fileURLToPath(new URL("..", import.meta.url));
-const { name } = JSON.parse(
+const { name, version } = JSON.parse(
   readFileSync(join(PACKAGE, "package.json"), "utf8"),
 );
 
@@ -91,7 +91,7 @@ try {
   );
   const factory = join(prefix, "bin", "lunamill");
   const repo = join(dir, "scratch");
-  mkdirSync(join(repo, ".claude"), { recursive: true });
+  mkdirSync(join(repo, ".lunamill"), { recursive: true });
   run("git", ["init", "-q"], repo);
   // The remote the settings name, and its default branch, as a clone has
   // them: the sync reads the default branch from that remote.
@@ -105,7 +105,7 @@ try {
     ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"],
     repo,
   );
-  writeFileSync(join(repo, ".claude/lunamill.yaml"), SETTINGS);
+  writeFileSync(join(repo, ".lunamill/config.yaml"), SETTINGS);
 
   for (const args of [
     ["sync"],
@@ -161,8 +161,45 @@ try {
       `a hook entry does not run the machine's lunamill: ${outside.join("; ")}`,
     );
 
+  const claude = readdirSync(join(repo, ".claude")).sort();
+  if (claude.join(" ") !== "agents settings.json skills")
+    fail(`the sync wrote ${claude.join(", ")} under .claude/`);
+  for (const file of ["config.yaml", "config.lock", "rules.md"])
+    if (!existsSync(join(repo, ".lunamill", file)))
+      fail(`the sync wrote no .lunamill/${file}`);
+
+  // A checkout an earlier release set up: the sync moves its files. Its
+  // lock names this version, as the update's sync is told to run it.
+  const old = join(dir, "old");
+  mkdirSync(join(old, ".claude/lunamill"), { recursive: true });
+  run("git", ["init", "-q"], old);
+  for (const args of [
+    ["remote", "add", "origin", `https://github.com/${REPOSITORY}`],
+    ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"],
+  ])
+    run("git", args, old);
+  writeFileSync(join(old, ".claude/lunamill.yaml"), SETTINGS);
+  writeFileSync(join(old, ".claude/lunamill.lock"), `version: ${version}\n`);
+  writeFileSync(join(old, ".claude/lunamill/rules.md"), "rules\n");
+  writeFileSync(
+    join(old, "CLAUDE.md"),
+    "# Ours\n\n@.claude/lunamill/rules.md\n",
+  );
+  const moved = run(factory, ["sync"], old);
+  if (!moved.includes("moved .claude/lunamill.yaml → .lunamill/config.yaml"))
+    fail(`the sync did not move an old checkout's config:\n${moved}`);
+  if (existsSync(join(old, ".claude/lunamill.yaml")))
+    fail("the sync left .claude/lunamill.yaml");
+  if (
+    !readFileSync(join(old, "CLAUDE.md"), "utf8").includes(
+      "@.lunamill/rules.md",
+    )
+  )
+    fail("the sync did not rewrite CLAUDE.md's import line");
+  run(factory, ["sync", "--check"], old);
+
   console.log(
-    `pack-check passed: ${written.length} skills, ${commands.length} hook entries`,
+    `pack-check passed: ${written.length} skills, ${commands.length} hook entries, and an old checkout moved`,
   );
 } finally {
   rmSync(dir, { recursive: true, force: true });

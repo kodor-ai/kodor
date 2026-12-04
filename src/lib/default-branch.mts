@@ -21,6 +21,7 @@ import { spawnSync } from "node:child_process";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import * as say from "./output.mts";
+import { CONFIG_FILE } from "./layout.mts";
 
 /** A git command's exit, and what it printed. */
 export type Git = (args: string[]) => { ok: boolean; out: string };
@@ -101,7 +102,7 @@ export function remoteFor(
  * remotes has, naming `origin`'s repository when there is an `origin`. */
 export function noRemoteLine(repository: string, remotes: Remote[]): string {
   const origin = remotes.find((r) => r.name === "origin")?.repository;
-  return `✗ repository: .claude/lunamill.yaml says ${repository}, and no remote here is ${repository}. ${origin ? `origin is ${origin}. ` : ""}Add the remote, or change the line and run lunamill sync.`;
+  return `✗ repository: ${CONFIG_FILE} says ${repository}, and no remote here is ${repository}. ${origin ? `origin is ${origin}. ` : ""}Add the remote, or change the line and run lunamill sync.`;
 }
 
 /** The checkout's remotes, each by the address it fetches from. */
@@ -221,7 +222,7 @@ export const branchDeps = (
     let text: string;
     try {
       text = readFileSync(
-        env.LUNAMILL_SETTINGS || join(root, ".claude/lunamill.yaml"),
+        env.LUNAMILL_CONFIG || join(root, CONFIG_FILE),
         "utf8",
       );
     } catch {

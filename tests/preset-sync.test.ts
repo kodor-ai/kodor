@@ -45,8 +45,12 @@ let root = "";
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 /** One sync, recording each call it makes to git for a preset. `base` is
- * the lock at the commit `--against` names. */
-async function sync(argv: string[] = [], base: string | null = null) {
+ * the lock at the commit `--against` names, at `basePath` there. */
+async function sync(
+  argv: string[] = [],
+  base: string | null = null,
+  basePath = LOCK,
+) {
   const out: string[] = [];
   const err: string[] = [];
   const git: string[][] = [];
@@ -63,12 +67,12 @@ async function sync(argv: string[] = [], base: string | null = null) {
     out: into(out),
     err: into(err),
     fetch: (s) => ({ ...fetching(s.repository), git: recording }),
-    show: (ref, path) => (ref === "BASE" && path === LOCK ? base : null),
+    show: (ref, path) => (ref === "BASE" && path === basePath ? base : null),
   });
   return { code, out, err, git };
 }
 
-const LOCK = ".claude/lunamill.lock";
+const LOCK = ".lunamill/config.lock";
 const DEPS = ".claude/agents/node-deps-reviewer.md";
 const REPO = "acme/lunamill-config";
 let commit = "";
@@ -104,7 +108,7 @@ describe("the lock lunamill sync writes", () => {
     ]);
     const lock = load(text) as Record<string, unknown>;
     expect(lock["settings-hash"]).toBe(
-      settingsHash(read(root, ".claude/lunamill.yaml"), null),
+      settingsHash(read(root, ".lunamill/config.yaml"), null),
     );
     expect(lock["npmrc-variables"]).toEqual([]);
     expect(
@@ -234,9 +238,9 @@ describe("the lock lunamill sync writes", () => {
     acme();
     await sync();
     const files = lockedFiles(read(root, LOCK), load);
-    expect(
-      files.every((f) => f.startsWith(".claude/") || f.startsWith(".github/")),
-    ).toBe(true);
+    expect(files.every((f) => /^\.(claude|github|lunamill)\//.test(f))).toBe(
+      true,
+    );
     expect(files.filter((f) => f === DEPS)).toEqual([DEPS]);
   });
 
@@ -248,7 +252,7 @@ describe("the lock lunamill sync writes", () => {
       "<<<<<<< HEAD\nsettings-hash: sha256:a\n=======\nsettings-hash: sha256:b\n>>>>>>> other",
     );
     put(root, LOCK, text);
-    put(root, ".claude/lunamill.yaml", own([ACME]));
+    put(root, ".lunamill/config.yaml", own([ACME]));
     const r = await sync();
     expect(r.code).toBe(0);
     expect(r.out).toContain(`deleted ${DEPS}`);
@@ -260,11 +264,11 @@ describe("the lock lunamill sync writes", () => {
   it("fails the check, naming the fix, when the lock is stale", async () => {
     acme();
     await sync();
-    put(root, ".claude/lunamill.yaml", own([ACME]));
+    put(root, ".lunamill/config.yaml", own([ACME]));
     const r = await sync(["--check"]);
     expect(r.code).toBe(1);
     expect(r.err).toEqual([
-      ".claude/lunamill.yaml changed since the last sync. Run: lunamill sync",
+      ".lunamill/config.yaml changed since the last sync. Run: lunamill sync",
     ]);
   });
 });
@@ -293,7 +297,7 @@ describe("a name under presets, at lunamill sync", () => {
   it("drops a pin whose name left presets, with the files only it shipped", async () => {
     acme();
     await sync();
-    put(root, ".claude/lunamill.yaml", own([ACME]));
+    put(root, ".lunamill/config.yaml", own([ACME]));
     const r = await sync();
     expect(r.out).toContain(`deleted ${DEPS}`);
     expect(read(root, DEPS)).toBeNull();
@@ -317,7 +321,7 @@ describe("the agents and skills lunamill sync copies from presets", () => {
     acme();
     await sync();
     unreachable();
-    put(root, ".claude/lunamill.yaml", own([ACME, NODE], ["specs: none"]));
+    put(root, ".lunamill/config.yaml", own([ACME, NODE], ["specs: none"]));
     const r = await sync();
     expect(r.code).toBe(0);
     expect(r.git).toEqual([]);
@@ -357,7 +361,7 @@ describe("the agents and skills lunamill sync copies from presets", () => {
     await sync();
     unreachable();
     put(root, DEPS, "edited by hand\n");
-    put(root, ".claude/lunamill.yaml", own([ACME, NODE], ["specs: none"]));
+    put(root, ".lunamill/config.yaml", own([ACME, NODE], ["specs: none"]));
     const before = read(root, LOCK);
     const r = await sync();
     expect(r.code).toBe(1);
@@ -410,7 +414,7 @@ describe("the agents and skills lunamill sync copies from presets", () => {
 });
 
 describe("lunamill sync --check with presets", () => {
-  const MATCH = "✓ Lunamill's files match the settings.";
+  const MATCH = "✓ Lunamill's files match the config.";
 
   it("passes with no repository to read while each copy is what the lock records", async () => {
     acme();
@@ -433,7 +437,7 @@ describe("lunamill sync --check with presets", () => {
       const r = await sync(["--check"]);
       expect(r.code).toBe(1);
       expect(r.err).toEqual([
-        "✗ 1 of Lunamill's files doesn't match the settings:",
+        "✗ 1 of Lunamill's files doesn't match the config:",
         `  ${DEPS}`,
         "Run lunamill sync and commit what it writes.",
       ]);
@@ -457,7 +461,7 @@ describe("lunamill sync --check with presets", () => {
 });
 
 describe("lunamill sync --check --against the base branch's commit", () => {
-  const MATCH = "✓ Lunamill's files match the settings.";
+  const MATCH = "✓ Lunamill's files match the config.";
   const AGAINST = ["--check", "--against", "BASE"];
   /** The lock on the base branch, then both pins moved to a newer commit
    * in the working tree, synced. */
@@ -497,7 +501,7 @@ describe("lunamill sync --check --against the base branch's commit", () => {
     const other = install(root, "foo/presets", {
       bar: { settings: "version: 1\n" },
     });
-    put(root, ".claude/lunamill.yaml", own([ACME, NODE, "foo/presets//bar"]));
+    put(root, ".lunamill/config.yaml", own([ACME, NODE, "foo/presets//bar"]));
     await sync();
     rmSync(join(CACHE, "presets", HOST), { recursive: true });
     rmSync(remoteOf(REPO), { recursive: true });
@@ -506,6 +510,14 @@ describe("lunamill sync --check --against the base branch's commit", () => {
     expect(
       r.git.filter((args) => args[0] === "fetch").map((args) => args.at(-1)),
     ).toEqual([other]);
+  });
+
+  it("reads the base commit's lock under .claude/, where an earlier release kept it", async () => {
+    acme();
+    await sync();
+    unreachable();
+    const r = await sync(AGAINST, read(root, LOCK), ".claude/lunamill.lock");
+    expect(r).toEqual({ code: 0, out: [MATCH], err: [], git: [] });
   });
 
   it("takes every pin as new when the base commit has no lock", async () => {
@@ -559,7 +571,7 @@ describe("lunamill sync --check --against the base branch's commit", () => {
     const r = await sync([...AGAINST, "--public"], base);
     expect(r.code).toBe(1);
     expect(r.err).toEqual([
-      `✗ .claude/lunamill.lock: ${ACME} at ${short()} does not match what that commit holds. Run: lunamill update`,
+      `✗ .lunamill/config.lock: ${ACME} at ${short()} does not match what that commit holds. Run: lunamill update`,
     ]);
   });
 
@@ -595,7 +607,7 @@ describe("lunamill sync --check --against the base branch's commit", () => {
       const r = await sync(AGAINST, base);
       expect(r.code).toBe(1);
       expect(r.err).toEqual([
-        `✗ .claude/lunamill.lock: ${ACME} at ${short()} does not match what that commit holds. Run: lunamill update`,
+        `✗ .lunamill/config.lock: ${ACME} at ${short()} does not match what that commit holds. Run: lunamill update`,
       ]);
       expect(r.out).toEqual([]);
     },
@@ -626,7 +638,7 @@ describe("lunamill sync --check --against the base branch's commit", () => {
       const r = await sync(AGAINST, base);
       expect(r.code).toBe(1);
       expect(r.err).toEqual([
-        `✗ .claude/lunamill.lock: the settings or files recorded for ${NODE} changed, and its commit did not. Restore the lock from the default branch, then run: lunamill sync`,
+        `✗ .lunamill/config.lock: the config or files recorded for ${NODE} changed, and its commit did not. Restore the lock from the default branch, then run: lunamill sync`,
       ]);
       expect(r.git).toEqual([]);
     },
@@ -636,31 +648,27 @@ describe("lunamill sync --check --against the base branch's commit", () => {
 describe("the choices lunamill sync drops", () => {
   it("drops a choice whose preset is no longer listed, deleting the emptied file", async () => {
     acme();
-    put(root, ".claude/lunamill.yaml", own([NODE]));
-    put(
-      root,
-      ".claude/lunamill.choices.yaml",
-      `rules.small-change-lines: ${ACME}\n`,
-    );
+    put(root, ".lunamill/config.yaml", own([NODE]));
+    put(root, ".lunamill/choices.yaml", `rules.small-change-lines: ${ACME}\n`);
     const r = await sync();
     expect(r.out).toContain(
       `dropped the choice for rules.small-change-lines: ${ACME} is no longer in presets`,
     );
-    expect(read(root, ".claude/lunamill.choices.yaml")).toBeNull();
+    expect(read(root, ".lunamill/choices.yaml")).toBeNull();
   });
 
   it("drops a choice whose preset no longer sets its key", async () => {
     acme();
     put(
       root,
-      ".claude/lunamill.choices.yaml",
+      ".lunamill/choices.yaml",
       `rules.small-change-lines: ${NODE}\ncommands.gate: ${ACME}\n`,
     );
     const r = await sync();
     expect(r.out).toContain(
       `dropped the choice for commands.gate: ${ACME} no longer sets it`,
     );
-    expect(read(root, ".claude/lunamill.choices.yaml")).toContain(
+    expect(read(root, ".lunamill/choices.yaml")).toContain(
       `rules.small-change-lines: ${NODE}`,
     );
   });

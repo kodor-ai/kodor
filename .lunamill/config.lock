@@ -1,0 +1,142 @@
+# Written by `lunamill sync`: Lunamill's version, the presets, the
+# config in effect, and the files it wrote. Do not edit.
+version: 0.0.0-development
+presets:
+  - name: lunamill-ai/lunamill-config
+    commit: c5bf514db9442a772fa38d17d8dabedf2c50d5b2
+    poller: true
+    settings:
+      tickets:
+        type: github
+        board: 1
+        columns:
+          backlog: Backlog
+          refining: In refinement
+          ready: Ready
+          building: In progress
+          review: In review
+          done: Done
+      code-host:
+        type: github
+        branch-name: '{ticket}'
+      pr-review: true
+      builds:
+        trigger: github-action
+        poll-minutes: 10
+    files: {}
+settings-hash: sha256:c23c5bc2ad94fb727e5049f5af0645af120ebd485ff89e123a377f84a1500f29
+npmrc-variables: []
+settings:
+  version: 1
+  repository: lunamill-ai/lunamill
+  tickets:
+    type: github                                                               # lunamill-ai/lunamill-config
+    board: 1                                                                   # lunamill-ai/lunamill-config
+    columns:
+      backlog: Backlog                                                         # lunamill-ai/lunamill-config
+      refining: In refinement                                                  # lunamill-ai/lunamill-config
+      ready: Ready                                                             # lunamill-ai/lunamill-config
+      building: In progress                                                    # lunamill-ai/lunamill-config
+      review: In review                                                        # lunamill-ai/lunamill-config
+      done: Done                                                               # lunamill-ai/lunamill-config
+    fields:
+      session: Session                                                         # default
+      runs-in: Runs in                                                         # default
+      cost: Cost                                                               # default
+      decisions: none                                                          # default
+      spec: none                                                               # default
+      acceptance-criteria: none                                                # default
+      for-the-builder: none                                                    # default
+      repositories: none                                                       # default
+    labels:
+      spec: spec                                                               # default
+      lunamill: lunamill                                                       # default
+  code-host:
+    type: github                                                               # lunamill-ai/lunamill-config
+    branch-name: "{ticket}"                                                    # lunamill-ai/lunamill-config
+    labels:
+      merge-automatic: merge-automatic                                         # default
+      merge-manual: merge-manual                                               # default
+      verdict-override: verdict-override                                       # default
+      policy-override: policy-override                                         # default
+  specs:
+    type: openspec
+    check: npx --no-install openspec validate --all --strict --no-interactive  # default
+  commands:
+    before-cloud-session: []                                                   # default
+    before-commit:
+      - npm run -s format:check
+      - npx tsc --noEmit
+    gate:
+      - npm run check
+    test-one: npx vitest run $FILE -t "$NAME"
+    # end-to-end: none (default)
+    coverage:
+      run: npm run coverage
+      report: coverage/lcov.info
+    relock: npm install                                                        # default
+  # site: off
+  builds:
+    trigger: github-action                                                     # lunamill-ai/lunamill-config
+    poll-minutes: 10                                                           # lunamill-ai/lunamill-config
+    max-per-hour: 20                                                           # default
+  cloud:
+    runner: github-actions                                                     # default
+    allowed-hosts: []                                                          # default
+    max-minutes:
+      build: 230                                                               # default
+      conflicts: 110                                                           # default
+      review: 50                                                               # default
+      dependencies: 50                                                         # default
+  plugins:
+    refine:
+      refiner:                                                                 # default
+        skill: lunamill-refine                                                 # default
+      # mockups: none (default)
+    build:
+      builders: []                                                             # default
+      reviewers:
+        - agent: docs-reader
+          files:
+            - README.md
+            - docs/**
+    test:
+      prover:                                                                  # default
+        skill: lunamill-mutate                                                 # default
+      reviewers:                                                               # default
+        - agent: lunamill-test-reviewer                                        # default
+    conflicts:
+      resolvers: []                                                            # default
+  pr-review:
+    enabled: true                                                              # lunamill-ai/lunamill-config
+    rounds: 2                                                                  # default
+  merge:
+    automatic:
+      allow: []                                                                # default
+      deny: []                                                                 # default
+      commands: []                                                             # default
+    approval-policies:
+      - name: credentials                                                      # default
+        run: node .lunamill/approval-policies/credentials/find.mts             # default
+        agent: lunamill-credentials-reader                                     # default
+        files:                                                                 # default
+          - "**"                                                               # default
+  rules:
+    small-change-lines: 30                                                     # default
+overridden: {}
+files:
+  - .claude/skills/lunamill-address-review/SKILL.md
+  - .claude/skills/lunamill-build/SKILL.md
+  - .claude/skills/lunamill-diagnose/SKILL.md
+  - .claude/skills/lunamill-mutate/SKILL.md
+  - .claude/skills/lunamill-refine/SKILL.md
+  - .claude/skills/lunamill-resolve-conflicts/SKILL.md
+  - .claude/skills/lunamill-trace/SKILL.md
+  - .claude/agents/lunamill-credentials-reader.md
+  - .claude/agents/lunamill-test-reviewer.md
+  - .claude/agents/lunamill-ticket-readiness.md
+  - .lunamill/approval-policies/credentials/find.mts
+  - .lunamill/rules.md
+  - .github/lunamill-review.md
+  - .github/workflows/lunamill.yml
+  - .github/workflows/lunamill-review.yml

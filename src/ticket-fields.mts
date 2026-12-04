@@ -509,7 +509,7 @@ export async function suggestFields(
 }
 
 const FIX =
-  "Create the field, or change tickets.fields in .claude/lunamill.yaml";
+  "Create the field, or change tickets.fields in .lunamill/config.yaml";
 
 /** The checks `lunamill doctor` and `init` end with: that each ticket field
  * the settings name exists and holds text. None when they name none. */
@@ -563,7 +563,7 @@ export async function fieldChecks(
     : [
         {
           state: "pass",
-          text: `${repository}'s tickets have every field the settings name`,
+          text: `${repository}'s tickets have every field the config names`,
         },
       ];
 }

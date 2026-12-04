@@ -64,7 +64,7 @@ const REPO = "acme/lunamill-config";
 const BAR = "foo/presets//bar";
 /** A preset a test commits its own settings to. */
 const OTHER = "acme/web";
-const LOCK = ".claude/lunamill.lock";
+const LOCK = ".lunamill/config.lock";
 const DEPS = ".claude/agents/node-deps-reviewer.md";
 
 const REPOS: Record<string, Record<string, PresetFiles>> = {
@@ -119,7 +119,7 @@ let commits: Record<string, string> = {};
 const short = (repository = REPO) => commits[repository]!.slice(0, 7);
 
 /** A repository already following `presets`, each pinned at its
- * repository's newest commit and synced, with `.claude/lunamill.yaml` also
+ * repository's newest commit and synced, with `.lunamill/config.yaml` also
  * holding `body`. `also` are further repositories that exist. */
 async function setUp(
   presets: string[],
@@ -196,12 +196,12 @@ async function preset(
 
 /** Everything a preset command may change in the repository. */
 const state = () =>
-  [".claude/lunamill.yaml", LOCK, ".claude/lunamill.choices.yaml", DEPS].map(
-    (path) => read(root, path),
+  [".lunamill/config.yaml", LOCK, ".lunamill/choices.yaml", DEPS].map((path) =>
+    read(root, path),
   );
 
 const addSummary = () => [
-  `${NODE} at ${short()}, from November 20, would change these settings here:`,
+  `${NODE} at ${short()}, from November 20, would change this config here:`,
   "",
   "  added",
   "    plugins.build.reviewers    + node-deps-reviewer",
@@ -210,7 +210,7 @@ const addSummary = () => [
   "    pr-review.rounds           2 → 3",
   `  disagrees with ${ACME}`,
   `    rules.small-change-lines   ${ACME}: 40   this preset: 30`,
-  "  replaced by your .claude/lunamill.yaml",
+  "  replaced by your .lunamill/config.yaml",
   "    commands.gate              yours: npm run check   this preset's: npm test",
   "",
   "  writes .claude/agents/node-deps-reviewer.md",
@@ -245,13 +245,13 @@ describe("lunamill preset add", () => {
       "  commands.gate: keep yours, or drop it and use this preset's? [keep/drop] keep",
       "",
       "Apply? [y/N] y",
-      `✓ Added ${NODE} to .claude/lunamill.yaml, pinned at ${short()} in .claude/lunamill.lock.`,
-      "✓ Wrote .claude/lunamill.choices.yaml.",
+      `✓ Added ${NODE} to .lunamill/config.yaml, pinned at ${short()} in .lunamill/config.lock.`,
+      "✓ Wrote .lunamill/choices.yaml.",
       "✓ Wrote .claude/agents/node-deps-reviewer.md.",
     ]);
     expect(r.code).toBe(0);
-    expect(read(root, ".claude/lunamill.yaml")).toBe(own([ACME, NODE], GATE));
-    expect(read(root, ".claude/lunamill.choices.yaml")).toContain(
+    expect(read(root, ".lunamill/config.yaml")).toBe(own([ACME, NODE], GATE));
+    expect(read(root, ".lunamill/choices.yaml")).toContain(
       `rules.small-change-lines: ${NODE}`,
     );
     expect(read(root, DEPS)).toBe("deps\n");
@@ -293,7 +293,7 @@ describe("lunamill preset add", () => {
   it("adds the name to presets as YAML writes it plain, after repository when it is the first", async () => {
     await setUp([]);
     await preset(["add", ACME], ["y"]);
-    expect(read(root, ".claude/lunamill.yaml")).toBe(
+    expect(read(root, ".lunamill/config.yaml")).toBe(
       own([]).replace(
         "repository: acme/billing\n",
         `repository: acme/billing\npresets:\n  - ${ACME}\n`,
@@ -304,7 +304,7 @@ describe("lunamill preset add", () => {
   it("records the earlier preset when its value is the answer", async () => {
     await setUp([ACME], GATE);
     await preset(["add", NODE], ["40", "keep", "y"]);
-    expect(read(root, ".claude/lunamill.choices.yaml")).toContain(
+    expect(read(root, ".lunamill/choices.yaml")).toContain(
       `rules.small-change-lines: ${ACME}`,
     );
   });
@@ -312,7 +312,7 @@ describe("lunamill preset add", () => {
   it("deletes your own value on drop", async () => {
     await setUp([ACME], GATE);
     await preset(["add", NODE], ["30", "drop", "y"]);
-    expect(read(root, ".claude/lunamill.yaml")).not.toContain("gate");
+    expect(read(root, ".lunamill/config.yaml")).not.toContain("gate");
   });
 
   it("asks again on an empty or unrecognized answer", async () => {
@@ -355,14 +355,14 @@ describe("lunamill preset add", () => {
     expect(r.code).toBe(0);
     expect(r.asked).toEqual([]);
     expect(r.out.slice(-2)).toEqual([
-      `✓ Added ${NODE} to .claude/lunamill.yaml, pinned at ${short()} in .claude/lunamill.lock.`,
+      `✓ Added ${NODE} to .lunamill/config.yaml, pinned at ${short()} in .lunamill/config.lock.`,
       "✓ Wrote .claude/agents/node-deps-reviewer.md.",
     ]);
-    expect(read(root, ".claude/lunamill.choices.yaml")).toBeNull();
+    expect(read(root, ".lunamill/choices.yaml")).toBeNull();
     expect(read(root, LOCK)).toMatch(
       /small-change-lines: 30 +# acme\/lunamill-config\/\/node, not chosen yet/,
     );
-    expect(read(root, ".claude/lunamill.yaml")).toMatch(
+    expect(read(root, ".lunamill/config.yaml")).toMatch(
       /gate: \[ ?npm run check ?\]/,
     );
   });
@@ -380,7 +380,7 @@ describe("lunamill preset add", () => {
     await setUp([ACME], GATE);
     const r = await preset(["add", NODE, "--dry-run"], [], { terminal: false });
     expect(r.looks).toEqual([
-      `{name:${NODE}} at ${short()}, from November 20, would change these settings here:`,
+      `{name:${NODE}} at ${short()}, from November 20, would change this config here:`,
       "",
       "  {heading:added}",
       "    {name:plugins.build.reviewers}    {good:+ node-deps-reviewer}",
@@ -389,7 +389,7 @@ describe("lunamill preset add", () => {
       "    {name:pr-review.rounds}           {skip:2} → {name:3}",
       `  {heading:disagrees with ${ACME}}`,
       `    {name:rules.small-change-lines}   ${ACME}: 40   this preset: 30`,
-      "  {heading:replaced by your .claude/lunamill.yaml}",
+      "  {heading:replaced by your .lunamill/config.yaml}",
       "    {name:commands.gate}              yours: npm run check   this preset's: npm test",
       "",
       "  {name:writes} .claude/agents/node-deps-reviewer.md",
@@ -414,13 +414,13 @@ describe("lunamill preset add", () => {
 
   it("says to run lunamill init when there are no settings", async () => {
     await setUp([ACME]);
-    rmSync(join(root, ".claude/lunamill.yaml"));
+    rmSync(join(root, ".lunamill/config.yaml"));
 
     const r = await preset(["add", NODE]);
 
     expect(r.code).toBe(1);
     expect(r.err).toEqual([
-      ".claude/lunamill.yaml is missing. Run: lunamill init",
+      ".lunamill/config.yaml is missing. Run: lunamill init",
     ]);
   });
 
@@ -523,7 +523,7 @@ describe("the heading of lunamill preset add's summary", () => {
       const commit = publish("acme/web", REPOS["acme/web"]!, date);
       const r = await preset(["add", "acme/web", "--dry-run"]);
       expect(r.out[0]).toBe(
-        `acme/web at ${commit.slice(0, 7)}, from ${day}, would change these settings here:`,
+        `acme/web at ${commit.slice(0, 7)}, from ${day}, would change this config here:`,
       );
     },
   );
@@ -591,7 +591,7 @@ describe("the runs lines of lunamill preset add's summary", () => {
 describe("lunamill preset add for a preset of another owner", () => {
   const SUMMARY = () => [
     `${BAR} is public, and foo is not this repository's owner.`,
-    `${BAR} at ${short("foo/presets")}, from November 20, would change these settings here:`,
+    `${BAR} at ${short("foo/presets")}, from November 20, would change this config here:`,
     "",
     "  added",
     "    plugins.build.reviewers   + bar-reviewer",
@@ -609,7 +609,7 @@ describe("lunamill preset add for a preset of another owner", () => {
       ...SUMMARY(),
       "",
       "Apply? [y/N] y",
-      `✓ Added ${BAR} to .claude/lunamill.yaml, pinned at ${short("foo/presets")} in .claude/lunamill.lock.`,
+      `✓ Added ${BAR} to .lunamill/config.yaml, pinned at ${short("foo/presets")} in .lunamill/config.lock.`,
       "✓ Wrote .claude/agents/bar-reviewer.md.",
     ]);
     expect(r.code).toBe(0);
@@ -705,15 +705,11 @@ describe("lunamill preset remove", () => {
   /** The docs' repository: both presets, 30 chosen over 40. */
   const both = async () => {
     await setUp([ACME, NODE]);
-    put(
-      root,
-      ".claude/lunamill.choices.yaml",
-      `rules.small-change-lines: ${NODE}\n`,
-    );
+    put(root, ".lunamill/choices.yaml", `rules.small-change-lines: ${NODE}\n`);
     await sync();
   };
   const SUMMARY = [
-    `Removing ${NODE} would change these settings here:`,
+    `Removing ${NODE} would change this config here:`,
     "",
     "  removed",
     "    plugins.build.reviewers    − node-deps-reviewer",
@@ -734,15 +730,15 @@ describe("lunamill preset remove", () => {
       ...SUMMARY,
       "",
       "Choose:",
-      `  rules.small-change-lines: use 40 from ${ACME}, or keep 30 in your .claude/lunamill.yaml? [40/30] 40`,
+      `  rules.small-change-lines: use 40 from ${ACME}, or keep 30 in your .lunamill/config.yaml? [40/30] 40`,
       "",
       "Apply? [y/N] y",
-      `✓ Removed ${NODE} from .claude/lunamill.yaml and .claude/lunamill.lock.`,
-      "✓ Removed 1 choice from .claude/lunamill.choices.yaml.",
+      `✓ Removed ${NODE} from .lunamill/config.yaml and .lunamill/config.lock.`,
+      "✓ Removed 1 choice from .lunamill/choices.yaml.",
       "✓ Deleted .claude/agents/node-deps-reviewer.md.",
     ]);
-    expect(read(root, ".claude/lunamill.yaml")).toBe(own([ACME]));
-    expect(read(root, ".claude/lunamill.choices.yaml")).toBeNull();
+    expect(read(root, ".lunamill/config.yaml")).toBe(own([ACME]));
+    expect(read(root, ".lunamill/choices.yaml")).toBeNull();
     expect(read(root, DEPS)).toBeNull();
     expect(pinsOf(read(root, LOCK), load).map((p) => p.name)).toEqual([ACME]);
   });
@@ -754,8 +750,8 @@ describe("lunamill preset remove", () => {
     const r = await preset(["remove", NODE, "--yes"]);
     expect(r).toMatchObject({ code: 0, err: [], git: [] });
     expect(r.out.slice(-3)).toEqual([
-      `✓ Removed ${NODE} from .claude/lunamill.yaml and .claude/lunamill.lock.`,
-      "✓ Removed 1 choice from .claude/lunamill.choices.yaml.",
+      `✓ Removed ${NODE} from .lunamill/config.yaml and .lunamill/config.lock.`,
+      "✓ Removed 1 choice from .lunamill/choices.yaml.",
       "✓ Deleted .claude/agents/node-deps-reviewer.md.",
     ]);
   });
@@ -764,38 +760,36 @@ describe("lunamill preset remove", () => {
     await setUp([ACME, NODE]);
     put(
       root,
-      ".claude/lunamill.choices.yaml",
+      ".lunamill/choices.yaml",
       `rules.small-change-lines: ${NODE}\nplugins.build.reviewers.x: ${NODE}\n`,
     );
     let r = await preset(["remove", NODE, "--yes"]);
-    expect(r.out).toContain(
-      "✓ Removed 2 choices from .claude/lunamill.choices.yaml.",
-    );
+    expect(r.out).toContain("✓ Removed 2 choices from .lunamill/choices.yaml.");
     r = await preset(["remove", ACME, "--yes"]);
     expect(r.out.filter((l) => l.startsWith("✓"))).toEqual([
-      `✓ Removed ${ACME} from .claude/lunamill.yaml and .claude/lunamill.lock.`,
+      `✓ Removed ${ACME} from .lunamill/config.yaml and .lunamill/config.lock.`,
       "✓ Deleted .claude/agents/acme-security-reviewer.md.",
     ]);
   });
 
   it("takes out a name the lock never pinned, whatever its shape, changing no setting", async () => {
     await setUp([ACME]);
-    put(root, ".claude/lunamill.yaml", own([ACME, '"@acme/factory-preset"']));
+    put(root, ".lunamill/config.yaml", own([ACME, '"@acme/factory-preset"']));
     const r = await preset(["remove", "@acme/factory-preset", "--yes"]);
     expect(r).toMatchObject({ code: 0, err: [] });
     expect(r.out).toEqual([
-      "Removing @acme/factory-preset would change these settings here:",
+      "Removing @acme/factory-preset would change this config here:",
       "",
-      "✓ Removed @acme/factory-preset from .claude/lunamill.yaml and .claude/lunamill.lock.",
+      "✓ Removed @acme/factory-preset from .lunamill/config.yaml and .lunamill/config.lock.",
     ]);
-    expect(read(root, ".claude/lunamill.yaml")).toBe(own([ACME]));
+    expect(read(root, ".lunamill/config.yaml")).toBe(own([ACME]));
   });
 
   it("has red signs, dim old values, and bold new ones in its summary", async () => {
     await both();
     const r = await preset(["remove", NODE, "--dry-run"]);
     expect(r.looks).toEqual([
-      `Removing {name:${NODE}} would change these settings here:`,
+      `Removing {name:${NODE}} would change this config here:`,
       "",
       "  {heading:removed}",
       "    {name:plugins.build.reviewers}    {bad:− node-deps-reviewer}",
@@ -810,19 +804,19 @@ describe("lunamill preset remove", () => {
     ]);
   });
 
-  it("writes the kept value into .claude/lunamill.yaml", async () => {
+  it("writes the kept value into .lunamill/config.yaml", async () => {
     await both();
     await preset(["remove", NODE], ["30", "y"]);
-    expect(read(root, ".claude/lunamill.yaml")).toMatch(
+    expect(read(root, ".lunamill/config.yaml")).toMatch(
       /small-change-lines: 30/,
     );
   });
 
-  it("takes the remaining preset's value with --yes, writing nothing into .claude/lunamill.yaml", async () => {
+  it("takes the remaining preset's value with --yes, writing nothing into .lunamill/config.yaml", async () => {
     await both();
     const r = await preset(["remove", NODE, "--yes"], [], { terminal: false });
     expect(r.code).toBe(0);
-    expect(read(root, ".claude/lunamill.yaml")).not.toContain(
+    expect(read(root, ".lunamill/config.yaml")).not.toContain(
       "small-change-lines",
     );
     expect(read(root, LOCK)).toMatch(
@@ -873,11 +867,7 @@ describe("lunamill preset choices and choose", () => {
       },
     });
     for (const name of [ACME, NODE]) pin(root, name, commit);
-    put(
-      root,
-      ".claude/lunamill.choices.yaml",
-      `rules.small-change-lines: ${NODE}\n`,
-    );
+    put(root, ".lunamill/choices.yaml", `rules.small-change-lines: ${NODE}\n`);
     await sync();
   };
 
@@ -893,10 +883,10 @@ describe("lunamill preset choices and choose", () => {
       `  2) 30  ${NODE}     ← applies now`,
       "  choose [1/2, Enter keeps it]: ",
       "",
-      "wrote .claude/lunamill.choices.yaml",
-      "wrote .claude/lunamill.lock",
+      "wrote .lunamill/choices.yaml",
+      "wrote .lunamill/config.lock",
     ]);
-    expect(read(root, ".claude/lunamill.choices.yaml")).toContain(
+    expect(read(root, ".lunamill/choices.yaml")).toContain(
       `pr-review.rounds: ${NODE}`,
     );
   });
@@ -927,7 +917,7 @@ describe("lunamill preset choices and choose", () => {
       "": { settings: "version: 1\n", agents: { shared: "root\n" } },
       node: { settings: "version: 1\n", agents: { shared: "node\n" } },
     });
-    put(root, ".claude/lunamill.yaml", own(["acme/two", "acme/two//node"]));
+    put(root, ".lunamill/config.yaml", own(["acme/two", "acme/two//node"]));
     for (const name of ["acme/two", "acme/two//node"]) pin(root, name, commit);
     await sync();
     const r = await preset(["choices"], [], { terminal: false });
@@ -961,7 +951,7 @@ describe("lunamill preset choices and choose", () => {
   it("writes the choices file as one line a choice, under its comment", async () => {
     await disagree();
     await preset(["choose", "pr-review.rounds", ACME]);
-    expect(read(root, ".claude/lunamill.choices.yaml")).toBe(
+    expect(read(root, ".lunamill/choices.yaml")).toBe(
       [
         "# Written by `lunamill preset add`, `remove`, and `choices`: which preset",
         "# wins where two presets set the same thing. Change it with",
@@ -1101,7 +1091,7 @@ describe("lunamill preset check", () => {
         "lunamill-preset.yaml: repository: a preset can't set this. Remove it, and set it in each repository that wants it",
         "lunamill-preset.yaml: merge.automatic.allow: a preset can't set this. Remove it, and set it in each repository that wants it",
         "lunamill-preset.yaml: presets: a preset can't name another preset. Remove it, and list each preset in the repositories that use this one",
-        "lunamill-preset.yaml: plugins.build.reviewers[0]: off: only .claude/lunamill.yaml can leave a plugin out. Remove it: only a repository can leave a plugin out",
+        "lunamill-preset.yaml: plugins.build.reviewers[0]: off: only .lunamill/config.yaml can leave a plugin out. Remove it: only a repository can leave a plugin out",
         "lunamill-preset.yaml: cloud.max-minutes.build: must be a whole number above zero",
       ]);
       expect(r.code).toBe(1);
@@ -1324,11 +1314,7 @@ describe("lunamill preset changes", () => {
     },
   ) => {
     await setUp([ACME, NODE], GATE);
-    put(
-      root,
-      ".claude/lunamill.choices.yaml",
-      `rules.small-change-lines: ${NODE}\n`,
-    );
+    put(root, ".lunamill/choices.yaml", `rules.small-change-lines: ${NODE}\n`);
     await sync();
     before = read(root, LOCK)!;
     const commit = publish(REPO, {
@@ -1375,7 +1361,7 @@ describe("lunamill preset changes", () => {
       "",
       "Doesn't apply here:",
       `- rules.small-change-lines: 40 → 35, but you chose ${NODE}'s 30`,
-      "- commands.gate, which your .claude/lunamill.yaml sets",
+      "- commands.gate, which your .lunamill/config.yaml sets",
       "",
       "To choose, on this branch:",
       "  lunamill preset choices",
@@ -1444,7 +1430,7 @@ describe("lunamill doctor's preset lines", () => {
     await setUp([ACME]);
     put(
       root,
-      ".claude/lunamill.yaml",
+      ".lunamill/config.yaml",
       own([ACME], ["pr-review:", "  rounds: 4"]),
     );
     expect(
@@ -1452,7 +1438,7 @@ describe("lunamill doctor's preset lines", () => {
     ).toEqual([
       {
         state: "fail",
-        text: ".claude/lunamill.yaml changed since the last sync. Run: lunamill sync",
+        text: ".lunamill/config.yaml changed since the last sync. Run: lunamill sync",
       },
       { state: "pass", text: `${ACME} is pinned at ${short()}` },
     ]);
@@ -1475,7 +1461,7 @@ describe("lunamill preset add --in", () => {
     expect(r.out).toContainEqual(
       expect.stringContaining("pytest, at the gate, in services/*"),
     );
-    expect(read(root, ".claude/lunamill.yaml")).toContain(
+    expect(read(root, ".lunamill/config.yaml")).toContain(
       `  - name: ${OTHER}\n    in: services/*`,
     );
   });

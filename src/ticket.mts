@@ -656,7 +656,7 @@ async function moveToReady(issue: Key, d: Ctx) {
   const ref = d.tickets.ref(issue);
   const found = await d.tickets.read(issue);
   if (found.finishedAt !== null) throw new Error(`${ref} is closed.`);
-  if (d.board === null) throw new Error("The settings name no board.");
+  if (d.board === null) throw new Error("The config names no board.");
   const ready = d.config.columns.Ready?.[0] ?? null;
   if (ready === null)
     throw new Error(

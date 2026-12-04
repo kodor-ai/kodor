@@ -2,7 +2,7 @@
 // the package into the repository, the two workflow files that call the
 // Lunamill's own workflows, the agents and skills its presets ship, its hook
 // entries into `.claude/settings.json`, the rules' import into `CLAUDE.md`,
-// and `.claude/lunamill.lock`: Lunamill's version, the commit each preset
+// and `.lunamill/config.lock`: Lunamill's version, the commit each preset
 // is pinned to, the settings in effect, and the files it wrote. Every other
 // command reads the settings from the lock.
 //
@@ -52,7 +52,7 @@ import {
   PresetsError,
   type Resolved,
   type Settings,
-  SETTINGS_FILE,
+  CONFIG_FILE,
 } from "./config.mts";
 import {
   CHOICES_FILE,
@@ -81,15 +81,21 @@ import {
   NoDefaultBranch,
 } from "./lib/default-branch.mts";
 import * as say from "./lib/output.mts";
+import { moveOldLayout, readEither } from "./lib/old-layout.mts";
+import {
+  IMPORT_LINE,
+  LOCK_FILE as LOCK,
+  APPROVAL_POLICIES,
+  RULES_FILE,
+} from "./lib/layout.mts";
 
 /** The package's own folder: the parent of `src/`, or of `dist/` once
  * compiled. */
 export const PACKAGE = dirname(dirname(fileURLToPath(import.meta.url)));
 
-export const LOCK = ".claude/lunamill.lock";
+export { IMPORT_LINE, LOCK_FILE as LOCK } from "./lib/layout.mts";
 export const SETTINGS_JSON = ".claude/settings.json";
 export const CLAUDE_MD = "CLAUDE.md";
-export const IMPORT_LINE = "@.claude/lunamill/rules.md";
 const LAUNCHER = "bin/lunamill.js";
 
 const DEPENDABOT = ".github/dependabot.yml";
@@ -238,8 +244,8 @@ export function copies(pkg: string, s: Settings, has: Has): [string, string][] {
   };
   add("skills", ".claude/skills");
   add("agents", ".claude/agents");
-  add("approval-policies", ".claude/approval-policies");
-  out.push(["rules.md", ".claude/lunamill/rules.md"]);
+  add("approval-policies", APPROVAL_POLICIES);
+  out.push(["rules.md", RULES_FILE]);
   out.push(["review.md", ".github/lunamill-review.md"]);
   return out;
 }
@@ -550,7 +556,7 @@ export function lockText(l: LockParts): string {
   const replaced = Object.entries(l.overridden);
   return [
     "# Written by `lunamill sync`: Lunamill's version, the presets, the",
-    "# settings in effect, and the files it wrote. Do not edit.",
+    "# config in effect, and the files it wrote. Do not edit.",
     `version: ${l.version}`,
     ...l.presets,
     `settings-hash: ${l.hash}`,
@@ -787,6 +793,7 @@ export async function main(
   },
 ): Promise<number> {
   const check = argv.includes("--check");
+  if (!check) for (const line of moveOldLayout(d.root)) d.out(say.text(line));
   const againstAt = argv.indexOf("--against");
   const against = againstAt < 0 ? null : argv[againstAt + 1];
   if (againstAt >= 0 && (!check || !against)) {
@@ -822,7 +829,7 @@ export async function main(
     d.err(
       say.mark(
         "fail",
-        `repository: ${SETTINGS_FILE} says ${repository}, and this pull request is in ${d.pullIn}. Change the line and run lunamill sync.`,
+        `repository: ${CONFIG_FILE} says ${repository}, and this pull request is in ${d.pullIn}. Change the line and run lunamill sync.`,
       ),
     );
     return 1;
@@ -844,7 +851,12 @@ export async function main(
     const faults = pinFaults(
       fetch,
       r.presets,
-      pinsOf(d.show?.(against, LOCK) ?? null, load),
+      pinsOf(
+        d.show
+          ? (readEither((p) => d.show!(against, p), LOCK)?.text ?? null)
+          : null,
+        load,
+      ),
       load,
       argv.includes("--public")
         ? (pin) =>
@@ -871,14 +883,14 @@ export async function main(
   const differ = differences(d.root, p);
   if (check) {
     if (differ.length === 0) {
-      d.out(say.mark("ok", "Lunamill's files match the settings."));
+      d.out(say.mark("ok", "Lunamill's files match the config."));
       return 0;
     }
     const n = differ.length;
     d.err(
       say.mark(
         "fail",
-        `${n} of Lunamill's files ${n === 1 ? "doesn't" : "don't"} match the settings:`,
+        `${n} of Lunamill's files ${n === 1 ? "doesn't" : "don't"} match the config:`,
       ),
     );
     for (const path of differ) d.err(say.text(`  ${path}`));
@@ -910,7 +922,7 @@ export async function main(
   }
   if (differ.length === 0 && d.announce)
     d.out(
-      say.text("Lunamill's files already match the settings. Nothing changed."),
+      say.text("Lunamill's files already match the config. Nothing changed."),
     );
   return 0;
 }

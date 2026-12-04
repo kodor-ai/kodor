@@ -30,7 +30,7 @@ type a short list of patterns, such as `docs/**`.
   can't change how it is judged. [Merge](../workflow/merge.md) says who
   merges what.
 
-## Its settings
+## Its config
 
 ```yaml
 merge:
@@ -43,7 +43,7 @@ merge:
       - node scripts/public-api-changed.mts # your own check: exits 0 to let it merge
 ```
 
-[`merge.automatic`](../reference/settings/merge.md#mergeautomatic) has every
+[`merge.automatic`](../reference/config/merge.md#mergeautomatic) has every
 key, and each reason a held pull request gives.
 
 ## When something goes wrong

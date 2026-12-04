@@ -1446,7 +1446,7 @@ describe("what the skills run in place of the code host's and the runner's own t
       const error = vi.spyOn(console, "error").mockImplementation(() => {});
       const { d, asked } = uncovered(FILES);
       const line =
-        "✗ repository: .claude/lunamill.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.";
+        "✗ repository: .lunamill/config.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.";
 
       expect(
         await main(["uncovered"], {

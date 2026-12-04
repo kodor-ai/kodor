@@ -81,7 +81,7 @@ lunamill build 12
 ```
 
 Or move it to Ready, where
-[`builds.trigger`](../reference/settings/builds.md#builds) isn't `manual`.
+[`builds.trigger`](../reference/config/builds.md#builds) isn't `manual`.
 Each repository gets its own
 [build in the cloud](../cloud/cloud-builds.md#what-a-build-in-the-cloud-does),
 started once the one before opens its pull request.
@@ -104,13 +104,13 @@ Review verdict   Waits for acme/api#88 to merge        pending
 
 Both update within minutes of `acme/api#88` merging. "Review verdict"
 holds the merge only where the automated review,
-[`pr-review`](../reference/settings/pr-review.md#pr-review), is on and the
+[`pr-review`](../reference/config/pr-review.md#pr-review), is on and the
 repository has the token under
 [What you need](#what-you-need). Elsewhere, "Merge order" only tells you
 when it's time.
 
 These pull requests never merge themselves, whatever
-[`merge.automatic`](../reference/settings/merge.md#mergeautomatic) allows.
+[`merge.automatic`](../reference/config/merge.md#mergeautomatic) allows.
 
 ## When it's done
 

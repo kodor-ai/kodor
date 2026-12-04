@@ -15,7 +15,11 @@ import {
   type BoardConfig,
   type Deps as BoardDeps,
 } from "../src/board.mts";
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import {
+  defaultDeps,
   main as configMain,
   parseSettings,
   settingsPath,
@@ -192,13 +196,13 @@ describe("tickets.columns and tickets.fields in the settings", () => {
     ["null columns", { columns: null }],
   ])("requires tickets.columns with a board, given %s", (_name, tickets) => {
     expect(() => parse(bare(tickets))).toThrow(
-      ".claude/lunamill.yaml: tickets.columns: is required with tickets.board: run lunamill init to choose which of board 3's columns shows each state",
+      ".lunamill/config.yaml: tickets.columns: is required with tickets.board: run lunamill init to choose which of board 3's columns shows each state",
     );
   });
 
   it("names every state left out, in the states' order, with the Oxford comma", () => {
     expect(() => parse(bare(without("done", "building")))).toThrow(
-      ".claude/lunamill.yaml: tickets.columns: building and done have no column: give each a column, a list of columns, or none, or run lunamill init to choose them",
+      ".lunamill/config.yaml: tickets.columns: building and done have no column: give each a column, a list of columns, or none, or run lunamill init to choose them",
     );
     expect(() => parse(bare(without("done", "refining", "building")))).toThrow(
       "tickets.columns: refining, building, and done have no column: give each",
@@ -207,7 +211,7 @@ describe("tickets.columns and tickets.fields in the settings", () => {
 
   it("words one state left out on its own", () => {
     expect(() => parse(bare(without("review")))).toThrow(
-      ".claude/lunamill.yaml: tickets.columns: review has no column: give it a column, a list of columns, or none, or run lunamill init to choose it",
+      ".lunamill/config.yaml: tickets.columns: review has no column: give it a column, a list of columns, or none, or run lunamill init to choose it",
     );
   });
 
@@ -367,11 +371,30 @@ describe("tickets.columns and tickets.fields in the settings", () => {
     expect([outA, outB, outC]).toEqual([["Ready for dev"], ["Done"], ["none"]]);
   });
 
-  it("reads the settings from LUNAMILL_SETTINGS in place of the repository's file", () => {
-    expect(settingsPath("/repo", { LUNAMILL_SETTINGS: "/tmp/s.yaml" })).toBe(
+  it("reads the settings from LUNAMILL_CONFIG in place of the repository's file", () => {
+    expect(settingsPath("/repo", { LUNAMILL_CONFIG: "/tmp/s.yaml" })).toBe(
       "/tmp/s.yaml",
     );
-    expect(settingsPath("/repo", {})).toBe("/repo/.claude/lunamill.yaml");
+    expect(settingsPath("/repo", {})).toBe("/repo/.lunamill/config.yaml");
+  });
+
+  it("reads the file LUNAMILL_CONFIG names, and no longer LUNAMILL_SETTINGS", () => {
+    const dir = mkdtempSync(join(tmpdir(), "lunamill-config-env-"));
+    try {
+      const file = join(dir, "try.yaml");
+      writeFileSync(file, "version: 1\n");
+      expect(defaultDeps(dir, { LUNAMILL_CONFIG: file }).readFile()).toBe(
+        "version: 1\n",
+      );
+      expect(settingsPath(dir, { LUNAMILL_SETTINGS: file })).toBe(
+        join(dir, ".lunamill/config.yaml"),
+      );
+      expect(() =>
+        defaultDeps(dir, { LUNAMILL_SETTINGS: file }).readFile(),
+      ).toThrow(/ENOENT/);
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 });
 
@@ -1265,22 +1288,22 @@ describe("a state with a list of columns", () => {
     [
       "a list for ready",
       { ready: ["Ready", "Go"] },
-      ".claude/lunamill.yaml: tickets.columns.ready: must be one column, or none: only a ticket you approved goes there",
+      ".lunamill/config.yaml: tickets.columns.ready: must be one column, or none: only a ticket you approved goes there",
     ],
     [
       "an empty list",
       { review: [] },
-      ".claude/lunamill.yaml: tickets.columns.review: must name at least one column",
+      ".lunamill/config.yaml: tickets.columns.review: must name at least one column",
     ],
     [
       "a listed name another state names",
       { backlog: "Todo", review: ["Code review", "todo"] },
-      ".claude/lunamill.yaml: tickets.columns.review: names the same column as backlog",
+      ".lunamill/config.yaml: tickets.columns.review: names the same column as backlog",
     ],
     [
       "a name twice in one list",
       { review: ["QA", "Code review", "qa"] },
-      ".claude/lunamill.yaml: tickets.columns.review: names qa twice",
+      ".lunamill/config.yaml: tickets.columns.review: names qa twice",
     ],
   ])("rejects %s, in the words the issue gives", (_name, columns, message) => {
     expect(() =>

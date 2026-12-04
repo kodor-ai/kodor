@@ -465,10 +465,10 @@ describe("moving a preset's pin in the lock", () => {
       ...BASE,
       node: { settings: "version: 1\n" },
     });
-    const before = read(root, ".claude/lunamill.lock")!;
+    const before = read(root, ".lunamill/config.lock")!;
     put(
       root,
-      ".claude/lunamill.lock",
+      ".lunamill/config.lock",
       `version: 1.2.3\n${before}files:\n  - a\n`,
     );
     const next = publish(REPO, {
@@ -490,7 +490,7 @@ describe("moving a preset's pin in the lock", () => {
       settings: { "pr-review": { rounds: 4 } },
       files: { ".claude/agents/a.md": fileHash("two\n") },
     });
-    const text = read(root, ".claude/lunamill.lock")!;
+    const text = read(root, ".lunamill/config.lock")!;
     const pins = pinsOf(text, load);
     expect(pins.map((p) => p.name)).toEqual([ACME, NODE]);
     expect(pins[0]).toEqual(moved);
@@ -503,7 +503,7 @@ describe("moving a preset's pin in the lock", () => {
     root = repo(own([ACME]));
     const commit = publish(REPO, BASE);
     await movePins(root, [{ name: ACME, commit }], fetching());
-    expect(pinsOf(read(root, ".claude/lunamill.lock"), load)).toEqual([
+    expect(pinsOf(read(root, ".lunamill/config.lock"), load)).toEqual([
       pinAt(fetching(), ACME, commit, load),
     ]);
   });
@@ -511,7 +511,7 @@ describe("moving a preset's pin in the lock", () => {
   it("leaves the lock as it was when one of several is not valid", async () => {
     root = repo(own([ACME, NODE]));
     install(root, REPO, { ...BASE, node: { settings: "version: 1\n" } });
-    const before = read(root, ".claude/lunamill.lock");
+    const before = read(root, ".lunamill/config.lock");
     const commit = publish(REPO, {
       "": { settings: "version: 1\npr-review:\n  rounds: 4\n" },
       node: { settings: "version: 1\npr-review:\n  rounds: zero\n" },
@@ -530,12 +530,12 @@ describe("moving a preset's pin in the lock", () => {
         `${NODE}: pr-review.rounds: must be a whole number above zero`,
       ),
     );
-    expect(read(root, ".claude/lunamill.lock")).toBe(before);
+    expect(read(root, ".lunamill/config.lock")).toBe(before);
   });
 });
 
 describe("what is wrong with a lock's pins beside the base lock's", () => {
-  const LOCK = ".claude/lunamill.lock";
+  const LOCK = ".lunamill/config.lock";
   const setUp = () => {
     root = repo(own([ACME]));
     install(root, REPO, BASE);
@@ -588,7 +588,7 @@ describe("what is wrong with a lock's pins beside the base lock's", () => {
       expect(
         pinFaults(fetching(), [{ ...pinned!, ...change }], [], load),
       ).toEqual([
-        `.claude/lunamill.lock: ${ACME} at ${pinned!.commit.slice(0, 7)} does not match what that commit holds. Run: lunamill update`,
+        `.lunamill/config.lock: ${ACME} at ${pinned!.commit.slice(0, 7)} does not match what that commit holds. Run: lunamill update`,
       ]);
     },
   );
@@ -598,7 +598,7 @@ describe("what is wrong with a lock's pins beside the base lock's", () => {
     expect(
       pinFaults(fetching(), [{ ...pinned!, name: `${REPO}//go` }], [], load),
     ).toEqual([
-      `.claude/lunamill.lock: ${REPO}//go at ${pinned!.commit.slice(0, 7)} does not match what that commit holds. Run: lunamill update`,
+      `.lunamill/config.lock: ${REPO}//go at ${pinned!.commit.slice(0, 7)} does not match what that commit holds. Run: lunamill update`,
     ]);
   });
 
@@ -613,7 +613,7 @@ describe("what is wrong with a lock's pins beside the base lock's", () => {
       expect(
         pinFaults(fetching(), [{ ...pins[0]!, ...change }], pins, load),
       ).toEqual([
-        `.claude/lunamill.lock: the settings or files recorded for ${ACME} changed, and its commit did not. Restore the lock from the default branch, then run: lunamill sync`,
+        `.lunamill/config.lock: the config or files recorded for ${ACME} changed, and its commit did not. Restore the lock from the default branch, then run: lunamill sync`,
       ]);
     },
   );
@@ -629,7 +629,7 @@ describe("what is wrong with a lock's pins beside the base lock's", () => {
     );
     expect(faults).toHaveLength(1);
     expect(faults[0]).toMatch(
-      /^\.claude\/lunamill\.lock: acme\/lunamill-config at 0123456 could not be read to check it: fatal: /,
+      /^\.lunamill\/config\.lock: acme\/lunamill-config at 0123456 could not be read to check it: fatal: /,
     );
   });
 
@@ -690,6 +690,6 @@ describe("a file at a revision of the repository", () => {
     });
     const dir = remoteOf("acme/base-lock");
     expect(fileAt(dir, commit, "lunamill-preset.yaml")).toBe("version: 1\n");
-    expect(fileAt(dir, commit, ".claude/lunamill.lock")).toBeNull();
+    expect(fileAt(dir, commit, ".lunamill/config.lock")).toBeNull();
   });
 });

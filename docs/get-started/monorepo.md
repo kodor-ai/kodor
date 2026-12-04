@@ -6,13 +6,13 @@ packages under `packages/` and Python services under `services/`. A
 runs that package's checks, not every package's.
 
 Set Lunamill up once, at the root, with the [quick start](quick-start.md).
-Then change its [`commands`](../reference/settings/commands.md#commands)
+Then change its [`commands`](../reference/config/commands.md#commands)
 ([Your commands](commands.md)) as below.
 
 **If your monorepo has Nx, Turborepo, or Pants,** make your
-[gate](../reference/settings/commands.md#commandsgate) one
+[gate](../reference/config/commands.md#commandsgate) one
 command that asks it what changed, given
-[`$BASE`](../reference/settings/commands.md#commands-for-some-folders),
+[`$BASE`](../reference/config/commands.md#commands-for-some-folders),
 the commit your branch started from, and skip the steps below:
 
 ```yaml
@@ -28,7 +28,7 @@ empty: run the fetch command that line prints, and run the gate again.
 
 ## 1. Write each package's commands
 
-Replace your [`commands.gate`](../reference/settings/commands.md#commandsgate)
+Replace your [`commands.gate`](../reference/config/commands.md#commandsgate)
 with a command for each kind of package:
 
 ```yaml
@@ -69,13 +69,13 @@ $ lunamill config check
     docs/                9 files
     tsconfig.base.json
   Add each to commands.ignore, or to the files of the gate commands it affects.
-✓ The settings are valid.
+✓ The config is valid.
 ```
 
 For each, add it to the `files` of the commands it could break, such as
 `tsconfig.base.json` to `npm test`'s. List one no check needs, such as
 `docs/**`, under
-[`commands.ignore`](../reference/settings/commands.md#commandsignore). If
+[`commands.ignore`](../reference/config/commands.md#commandsignore). If
 you're not sure, leave it: every command runs, which is slow but misses
 nothing.
 
@@ -88,7 +88,7 @@ commands:
 
 **It worked when** `lunamill config check` lists only files you chose to
 leave, and `lunamill gate --all`, which runs every command once, ends with
-`✓ Every gate command passed.` Commit `.claude/lunamill.yaml`.
+`✓ Every gate command passed.` Commit `.lunamill/config.yaml`.
 
 ## What runs from then on
 
@@ -102,21 +102,21 @@ commands.gate: 2 of 71 run, for the 3 files changed since origin/main
 - 69 left out, since this change touches none of their files: lunamill gate --dry-run lists each
 ```
 
-A change to `.claude/lunamill.yaml` runs every command, so a new one is
+A change to `.lunamill/config.yaml` runs every command, so a new one is
 tried in the pull request that adds it.
-[Commands for some folders](../reference/settings/commands.md#commands-for-some-folders)
+[Commands for some folders](../reference/config/commands.md#commands-for-some-folders)
 has every rule.
 
-## The other settings
+## The other keys
 
 Split these only when your packages need different ones:
 
-- [`commands.test-one`](../reference/settings/commands.md#commandstest-one),
-  [`commands.end-to-end`](../reference/settings/commands.md#commandsend-to-end),
-  [`commands.coverage`](../reference/settings/commands.md#commandscoverage),
-  and [`commands.relock`](../reference/settings/commands.md#commandsrelock)
+- [`commands.test-one`](../reference/config/commands.md#commandstest-one),
+  [`commands.end-to-end`](../reference/config/commands.md#commandsend-to-end),
+  [`commands.coverage`](../reference/config/commands.md#commandscoverage),
+  and [`commands.relock`](../reference/config/commands.md#commandsrelock)
   take items with `in`, as the gate does.
-- [`site`](../reference/settings/site.md#site) lists a site for each web
+- [`site`](../reference/config/site.md#site) lists a site for each web
   app.
 - A [preset](../concepts/presets.md) written for one package applies to
   each with `lunamill preset add NAME --in 'services/*'`.

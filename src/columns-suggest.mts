@@ -189,7 +189,7 @@ export type SuggestDeps = {
 };
 
 const AGAIN_OR_WRITE =
-  "write tickets.columns in .claude/lunamill.yaml yourself.";
+  "write tickets.columns in .lunamill/config.yaml yourself.";
 
 /** The board's columns, as init's first line about them says. */
 export const boardLine = (board: number, columns: readonly string[]) =>
@@ -437,7 +437,7 @@ export async function askReady(
       "Builds from the board start when a ticket moves to the ready column,",
     ),
   );
-  d.out(say.text("and your settings give ready no column."));
+  d.out(say.text("and your config gives ready no column."));
   for (;;) {
     const v = await d.ask.select("Which column shows ready?", [
       ...o.columns.map((c) => ({ name: c, value: `column:${c}` })),
@@ -522,9 +522,7 @@ export async function fillColumns(
   const lines = (m: Mapping) => written(m).filter(([k]) => missing.includes(k));
   d.out(say.BLANK);
   if (!asks.length) {
-    d.out(
-      say.text(`Your settings give no column to ${listed(missing, "or")}.`),
-    );
+    d.out(say.text(`Your config gives no column to ${listed(missing, "or")}.`));
     d.out(
       say.text(`Board ${o.board} has a column of Lunamill's name for each:`),
     );
@@ -533,7 +531,7 @@ export async function fillColumns(
     return lines(mapping);
   }
   for (const [k, why] of asks) {
-    d.out(say.text(`Your settings give no column to ${k}, and ${why}.`));
+    d.out(say.text(`Your config gives no column to ${k}, and ${why}.`));
     for (;;) {
       const choice = choiceOf(
         await pickColumn(

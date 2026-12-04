@@ -21,7 +21,7 @@ builds:
   trigger: own-server # start a build when a ticket moves to Ready, through the poller you host
 ```
 
-Run the image at the `version:` of your `.claude/lunamill.lock`, with the
+Run the image at the `version:` of your `.lunamill/config.lock`, with the
 two variables [What it reads](builds-from-the-board.md#what-it-reads)
 names. `LUNAMILL_BOARD_TOKEN` is a classic token with `repo`, `project`,
 and `workflow` ([Secrets](../security/credentials.md#secrets)). On your
@@ -38,7 +38,7 @@ docker run \
   ghcr.io/lunamill-ai/lunamill-poller:0.2.0
 ```
 
-**It worked when** its log shows `settings from .claude/lunamill.lock on main:`
+**It worked when** its log shows `config from .lunamill/config.lock on main:`
 with your board, then its hourly heartbeat with the number of Ready
 tickets.
 
@@ -55,7 +55,7 @@ each new version of the image comes as a pull request.
 
 ### Stop hosting it
 
-Set [`builds.trigger`](../reference/settings/builds.md#builds) to another
+Set [`builds.trigger`](../reference/config/builds.md#builds) to another
 value first, then stop the poller and delete its `LUNAMILL_` variables.
 
 ## How it works

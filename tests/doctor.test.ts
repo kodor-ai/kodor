@@ -695,9 +695,9 @@ describe("lunamill doctor", () => {
     const { run, printed } = doctor({});
     expect(await run()).toBe(0);
     expect(printed).toEqual([
-      "Settings and files",
-      "  ✓ The settings are valid",
-      "  ✓ Lunamill's files match the settings",
+      "Config and files",
+      "  ✓ The config is valid",
+      "  ✓ Lunamill's files match the config",
       "  ✓ Lunamill 0.2.0, the newest release",
       "  - commands.gate is not set: a build cannot finish until it is",
       "",
@@ -741,9 +741,9 @@ describe("lunamill doctor", () => {
     });
     expect(await run()).toBe(0);
     expect(printed).toEqual([
-      "Settings and files",
-      "  ✓ The settings are valid",
-      "  ✓ Lunamill's files match the settings",
+      "Config and files",
+      "  ✓ The config is valid",
+      "  ✓ Lunamill's files match the config",
       "  ✓ Lunamill 0.2.0, the newest release",
       "",
       "GitHub",
@@ -760,7 +760,7 @@ describe("lunamill doctor", () => {
       "  - lunamill.yml is not on the default branch yet",
       "",
       "GitHub Issues",
-      "  ✓ Board 3 has every column the settings name",
+      "  ✓ Board 3 has every column the config names",
       "",
       "Claude Code",
       "  ✓ CLAUDE.md imports Lunamill's rules",
@@ -822,7 +822,7 @@ describe("lunamill doctor", () => {
     const { run, out } = doctor({ invalid: "tickets.board: must be a number" });
     expect(await run()).toBe(1);
     expect(out).toEqual([
-      "✗ The settings are valid: tickets.board: must be a number",
+      "✗ The config is valid: tickets.board: must be a number",
     ]);
   });
 
@@ -830,7 +830,7 @@ describe("lunamill doctor", () => {
     const { run, out } = doctor({ outOfStep: ["a", "b"] });
     expect(await run()).toBe(1);
     expect(out[1]).toBe(
-      "✗ Lunamill's files match the settings: 2 differ. Run lunamill sync",
+      "✗ Lunamill's files match the config: 2 differ. Run lunamill sync",
     );
   });
 
@@ -841,18 +841,18 @@ describe("lunamill doctor", () => {
     });
     expect(await run()).toBe(1);
     expect(out[1]).toBe(
-      "✗ Lunamill's files match the settings: Could not tell the default branch. Run: git remote set-head upstream --auto",
+      "✗ Lunamill's files match the config: Could not tell the default branch. Run: git remote set-head upstream --auto",
     );
   });
 
   it("fails with the line that names the repository, under one mark, when no remote is the settings' repository", async () => {
     const { run, out } = doctor({
       noDefaultBranch:
-        "✗ repository: .claude/lunamill.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.",
+        "✗ repository: .lunamill/config.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.",
     });
     expect(await run()).toBe(1);
     expect(out[1]).toBe(
-      "✗ Lunamill's files match the settings: repository: .claude/lunamill.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.",
+      "✗ Lunamill's files match the config: repository: .lunamill/config.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.",
     );
   });
 
@@ -904,14 +904,14 @@ describe("lunamill doctor", () => {
     );
   });
 
-  it("passes a board that has every column the settings name", async () => {
+  it("passes a board that has every column the config names", async () => {
     const r = doctor({
       raw: { tickets: { board: 3, columns: LUNAMILL_COLUMNS } },
       secrets: { LUNAMILL_BOARD_TOKEN: "x" },
       columns: SIX,
     });
     expect(await r.run()).toBe(0);
-    expect(r.out).toContain("✓ Board 3 has every column the settings name");
+    expect(r.out).toContain("✓ Board 3 has every column the config names");
   });
 
   it("fails a board that lacks a column, naming it", async () => {
@@ -940,7 +940,7 @@ describe("lunamill doctor", () => {
       });
     const all = board([...SIX, "QA"]);
     expect(await all.run()).toBe(0);
-    expect(all.out).toContain("✓ Board 3 has every column the settings name");
+    expect(all.out).toContain("✓ Board 3 has every column the config names");
     const lacking = board(SIX);
     expect(await lacking.run()).toBe(1);
     expect(lacking.out.find((l) => l.startsWith("✗ Board"))).toBe(
@@ -1331,7 +1331,7 @@ describe("lunamill doctor, the ticket fields the settings name", () => {
     const r = doctor(named({ spec: "Acceptance criteria" }));
     await r.run();
     expect(about(r.out)).toEqual([
-      "✓ acme/site's tickets have every field the settings name",
+      "✓ acme/site's tickets have every field the config names",
     ]);
   });
 
@@ -1380,14 +1380,14 @@ describe("lunamill doctor, the ticket fields the settings name", () => {
 
 describe("lunamill doctor, in color", () => {
   it.each([
-    ["pass", "{good:✓} The settings are valid"],
-    ["off", "{skip:-} The settings are valid"],
-    ["unknown", "{yourTurn:?} The settings are valid"],
-    ["fail", "{bad:✗} The settings are valid. Run {copy:lunamill init}"],
+    ["pass", "{good:✓} The config is valid"],
+    ["off", "{skip:-} The config is valid"],
+    ["unknown", "{yourTurn:?} The config is valid"],
+    ["fail", "{bad:✗} The config is valid. Run {copy:lunamill init}"],
   ] as const)("colors a %s mark, and a command in its fix", (state, look_) => {
     const c = {
       state,
-      text: "The settings are valid",
+      text: "The config is valid",
       fix: "Run lunamill init",
     };
     expect(look(line(c))).toBe(look_);
@@ -1403,8 +1403,8 @@ describe("lunamill doctor, in color", () => {
     const { run, looks } = doctor({});
     await run();
     expect(looks.slice(0, 2)).toEqual([
-      "{heading:Settings and files}",
-      "  {good:✓} The settings are valid",
+      "{heading:Config and files}",
+      "  {good:✓} The config is valid",
     ]);
     expect(looks).toContain("{heading:Parts that are off}");
     expect(looks).toContain("  {skip:-} A board");

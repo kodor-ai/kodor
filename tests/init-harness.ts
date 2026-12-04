@@ -315,8 +315,8 @@ export function init(setup: Setup) {
   if (setup.packageJson !== false)
     writeFileSync(join(root, "package.json"), '{"name":"site"}\n');
   if (setup.settings !== undefined) {
-    mkdirSync(join(root, ".claude"), { recursive: true });
-    writeFileSync(join(root, ".claude/lunamill.yaml"), setup.settings);
+    mkdirSync(join(root, ".lunamill"), { recursive: true });
+    writeFileSync(join(root, ".lunamill/config.yaml"), setup.settings);
   }
   for (const [path, text] of Object.entries(setup.files ?? {})) {
     mkdirSync(join(root, path, ".."), { recursive: true });
@@ -586,7 +586,7 @@ export function init(setup: Setup) {
         ? doctorChecks({
             settings: async () =>
               parseSettings(
-                load(read(".claude/lunamill.yaml") ?? ""),
+                load(read(".lunamill/config.yaml") ?? ""),
                 () => true,
                 builtOf(d.tools),
               ),
@@ -615,7 +615,7 @@ export function init(setup: Setup) {
         argv,
         syncedBefore: synced,
         packageJson: at("package.json"),
-        settings: at(".claude/lunamill.yaml"),
+        settings: at(".lunamill/config.yaml"),
       });
       return setup.install ?? { status: 0, stderr: "" };
     },
@@ -665,11 +665,11 @@ export function init(setup: Setup) {
     requested,
     read,
     yaml: () =>
-      load(read(".claude/lunamill.yaml") ?? "") as Record<string, unknown>,
+      load(read(".lunamill/config.yaml") ?? "") as Record<string, unknown>,
     /** `tickets.columns` as the settings file stands. */
     columns: () =>
       (
-        load(read(".claude/lunamill.yaml") ?? "") as {
+        load(read(".lunamill/config.yaml") ?? "") as {
           tickets?: { columns?: unknown };
         }
       ).tickets?.columns,

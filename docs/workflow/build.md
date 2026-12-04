@@ -24,7 +24,7 @@ Running it is your approval, as moving the ticket to Ready is.
    [reviewers](../concepts/plugins.md#reviewer) read the change, and fixes
    what they find.
 4. Runs `lunamill gate`: the commands under
-   [`commands.gate`](../reference/settings/commands.md#commandsgate).
+   [`commands.gate`](../reference/config/commands.md#commandsgate).
 5. Opens a draft pull request that closes the ticket, saying what changed,
    how it was checked, what each reviewer found, and any
    [follow-ups](follow-ups.md).
@@ -41,7 +41,7 @@ overrides a verdict, or guesses at an open decision.
 ## Sizing the work to the change
 
 A change under 30 lines outside tests
-([`rules.small-change-lines`](../reference/settings/rules.md#rules)) that
+([`rules.small-change-lines`](../reference/config/rules.md#rules)) that
 adds no new component, and no new state for something to be in, is small.
 It skips writing a design and tasks, the readiness agent's read of the
 ticket, and the test reviewers, except on a change to tests or to what is

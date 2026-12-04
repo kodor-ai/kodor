@@ -1,0 +1,42 @@
+# Lunamill's config in its own repository. Every key is
+# explained under docs/reference/config/.
+version: 1
+repository: lunamill-ai/lunamill
+
+# What every lunamill-ai repository shares: the board and its columns,
+# branch names, the pull request review, and builds that start when a
+# card moves to Ready, through the poller in lunamill-ai/lunamill-config.
+presets:
+  - lunamill-ai/lunamill-config
+
+# A change to what a Lunamill user sees, such as a command's output, a
+# setting, or what Lunamill writes into their repository, is specified
+# with OpenSpec.
+specs: openspec
+
+# Every command a build runs here, each from the repository's root.
+commands:
+  # Before every commit a session makes. If one fails, the commit is
+  # blocked.
+  before-commit:
+    - npm run -s format:check
+    - npx tsc --noEmit
+  # Before a session reports a task done.
+  gate:
+    - npm run check
+  # One unit test alone. An empty NAME runs the whole file.
+  test-one: npx vitest run $FILE -t "$NAME"
+  # The unit tests with coverage, which a review reads for untested lines.
+  coverage:
+    run: npm run coverage
+    report: coverage/lcov.info
+
+# This repository's own reviewer: it reads a changed page of the docs as
+# someone who has never seen Lunamill.
+plugins:
+  build:
+    reviewers:
+      - agent: docs-reader
+        files:
+          - README.md
+          - docs/**

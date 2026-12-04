@@ -68,6 +68,7 @@ import {
 } from "./ticket.mts";
 import { openTickets } from "./tickets/index.mts";
 import * as say from "./lib/output.mts";
+import { readEither } from "./lib/old-layout.mts";
 import { REFUSAL } from "./agent/claude-code.mts";
 import { AGENT_KEY, AGENT_TOKEN } from "./parts.mts";
 
@@ -189,7 +190,11 @@ async function runPrepare(argv: string[], env: Env): Promise<number> {
       ),
     pinFaults(commit) {
       const at = (ref: string) =>
-        pinsOf(fileAt(repoRoot(), ref, LOCK_FILE), load);
+        pinsOf(
+          readEither((p) => fileAt(repoRoot(), ref, p), LOCK_FILE)?.text ??
+            null,
+          load,
+        );
       return pinFaults(
         fetchDeps(w.repository, w.settings.codeHost.type),
         at(commit),

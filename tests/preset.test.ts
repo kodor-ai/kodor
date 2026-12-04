@@ -17,6 +17,7 @@ import {
   parseName,
   PresetNameError,
   settingsHash,
+  shippedFrom,
   staleReason,
   type StaleDeps,
 } from "../src/preset.mts";
@@ -60,7 +61,7 @@ const lineOf = (lines: string[], start: string) =>
   lines.find((l) => l.trimStart().startsWith(start))?.trim();
 
 describe("combining presets", () => {
-  it("applies the defaults, then each preset in the order listed, then .claude/lunamill.yaml", async () => {
+  it("applies the defaults, then each preset in the order listed, then .lunamill/config.yaml", async () => {
     acme([ACME, NODE], ["pr-review:", "  rounds: 5"]);
     const { settings } = await resolveAt(root);
     expect(settings.rules.smallChangeLines).toBe(30);
@@ -73,17 +74,17 @@ describe("combining presets", () => {
     expect((await resolveAt(root)).settings.rules.smallChangeLines).toBe(30);
     put(
       root,
-      ".claude/lunamill.choices.yaml",
+      ".lunamill/choices.yaml",
       `rules.small-change-lines: "${ACME}"\n`,
     );
     expect((await resolveAt(root)).settings.rules.smallChangeLines).toBe(40);
   });
 
-  it("takes .claude/lunamill.yaml's value over every preset's, whatever is chosen", async () => {
+  it("takes .lunamill/config.yaml's value over every preset's, whatever is chosen", async () => {
     acme([ACME, NODE], ["rules:", "  small-change-lines: 50"]);
     put(
       root,
-      ".claude/lunamill.choices.yaml",
+      ".lunamill/choices.yaml",
       `rules.small-change-lines: "${ACME}"\n`,
     );
     expect((await resolveAt(root)).settings.rules.smallChangeLines).toBe(50);
@@ -96,11 +97,11 @@ describe("combining presets", () => {
         settings: "version: 1\ncommands:\n  gate: [npm run lint, npm test]\n",
       },
     });
-    put(root, ".claude/lunamill.yaml", own([NODE, "acme/more"]));
+    put(root, ".lunamill/config.yaml", own([NODE, "acme/more"]));
     expect(
       (await resolveAt(root)).settings.commands.gate.map((c) => c.run),
     ).toEqual(["npm run lint", "npm test"]);
-    put(root, ".claude/lunamill.choices.yaml", `commands.gate: "${NODE}"\n`);
+    put(root, ".lunamill/choices.yaml", `commands.gate: "${NODE}"\n`);
     expect(
       (await resolveAt(root)).settings.commands.gate.map((c) => c.run),
     ).toEqual(["npm test"]);
@@ -130,7 +131,7 @@ describe("combining presets", () => {
     ]);
   });
 
-  it("leaves out a plugin .claude/lunamill.yaml marks off, so lunamill plugins does not list it", async () => {
+  it("leaves out a plugin .lunamill/config.yaml marks off, so lunamill plugins does not list it", async () => {
     acme(
       [ACME, NODE],
       [
@@ -271,7 +272,7 @@ describe("the agents and skills presets ship", () => {
     );
     put(
       root,
-      ".claude/lunamill.choices.yaml",
+      ".lunamill/choices.yaml",
       `.claude/agents/shared.md: "${ACME}"\n`,
     );
     files = (await resolveAt(root)).resolution.files;
@@ -399,7 +400,7 @@ describe("what a preset can't do", () => {
   it("refuses a preset that leaves a plugin out", async () => {
     await refused(
       { plugins: { build: { reviewers: [{ agent: "x", off: true }] } } },
-      `${ACME}: plugins.build.reviewers[0]: off: only .claude/lunamill.yaml can leave a plugin out`,
+      `${ACME}: plugins.build.reviewers[0]: off: only .lunamill/config.yaml can leave a plugin out`,
     );
   });
 
@@ -451,7 +452,7 @@ describe("what a preset can't do", () => {
     async (path) => {
       await refused(
         {},
-        `.claude/lunamill.lock: ${ACME}: ${path} is not an agent's, a skill's, or an approval policy's path`,
+        `.lunamill/config.lock: ${ACME}: ${path} is not an agent's, a skill's, or an approval policy's path`,
         { [path]: "sha256:0" },
       );
     },
@@ -588,7 +589,7 @@ describe("a pinned preset's values", () => {
       },
     });
     expect(r.err).toEqual([
-      ".claude/lunamill.yaml: site: is required to list lunamill-ui-reviewer",
+      ".lunamill/config.yaml: site: is required to list lunamill-ui-reviewer",
     ]);
     expect(r.code).toBe(1);
   });
@@ -606,7 +607,7 @@ describe("a pinned preset's values", () => {
       ["pr-review:", "  rounds: 3"],
     );
     expect(r.err).toEqual([
-      ".claude/lunamill.yaml: site: is required to list lunamill-ui-reviewer",
+      ".lunamill/config.yaml: site: is required to list lunamill-ui-reviewer",
     ]);
   });
 
@@ -616,7 +617,7 @@ describe("a pinned preset's values", () => {
       "  rounds: none",
     ]);
     expect(r.err).toEqual([
-      ".claude/lunamill.yaml: pr-review.rounds: must be a whole number above zero",
+      ".lunamill/config.yaml: pr-review.rounds: must be a whole number above zero",
     ]);
   });
 });
@@ -721,7 +722,7 @@ describe("lunamill config explain with presets", () => {
     );
     put(
       root,
-      ".claude/lunamill.choices.yaml",
+      ".lunamill/choices.yaml",
       `rules.small-change-lines: "${NODE}"\n`,
     );
     ({ out } = await explain());
@@ -731,7 +732,7 @@ describe("lunamill config explain with presets", () => {
     expect(lineOf(out, "relock:")).toMatch(/^relock: npm install +# default$/);
   });
 
-  it("marks a value of .claude/lunamill.yaml that replaces a preset's, and leaves its own unmarked", async () => {
+  it("marks a value of .lunamill/config.yaml that replaces a preset's, and leaves its own unmarked", async () => {
     acme([ACME, NODE], ["rules:", "  small-change-lines: 50"]);
     const { out } = await explain();
     expect(lineOf(out, "small-change-lines:")).toMatch(
@@ -784,7 +785,7 @@ describe("reading the settings from the lock", () => {
     });
   };
 
-  it("reads every setting from the lock's settings, not .claude/lunamill.yaml", async () => {
+  it("reads every setting from the lock's settings, not .lunamill/config.yaml", async () => {
     const { d } = lockDeps(lock());
     expect((await loadSettings(d)).prReview.rounds).toBe(7);
   });
@@ -793,7 +794,7 @@ describe("reading the settings from the lock", () => {
     const r = lockDeps(lock());
     expect(await config(["explain"], r.d)).toBe(0);
     expect(r.out).toEqual([
-      '# The settings in effect. "# default" marks lunamill\'s own value,',
+      '# The config in effect. "# default" marks lunamill\'s own value,',
       "# a preset's name marks that preset's, and an unmarked line is yours.",
       "version: 1",
       "repository: o/r",
@@ -819,22 +820,22 @@ describe("reading the settings from the lock", () => {
     expect(err).toEqual([message]);
   };
 
-  it("stops, naming sync, when .claude/lunamill.yaml changed since the last sync", async () => {
+  it("stops, naming sync, when .lunamill/config.yaml changed since the last sync", async () => {
     const { d } = lockDeps(lock({ hash: settingsHash("old", null) }));
     await stops(
       d,
-      ".claude/lunamill.yaml changed since the last sync. Run: lunamill sync",
+      ".lunamill/config.yaml changed since the last sync. Run: lunamill sync",
     );
   });
 
   it("names the choices file when it is the one that changed", async () => {
     const { d } = lockDeps(lock(), {
       readChoices: () => 'a: "b"\n',
-      changed: () => [".claude/lunamill.choices.yaml"],
+      changed: () => [".lunamill/choices.yaml"],
     });
     await stops(
       d,
-      ".claude/lunamill.choices.yaml changed since the last sync. Run: lunamill sync",
+      ".lunamill/choices.yaml changed since the last sync. Run: lunamill sync",
     );
   });
 
@@ -842,14 +843,14 @@ describe("reading the settings from the lock", () => {
     const { d } = lockDeps(
       "settings:\n<<<<<<< HEAD\n  a: 1\n=======\n  a: 2\n>>>>>>> b\n",
     );
-    await stops(d, ".claude/lunamill.lock can't be read. Run: lunamill sync");
+    await stops(d, ".lunamill/config.lock can't be read. Run: lunamill sync");
   });
 
   it("stops on a lock from an earlier release, which has no settings", async () => {
     const { d } = lockDeps("# old\nversion: 0.4.0\nfiles:\n  - a\n");
     await stops(
       d,
-      ".claude/lunamill.lock is from an earlier version of Lunamill. Run: lunamill sync",
+      ".lunamill/config.lock is from an earlier version of Lunamill. Run: lunamill sync",
     );
   });
 
@@ -862,13 +863,13 @@ describe("reading the settings from the lock", () => {
     );
     await stops(
       d,
-      ".claude/lunamill.lock is from an earlier version of Lunamill. Run: lunamill sync",
+      ".lunamill/config.lock is from an earlier version of Lunamill. Run: lunamill sync",
     );
   });
 
   it("stops when there is no lock", async () => {
     const { d } = lockDeps(null);
-    await stops(d, ".claude/lunamill.lock is missing. Run: lunamill sync");
+    await stops(d, ".lunamill/config.lock is missing. Run: lunamill sync");
   });
 
   it("names the first reason in order: missing, earlier, changed", () => {
@@ -913,27 +914,27 @@ describe("reading the settings from the lock", () => {
     expect((await loadSettings(d)).prReview.rounds).toBe(7);
   });
 
-  it("reads the file LUNAMILL_SETTINGS names, with no lock", async () => {
+  it("reads the file LUNAMILL_CONFIG names, with no lock", async () => {
     root = repo(settings);
     put(root, "try.yaml", own([], ["pr-review:", "  rounds: 6"]));
-    const d = defaultDeps(root, { LUNAMILL_SETTINGS: join(root, "try.yaml") });
+    const d = defaultDeps(root, { LUNAMILL_CONFIG: join(root, "try.yaml") });
     expect((await loadSettings(d)).prReview.rounds).toBe(6);
   });
 
-  it("stops on a file LUNAMILL_SETTINGS names that lists presets, even ones the lock pins", async () => {
+  it("stops on a file LUNAMILL_CONFIG names that lists presets, even ones the lock pins", async () => {
     root = repo(settings);
     installAcme(root);
     put(root, "try.yaml", own([NODE]));
-    const d = defaultDeps(root, { LUNAMILL_SETTINGS: join(root, "try.yaml") });
+    const d = defaultDeps(root, { LUNAMILL_CONFIG: join(root, "try.yaml") });
     await expect(loadSettings(d)).rejects.toThrow(
-      "LUNAMILL_SETTINGS: presets are read through the lock. Use LUNAMILL_LOCK",
+      "LUNAMILL_CONFIG: presets are read through the lock. Use LUNAMILL_LOCK",
     );
     const err: string[] = [];
     expect(await config(["get", "repository"], { ...d, err: into(err) })).toBe(
       1,
     );
     expect(err).toEqual([
-      "LUNAMILL_SETTINGS: presets are read through the lock. Use LUNAMILL_LOCK",
+      "LUNAMILL_CONFIG: presets are read through the lock. Use LUNAMILL_LOCK",
     ]);
   });
 });
@@ -1085,12 +1086,12 @@ describe("approval policies from presets", () => {
     "merge:",
     "  approval-policies:",
     "    - name: licenses",
-    "      run: node .claude/approval-policies/licenses/check.mjs",
+    "      run: node .lunamill/approval-policies/licenses/check.mjs",
     "      files: [package-lock.json]",
     "",
   ].join("\n");
 
-  it("ships a policy's folder, written to .claude/approval-policies/", async () => {
+  it("ships a policy's folder, written to .lunamill/approval-policies/", async () => {
     root = repo(own([ACME]));
     install(root, ACME, {
       "": {
@@ -1104,7 +1105,7 @@ describe("approval policies from presets", () => {
       "credentials",
     ]);
     expect(
-      resolution.files.get(".claude/approval-policies/licenses/check.mjs")
+      resolution.files.get(".lunamill/approval-policies/licenses/check.mjs")
         ?.from,
     ).toBe(ACME);
   });
@@ -1173,18 +1174,41 @@ describe("approval policies from presets", () => {
     expect((await resolveAt(root)).settings.merge.approvalPolicies).toEqual([]);
   });
 
+  it("runs a policy a preset names under .claude/, from .lunamill/", async () => {
+    root = repo(own([ACME]));
+    install(root, ACME, {
+      "": {
+        settings: `version: 1\n${POLICY.replace(".lunamill/", ".claude/")}`,
+      },
+    });
+    const [policy] = (await resolveAt(root)).settings.merge.approvalPolicies;
+    expect(policy?.run).toBe(
+      "node .lunamill/approval-policies/licenses/check.mjs",
+    );
+  });
+
   it("gives a preset's policies only its folders when it is added with --in", async () => {
     root = repo(own([`{name: ${ACME}, in: services/*}`]));
     install(root, ACME, { "": { settings: `version: 1\n${POLICY}` } });
     expect((await resolveAt(root)).settings.merge.approvalPolicies).toEqual([
       {
         name: "licenses",
-        run: "node .claude/approval-policies/licenses/check.mjs",
+        run: "node .lunamill/approval-policies/licenses/check.mjs",
         agent: null,
         in: ["services/*"],
         files: ["./package-lock.json"],
       },
       LUNAMILL_POLICY,
     ]);
+  });
+});
+
+describe("where a shipped file is in its preset's folder", () => {
+  it.each([
+    [".claude/agents/rev.md", "agents/rev.md"],
+    [".claude/skills/s/SKILL.md", "skills/s/SKILL.md"],
+    [".lunamill/approval-policies/p/run.mts", "approval-policies/p/run.mts"],
+  ])("finds %s at %s", (to, from) => {
+    expect(shippedFrom(to)).toBe(from);
   });
 });

@@ -977,7 +977,7 @@ export function githubTickets(o: GithubOptions): Tickets {
       read: readBoard,
       async add(n) {
         const board = lastBoard ?? (await readBoard());
-        if (o.board === null) throw new Error("The settings name no board.");
+        if (o.board === null) throw new Error("The config names no board.");
         const raw = await issue(n);
         if (raw.pull_request) throw new NotFoundError(`#${n}`);
         const added = await t.graphql<{
@@ -991,7 +991,7 @@ export function githubTickets(o: GithubOptions): Tickets {
         ]);
       },
       async set(itemId, writes: Write[]) {
-        if (o.board === null) throw new Error("The settings name no board.");
+        if (o.board === null) throw new Error("The config names no board.");
         const board = lastBoard ?? (await readBoard());
         const field = (name: string) => {
           const f = board.fields.find((x) => sameName(x.name, name));

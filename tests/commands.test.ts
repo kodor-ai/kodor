@@ -145,7 +145,7 @@ describe("lunamill gate", () => {
 
     expect(await main(["gate"], d)).toBe(1);
     expect(err).toEqual([
-      "commands.gate is not set: add the commands that check a change to .claude/lunamill.yaml",
+      "commands.gate is not set: add the commands that check a change to .lunamill/config.yaml",
     ]);
     expect(out).toEqual([]);
     expect(ran).toEqual([]);
@@ -684,11 +684,11 @@ describe("the four commands", () => {
   it("print the settings' error and exit 1 when the settings cannot be read", async () => {
     const { d, err } = deps();
     d.settings = async () => {
-      throw new SettingsError(".claude/lunamill.yaml: version: must be 1");
+      throw new SettingsError(".lunamill/config.yaml: version: must be 1");
     };
 
     expect(await main(["gate"], d)).toBe(1);
-    expect(err).toEqual([".claude/lunamill.yaml: version: must be 1"]);
+    expect(err).toEqual([".lunamill/config.yaml: version: must be 1"]);
   });
 });
 
@@ -894,12 +894,12 @@ describe("lunamill gate by path", () => {
   });
 
   it("runs every command when the settings changed", async () => {
-    const { d, ran, out } = mono([".claude/lunamill.yaml"]);
+    const { d, ran, out } = mono([".lunamill/config.yaml"]);
 
     expect(await main(["gate"], d)).toBe(0);
     expect(ran).toHaveLength(5);
     expect(out[0]).toBe(
-      "commands.gate: all 5 run, since .claude/lunamill.yaml changed",
+      "commands.gate: all 5 run, since .lunamill/config.yaml changed",
     );
   });
 
@@ -1118,7 +1118,7 @@ describe("lunamill test-one and end-to-end with a list", () => {
     expect(await main(["test-one", "docs/guide.test.ts"], d)).toBe(1);
     expect(ran).toEqual([]);
     expect(err).toEqual([
-      "✗ No commands.test-one command covers docs/guide.test.ts: add one whose files cover it to .claude/lunamill.yaml",
+      "✗ No commands.test-one command covers docs/guide.test.ts: add one whose files cover it to .lunamill/config.yaml",
     ]);
   });
 

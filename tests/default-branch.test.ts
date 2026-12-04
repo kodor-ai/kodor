@@ -326,7 +326,7 @@ describe("in a checkout whose settings have a repository line", () => {
       code: 1,
       out: [],
       err: [
-        "✗ repository: .claude/lunamill.yaml says acme/web, and no remote here is acme/web. origin is dev/web. Add the remote, or change the line and run lunamill sync.",
+        "✗ repository: .lunamill/config.yaml says acme/web, and no remote here is acme/web. origin is dev/web. Add the remote, or change the line and run lunamill sync.",
       ],
     });
     expect(c.ran).toEqual([REMOTES, "remote get-url origin"]);
@@ -353,7 +353,7 @@ describe("in a checkout whose settings have a repository line", () => {
       code: 1,
       out: [],
       err: [
-        "✗ repository: .claude/lunamill.yaml says acme/web, and no remote here is acme/web. Add the remote, or change the line and run lunamill sync.",
+        "✗ repository: .lunamill/config.yaml says acme/web, and no remote here is acme/web. Add the remote, or change the line and run lunamill sync.",
       ],
     });
   });
@@ -398,7 +398,7 @@ describe("in a checkout whose settings have a repository line", () => {
     const c = checkout({ repository: "acme/web", git: remotes() });
 
     await expect(needDefaultBranch(c.d)).rejects.toThrow(
-      "✗ repository: .claude/lunamill.yaml says acme/web, and no remote here is acme/web. Add the remote",
+      "✗ repository: .lunamill/config.yaml says acme/web, and no remote here is acme/web. Add the remote",
     );
   });
 });
@@ -474,12 +474,12 @@ describe("remoteFor", () => {
 describe("the repository line of the checkout at a folder", () => {
   let root: string;
 
-  /** A folder whose `.claude/lunamill.yaml` holds `settings`, when given. */
+  /** A folder whose `.lunamill/config.yaml` holds `settings`, when given. */
   function folder(settings?: string): string {
     root = mkdtempSync(join(tmpdir(), "factory-branch-"));
     if (settings !== undefined) {
-      mkdirSync(join(root, ".claude"));
-      writeFileSync(join(root, ".claude/lunamill.yaml"), settings);
+      mkdirSync(join(root, ".lunamill"));
+      writeFileSync(join(root, ".lunamill/config.yaml"), settings);
     }
     return root;
   }
@@ -501,13 +501,13 @@ describe("the repository line of the checkout at a folder", () => {
     expect(await branchDeps(folder(settings), {}).repository()).toBeNull();
   });
 
-  it("is the line of the file LUNAMILL_SETTINGS names, where it is set", async () => {
+  it("is the line of the file LUNAMILL_CONFIG names, where it is set", async () => {
     const dir = folder("repository: acme/web\n");
     const other = join(dir, "other.yaml");
     writeFileSync(other, "repository: acme/site\n");
 
-    expect(
-      await branchDeps(dir, { LUNAMILL_SETTINGS: other }).repository(),
-    ).toBe("acme/site");
+    expect(await branchDeps(dir, { LUNAMILL_CONFIG: other }).repository()).toBe(
+      "acme/site",
+    );
   });
 });

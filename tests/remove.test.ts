@@ -48,9 +48,9 @@ const OWN_HOOK = {
 /** A checkout as `lunamill sync` leaves one with every part on, with the
  * user's own files beside lunamill's. */
 const SYNCED: Record<string, string> = {
-  ".claude/lunamill.yaml": SETTINGS,
-  ".claude/lunamill.lock": "version: 0.2.0\nfiles:\n",
-  ".claude/lunamill/rules.md": "# Rules\n",
+  ".lunamill/config.yaml": SETTINGS,
+  ".lunamill/config.lock": "version: 0.2.0\nfiles:\n",
+  ".lunamill/rules.md": "# Rules\n",
   ".claude/skills/lunamill-build/SKILL.md": "build\n",
   ".claude/skills/mine/SKILL.md": "mine\n",
   ".claude/agents/lunamill-ui-reviewer.md": "reviewer\n",
@@ -126,9 +126,9 @@ function remove(o: {
 }
 
 const DELETED = [
-  ".claude/lunamill.yaml",
-  ".claude/lunamill.lock",
-  ".claude/lunamill",
+  ".lunamill/config.yaml",
+  ".lunamill/config.lock",
+  ".lunamill/rules.md",
   ".claude/skills/lunamill-build",
   ".claude/agents/lunamill-ui-reviewer.md",
   ".github/workflows/lunamill-review.yml",
@@ -161,9 +161,8 @@ describe("lunamill remove with presets", () => {
     remove({
       files: {
         ...SYNCED,
-        ".claude/lunamill.lock": LOCK,
-        ".claude/lunamill.choices.yaml":
-          "pr-review.rounds: acme/lunamill-config\n",
+        ".lunamill/config.lock": LOCK,
+        ".lunamill/choices.yaml": "pr-review.rounds: acme/lunamill-config\n",
         ".claude/agents/acme-security-reviewer.md": "security\n",
         ".claude/skills/acme-refine/SKILL.md": "refine\n",
       },
@@ -173,7 +172,7 @@ describe("lunamill remove with presets", () => {
     const r = withPresets();
     await r.run();
     for (const path of [
-      ".claude/lunamill.choices.yaml",
+      ".lunamill/choices.yaml",
       ".claude/agents/acme-security-reviewer.md",
       ".claude/skills/acme-refine",
     ])
@@ -194,9 +193,9 @@ describe("lunamill remove", () => {
     expect(await r.run()).toBe(0);
     expect(r.out).toEqual([
       "This is everything remove will do:",
-      "  Delete   .claude/lunamill.yaml",
-      "  Delete   .claude/lunamill.lock",
-      "  Delete   .claude/lunamill",
+      "  Delete   .lunamill/config.yaml",
+      "  Delete   .lunamill/config.lock",
+      "  Delete   .lunamill/rules.md",
       "  Delete   .claude/skills/lunamill-build",
       "  Delete   .claude/agents/lunamill-ui-reviewer.md",
       "  Delete   .github/workflows/lunamill-review.yml",
@@ -235,7 +234,7 @@ describe("lunamill remove", () => {
   it("deletes a folder its deletions emptied, and keeps one that holds yours", async () => {
     const r = remove({});
     await r.run();
-    for (const path of [".github/actions", ".claude/lunamill"])
+    for (const path of [".github/actions", ".lunamill"])
       expect(r.has(path)).toBe(false);
     for (const path of [
       ".claude/skills",
@@ -306,7 +305,7 @@ describe("lunamill remove", () => {
   it("names each label by the name the settings give it", async () => {
     const r = remove({
       files: {
-        ".claude/lunamill.yaml": `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\n  labels:\n    verdict-override: owner-pass\ntickets:\n  labels:\n    spec: needs-spec\n`,
+        ".lunamill/config.yaml": `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\n  labels:\n    verdict-override: owner-pass\ntickets:\n  labels:\n    spec: needs-spec\n`,
       },
     });
     expect(await r.run()).toBe(0);
@@ -322,7 +321,7 @@ describe("lunamill remove", () => {
     const r = remove({
       files: {
         ...SYNCED,
-        ".claude/lunamill.yaml": `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\n`,
+        ".lunamill/config.yaml": `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\n`,
       },
     });
     await r.run();
@@ -333,7 +332,7 @@ describe("lunamill remove", () => {
     const r = remove({
       files: {
         ...SYNCED,
-        ".claude/lunamill.yaml": `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\n`,
+        ".lunamill/config.yaml": `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\n`,
       },
     });
     await r.run();
@@ -346,7 +345,7 @@ describe("lunamill remove", () => {
     const r = remove({
       files: {
         ...SYNCED,
-        ".claude/lunamill.yaml": `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\ntickets:\n  type: fake\n  site: https://tickets.example\n`,
+        ".lunamill/config.yaml": `version: 1\nrepository: acme/site\n${CODE_HOST_YAML}\ntickets:\n  type: fake\n  site: https://tickets.example\n`,
       },
       tools: (b, t) => withFakeTickets(b, t),
     });
@@ -365,21 +364,38 @@ describe("lunamill remove", () => {
     expect(r.asked).toEqual([]);
   });
 
+  it("leaves the rest of .lunamill/", async () => {
+    const r = remove({
+      files: {
+        ...SYNCED,
+        ".lunamill/change-types.md": "# Kinds\n",
+        ".lunamill/approval-policies/licenses/check.mts": "// check\n",
+      },
+    });
+    await r.run();
+    expect(r.read(".lunamill/change-types.md")).toBe("# Kinds\n");
+    expect(r.read(".lunamill/approval-policies/licenses/check.mts")).toBe(
+      "// check\n",
+    );
+    expect(r.has(".lunamill/config.yaml")).toBe(false);
+    expect(r.has(".lunamill/rules.md")).toBe(false);
+  });
+
   it("removes what is left of a removal half done by hand", async () => {
     const r = remove({
       files: {
-        ".claude/lunamill/rules.md": "# Rules\n",
+        ".lunamill/rules.md": "# Rules\n",
         "CLAUDE.md": `# Ours\n\n${IMPORT_LINE}\n`,
       },
     });
     expect(await r.run()).toBe(0);
     expect(r.out.slice(0, 4)).toEqual([
-      "Could not read .claude/lunamill.yaml: there is none. Naming what Claude Code, GitHub, GitHub Issues, and GitHub Actions leave behind.",
+      "Could not read .lunamill/config.yaml: there is none. Naming what Claude Code, GitHub, GitHub Issues, and GitHub Actions leave behind.",
       "This is everything remove will do:",
-      "  Delete   .claude/lunamill",
+      "  Delete   .lunamill/rules.md",
       "  Change   CLAUDE.md",
     ]);
-    expect(r.has(".claude/lunamill")).toBe(false);
+    expect(r.has(".lunamill")).toBe(false);
     expect(r.read("CLAUDE.md")).toBe("# Ours\n");
     expect(r.out).toContain(
       "Nothing is committed. Left for you to do by hand:",
@@ -388,11 +404,11 @@ describe("lunamill remove", () => {
 
   it("names every secret today's tools store when the settings cannot be read", async () => {
     const r = remove({
-      files: { ...SYNCED, ".claude/lunamill.yaml": "version: 3\n" },
+      files: { ...SYNCED, ".lunamill/config.yaml": "version: 3\n" },
     });
     expect(await r.run()).toBe(0);
     expect(r.out[0]).toBe(
-      "Could not read .claude/lunamill.yaml: .claude/lunamill.yaml: version: must be 1. Naming what Claude Code, GitHub, GitHub Issues, and GitHub Actions leave behind.",
+      "Could not read .lunamill/config.yaml: .lunamill/config.yaml: version: must be 1. Naming what Claude Code, GitHub, GitHub Issues, and GitHub Actions leave behind.",
     );
     expect(r.out).toContain(
       "  2. Delete the secrets LUNAMILL_BOARD_TOKEN, LUNAMILL_BUILD_TOKEN, LUNAMILL_AUTOMERGE_TOKEN, and LUNAMILL_SIGNING_KEY if set.",
@@ -435,7 +451,7 @@ describe("lunamill remove", () => {
     delete onlyFactory.attribution;
     const r = remove({
       files: {
-        ".claude/lunamill.yaml": SETTINGS,
+        ".lunamill/config.yaml": SETTINGS,
         ".claude/settings.json": JSON.stringify(onlyFactory),
       },
     });
@@ -494,7 +510,7 @@ describe("lunamill remove, a credential kept on the machine", () => {
     const r = remove({
       files: {
         ...SYNCED,
-        ".claude/lunamill.yaml": o.settings ?? FAKE_SETTINGS,
+        ".lunamill/config.yaml": o.settings ?? FAKE_SETTINGS,
       },
       secrets: o.secrets,
       tools: fake,
@@ -529,7 +545,7 @@ describe("lunamill remove, a credential kept on the machine", () => {
 
   it("names no entry when the settings cannot be read, since they name the site", async () => {
     const r = await run({ settings: "version: 3\n", machine: true });
-    expect(r.out[0]).toMatch(/^Could not read \.claude\/lunamill\.yaml/);
+    expect(r.out[0]).toMatch(/^Could not read \.lunamill\/config\.yaml/);
     expect(r.out).toContain("  Fake Tickets");
     expect(r.out.join("\n")).not.toContain(r.path);
   });

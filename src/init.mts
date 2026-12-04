@@ -47,7 +47,7 @@ import {
   resolveFiles,
   POLL_MINUTES,
   repoRoot,
-  SETTINGS_FILE,
+  CONFIG_FILE,
   SettingsError,
   type Settings,
 } from "./config.mts";
@@ -191,6 +191,8 @@ import {
   type RequestKey,
 } from "./init-usage.mts";
 import * as say from "./lib/output.mts";
+import { installedVersion } from "./lib/docs-page.mts";
+import { isOldLayout, oldLayoutMessage } from "./lib/old-layout.mts";
 
 export type { Ask };
 
@@ -296,7 +298,7 @@ const BRANCH = "set-up-lunamill";
 const SET_UP = "Set up Lunamill";
 /** The message of the commit that gives an empty repository a branch. */
 const FIRST_COMMIT = "Start the repository";
-const CHANGE = "Change Lunamill's settings";
+const CHANGE = "Change Lunamill's config";
 
 /** Each state `tickets.columns` writes, as its columns or null for none,
  * from the settings as parsed YAML. */
@@ -918,7 +920,7 @@ export function fileRows(
   ships: string | null,
 ): [string, string][] {
   const SETTINGS = [
-    SETTINGS_FILE,
+    CONFIG_FILE,
     LOCK_FILE,
     CHOICES_FILE,
     "package.json",
@@ -963,7 +965,7 @@ export async function runGate(
       d.out(say.verbatim(`    ${line}`));
     d.out(
       say.text(
-        `Fix it, or change commands.gate in ${SETTINGS_FILE}, then run lunamill init again. Nothing is committed.`,
+        `Fix it, or change commands.gate in ${CONFIG_FILE}, then run lunamill init again. Nothing is committed.`,
       ),
     );
     return false;
@@ -1195,10 +1197,10 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
     d.out(say.text(USAGE));
     return 2;
   }
-  const settingsText = read(SETTINGS_FILE);
+  const settingsText = read(CONFIG_FILE);
   if (settingsText !== null) {
     try {
-      readYaml(settingsText, SETTINGS_FILE, load);
+      readYaml(settingsText, CONFIG_FILE, load);
     } catch (e) {
       return notValid(d, message(e));
     }
@@ -1323,7 +1325,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
     if (only(tools)) return tools[only(tools)!]!.label;
     const choice = named()[kind];
     return choice
-      ? `${tools[choice]!.label}, from your settings`
+      ? `${tools[choice]!.label}, from your config`
       : "chosen below";
   };
 
@@ -1498,12 +1500,12 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   );
   row("Cloud builds", shown("runner"));
   if (npmrc.names.length) row(NPMRC, `reads ${npmrc.names.join(", ")}`);
-  row("Settings", settingsText === null ? "none yet" : SETTINGS_FILE);
+  row("Settings", settingsText === null ? "none yet" : CONFIG_FILE);
   if (!choosing)
     row(
       "Board",
       settings?.tickets.board != null
-        ? `${settings.tickets.board}, from your settings`
+        ? `${settings.tickets.board}, from your config`
         : "none yet",
     );
   if (machine && machine.state !== "unreadable")
@@ -1624,7 +1626,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
       from = await d.presets.combined(files);
       settings = parse();
     } catch (e) {
-      d.out(say.text(`The settings would not be valid: ${message(e)}`));
+      d.out(say.text(`The config would not be valid: ${message(e)}`));
       d.out(say.text(NOTHING));
       return 1;
     }
@@ -2446,7 +2448,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   // The plan.
   const newText = String(doc);
   const writes = [
-    ...(newText !== settingsText ? [SETTINGS_FILE] : []),
+    ...(newText !== settingsText ? [CONFIG_FILE] : []),
     ...(files.lock !== null && files.lock !== read(LOCK_FILE)
       ? [LOCK_FILE]
       : []),
@@ -2464,7 +2466,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
       say.text(
         e instanceof NoDefaultBranch
           ? e.message
-          : `The settings would not be valid: ${message(e)}`,
+          : `The config would not be valid: ${message(e)}`,
       ),
     );
     return 1;
@@ -2614,7 +2616,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
       `${ignore ?? ""}${ignore && !ignore.endsWith("\n") ? "\n" : ""}node_modules/\n`,
     );
   }
-  write(SETTINGS_FILE, String(doc));
+  write(CONFIG_FILE, String(doc));
   if (followed.added.length) {
     if (files.lock !== null) write(LOCK_FILE, files.lock);
     if (files.choices !== null) write(CHOICES_FILE, files.choices);
@@ -2913,7 +2915,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
 
   // The pull request, and what is left for you.
   const title =
-    d.git(["cat-file", "-e", `${checkout.sha}:${SETTINGS_FILE}`]).status === 0
+    d.git(["cat-file", "-e", `${checkout.sha}:${CONFIG_FILE}`]).status === 0
       ? CHANGE
       : SET_UP;
   if (afterGate !== printed) gap();
@@ -2968,7 +2970,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   // Without a gate `lunamill gate` fails, and a build cannot finish.
   if (!gate.length)
     left.push(
-      `Add the commands that check a change, under commands.gate in ${SETTINGS_FILE}`,
+      `Add the commands that check a change, under commands.gate in ${CONFIG_FILE}`,
     );
   // The first run on the default branch requires the verdict, with the
   // organization's app or a person's build token. With neither, an admin
@@ -3029,7 +3031,7 @@ export function pollerStep(
     `Run the poller's image, ${POLLER_IMAGE}:${version}, where you host it, with:`,
     `       LUNAMILL_REPOSITORY=${repository}`,
     "       LUNAMILL_BOARD_TOKEN=the access token you just made",
-    `     It reads the rest from your settings once ${opened ? "this pull request merges" : `they are on ${base}`}.`,
+    `     It reads the rest from your config once ${opened ? "this pull request merges" : `they are on ${base}`}.`,
   ].join("\n");
 }
 
@@ -3095,7 +3097,7 @@ export function presetSource(
     add: async (name, files, io) => {
       const { add } = await import("./preset-commands.mts");
       const next: Record<string, string | null> = {
-        [SETTINGS_FILE]: files.settings,
+        [CONFIG_FILE]: files.settings,
         [CHOICES_FILE]: files.choices,
         [LOCK_FILE]: files.lock,
       };
@@ -3152,7 +3154,7 @@ export function presetSource(
       flush();
       return code === 0
         ? {
-            settings: next[SETTINGS_FILE]!,
+            settings: next[CONFIG_FILE]!,
             choices: next[CHOICES_FILE]!,
             lock: next[LOCK_FILE]!,
           }
@@ -3296,7 +3298,11 @@ export async function initDeps(
 
 export async function run(argv: string[]): Promise<number> {
   const terminal = noTerminal("init");
-  const { out } = say.printersFor("init");
+  const { out, err } = say.printersFor("init");
+  if (!argv.includes("--org") && isOldLayout(repoRoot())) {
+    err(say.text(oldLayoutMessage(installedVersion())));
+    return 1;
+  }
   if (terminal) {
     out(say.text(terminal));
     return 1;

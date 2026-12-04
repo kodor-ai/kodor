@@ -25,7 +25,7 @@ file, and never commit. `lunamill site compare` writes under
 `node_modules/.cache/lunamill/site/`; that is fine. Anything else you write, a
 Playwright driver or notes, goes in a directory from `mktemp -d`.
 
-The repository's settings are printed by `lunamill config get
+The repository's config is printed by `lunamill config get
 site`: its design guide, its `max-pages`, and the rest. A repository with
 several sites lists each, and `lunamill config get site.KEY` prints one line
 for each, starting with the site's folder: read the line of the site you
@@ -157,7 +157,7 @@ way only a measurement shows is not a finding on a small change.
 
 A finding the builder will leave for the owner, because it needs a decision or
 is already on the default branch, is also written as a title and a text that
-stand alone, as "Follow-ups" in `.claude/lunamill/rules.md` says, with the page or
+stand alone, as "Follow-ups" in `.lunamill/rules.md` says, with the page or
 file it is about in the text, so the builder can list it as it stands.
 
 End with exactly one line: `Verdict: pass` when there are no findings, or

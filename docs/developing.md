@@ -12,7 +12,7 @@ here with a fresh history. Its tickets are issues here, shown on a board
 it shares with that repository: each repository's sync reads only its own
 cards.
 
-**It uses Lunamill on itself.** `.claude/lunamill.yaml` here sets the
+**It uses Lunamill on itself.** `.lunamill/config.yaml` here sets the
 board, OpenSpec, the gate, and the pull request review, and `node bin/lunamill.js sync` copies
 this repository's own skills, agents, and rules into `.claude/` and
 `.github/`, with hooks that run `bin/lunamill.js` at the root. So a
@@ -47,7 +47,7 @@ marked working below exist only in these docs.
 | Who merges, and the review's verdict                                                                                                                                            | Working                                             |
 | The labels `merge-manual` and `verdict-override`                                                                                                                                | Working                                             |
 | These docs                                                                                                                                                                      | Working                                             |
-| `.claude/lunamill.yaml`, and Lunamill's files kept apart from the host's                                                                                                        | Working                                             |
+| `.lunamill/config.yaml`, and Lunamill's files kept apart from the host's                                                                                                        | Working                                             |
 | Follow-ups, listed in the pull request and opened as tickets when it merges                                                                                                     | Working                                             |
 | The `lunamill` tool, `sync`, and the package folder                                                                                                                             | Working                                             |
 | One install on a machine: the `lunamill` command runs the version each repository's lock names, downloading it once                                                             | Working                                             |
@@ -55,7 +55,7 @@ marked working below exist only in these docs.
 | Two workflow files in a repository, which call Lunamill's own workflows at the version its lock names                                                                           | Working                                             |
 | A job that passes or is skipped when its part is off, and a session job that looks for work before a token                                                                      | Working                                             |
 | The Actions policy a public repository needs for `pull_request_target`, added by `init` and checked by `doctor`                                                                 | Working                                             |
-| The automated review as one of Lunamill's runs, and [`pr-review`](reference/settings/pr-review.md#pr-review)                                                                    | Working                                             |
+| The automated review as one of Lunamill's runs, and [`pr-review`](reference/config/pr-review.md#pr-review)                                                                      | Working                                             |
 | Nothing in the package names the repository it was drawn out of, checked in the folder and the packed tarball                                                                   | Working                                             |
 | The `lunamill-` names and the `LUNAMILL_` secrets                                                                                                                               | Working                                             |
 | Ticket commands that go through one interface                                                                                                                                   | Working                                             |
@@ -74,9 +74,9 @@ marked working below exist only in these docs.
 | A second repository set up and removed from the quick start alone                                                                                                               | Working                                             |
 | `lunamill remove`                                                                                                                                                               | Working                                             |
 | Starting builds from a scheduled job, `lunamill poller --once`, and a poller built from an installed package                                                                    | Working                                             |
-| [`rules`](reference/settings/rules.md#rules) in the settings, `lunamill config explain`, and the `lunamill-trace` skill                                                         | Working                                             |
-| Settings version 2: commands, a spec check, and plugins grouped by phase                                                                                                        | Working                                             |
-| `lunamill gate`, `test-one`, `end-to-end`, and `specs check`, which run the settings' commands                                                                                  | Working                                             |
+| [`rules`](reference/config/rules.md#rules) in the config, `lunamill config explain`, and the `lunamill-trace` skill                                                             | Working                                             |
+| Config version 2: commands, a spec check, and plugins grouped by phase                                                                                                          | Working                                             |
+| `lunamill gate`, `test-one`, `end-to-end`, and `specs check`, which run the config's commands                                                                                   | Working                                             |
 | The default branch read from Git and the code host, never assumed, and `lunamill default-branch`                                                                                | Working                                             |
 | A refiner, a prover, test reviewers, and conflict resolvers of your own, and `lunamill-e2e-reviewer`                                                                            | Working                                             |
 | `lunamill ticket refined` refusing a ticket a build could not read                                                                                                              | Working                                             |
@@ -85,7 +85,7 @@ marked working below exist only in these docs.
 | An organization set up once, with `lunamill init --org`: its own GitHub App, its secrets, the repository that holds its preset, and the rule that requires the review's verdict | Working                                             |
 | A run that acts as the organization's App, with a token made by each job that needs one, and none by a session                                                                  | Working                                             |
 | A cloud run as three jobs, Prepare, Session, and Publish, with no sign-in beside the AI: a build, a review, an answer, a conflict, and a dependency                             | Built. Not yet run end to end                       |
-| [`cloud.allowed-hosts`](reference/settings/cloud.md#cloudallowed-hosts), the hosts a session in the cloud may reach                                                             | Working                                             |
+| [`cloud.allowed-hosts`](reference/config/cloud.md#cloudallowed-hosts), the hosts a session in the cloud may reach                                                               | Working                                             |
 | The review's verdict taken from its own run, and no comment                                                                                                                     | Working                                             |
 | An organization's one poller, in the repository that holds its preset                                                                                                           | Working                                             |
 | `init` choosing the repository from the checkout's remotes, reading presets before it asks, running the gate, and opening the setup pull request                                | Working                                             |
@@ -153,16 +153,16 @@ change to the schema is copied there too. The tests run with
 
 It is laid out as a Claude Code plugin even though it is not delivered as
 one. That costs nothing, and it keeps the plugin's own tooling usable on the
-folder. The settings are validated in code, and `settings.schema.json` is the
-editor's copy of their keys. A new key goes in `SETTINGS_KEYS` in
+folder. The config is validated in code, and `settings.schema.json` is the
+editor's copy of its keys. A new key goes in `SETTINGS_KEYS` in
 `src/config.mts`, in the schema, in `src/explain.mts`, which prints it, and
-on its page under `docs/reference/settings/`, and a test fails when the
+on its page under `docs/reference/config/`, and a test fails when the
 first two differ. A
-rule that one setting needs another lets a preset leave the other out,
+rule that one key needs another lets a preset leave the other out,
 through `preset` in `parseSettings`.
 
 - **A command a session runs** goes under
-  [`commands`](reference/settings/commands.md#commands), with a `lunamill`
+  [`commands`](reference/config/commands.md#commands), with a `lunamill`
   command in `src/commands.mts` that runs it, so a skill names the
   `lunamill` command and never the repository's own.
 - **A plugin role** goes in `ROLES` and `ROLE_SHAPE` in `src/config.mts`,
@@ -170,7 +170,7 @@ through `preset` in `parseSettings`.
   list, and `files` or `labels`. Its keys in `SETTINGS_KEYS` follow from
   that table. `docs/concepts/plugins.md` gains its table of what it is
   handed and what it returns.
-- **A key that is renamed or moved** raises the settings' `version`.
+- **A key that is renamed or moved** raises the config's `version`.
   There is no command that converts a file: the older version is refused
   with the address of a section of `docs/maintain/upgrade-notes.md`,
   through `DOCS_PAGES` in `src/lib/docs-page.mts`, and that section shows
@@ -194,7 +194,7 @@ this order:
    package's own repository: its `package.json` has this package's name.
    So a git worktree runs its own copy.
 2. The version that repository names, in the `version:` line of its
-   `.claude/lunamill.lock`, or `LUNAMILL_VERSION` when that is set, which is
+   `.lunamill/config.lock`, or `LUNAMILL_VERSION` when that is set, which is
    how `lunamill update` hands the sync to the newest release. That is the
    launcher's own copy when it is that version, and otherwise the copy in
    the cache, `~/.cache/lunamill/versions/VERSION/`, which the
@@ -226,12 +226,12 @@ in an empty repository, which must be left with no `package.json` and no
 npm run pack-check
 ```
 
-To try settings against a board without changing the repository's, point
-`LUNAMILL_SETTINGS` at another settings file. Every command reads that file in
-place of `.claude/lunamill.yaml`, for as long as the variable is set:
+To try a config against a board without changing the repository's, point
+`LUNAMILL_CONFIG` at another config file. Every command reads that file in
+place of `.lunamill/config.yaml`, for as long as the variable is set:
 
 ```bash
-LUNAMILL_SETTINGS=/tmp/try.yaml lunamill board check
+LUNAMILL_CONFIG=/tmp/try.yaml lunamill board check
 ```
 
 ## Changing a skill, an agent, or a rule
@@ -243,7 +243,7 @@ when a copy differs from its source, so an edit made to a copy by mistake
 cannot merge.
 
 A skill or agent that Lunamill's own steps call is its core, and every
-repository gets it. Anything else is written only when a setting or a
+repository gets it. Anything else is written only when a key or a
 file in the repository turns it on: add it to `NEEDS` in `src/sync.mts`,
 so a repository that does not use it never carries it.
 
@@ -261,7 +261,7 @@ the three groups it calls (`run-pull-request.yml`, `run-tickets.yml`, and
 are edited where they are,
 and nothing copies them. A repository that uses Lunamill gets two files,
 `.github/workflows/lunamill.yml` and `.github/workflows/lunamill-review.yml`,
-which `src/workflow-files.mts` writes from its settings: the default
+which `src/workflow-files.mts` writes from its config: the default
 branch, the parts that are on, the poller's schedule, each session's
 minutes, and the names of its secrets. Each has one job, which calls
 `run.yml` or `review.yml` in this repository at `@v` and the version the
@@ -270,7 +270,7 @@ lock names. `run.yml` calls its groups, and `run.yml` and
 session. `lunamill init --org` writes a third file, into the repository
 that holds an organization's preset: `.github/workflows/lunamill-poller.yml`,
 from `pollerWorkflow` in the same module, which calls `poller.yml` at the
-version it names. `tests/workflow-files.test.ts` shows each setting's
+version it names. `tests/workflow-files.test.ts` shows each key's
 effect on the files, and `tests/workflows.test.ts` reads the four
 workflows' YAML.
 
@@ -286,7 +286,7 @@ own token.
 
 A job that a part turns off carries an `if` on `inputs.parts`, so it is
 skipped without starting a machine, and `partsOn` in `src/sync.mts` says
-which setting turns each part on. Prepare asks `lunamill session ready`
+which key turns each part on. Prepare asks `lunamill session ready`
 whether there is work before it looks for a token. A change to one of the
 four workflows reaches a repository only at the next release, since each
 calls them at a version.
@@ -336,7 +336,7 @@ Nor does a skill, an agent, the rules, or the review's instructions name
 one stack: a test runner, a framework, a package manager's commands, or a
 branch called `main`. A skill runs `lunamill gate`, `lunamill test-one`,
 `lunamill end-to-end`, and `lunamill specs check`, which run the repository's
-own commands from its settings, and writes the default branch as the name
+own commands from its config, and writes the default branch as the name
 `lunamill default-branch` prints. `tests/boundary.test.ts` lists the words
 it fails on. The three files written only for a website or an end-to-end
 suite, `lunamill-ui-reviewer`, `lunamill-e2e-reviewer`, and `lunamill-design`,
@@ -363,7 +363,7 @@ runs. Every command reaches a ticket, a pull request, or a build through
 one of them, and a test fails when a file elsewhere under `src/` calls
 GitHub or holds a `github.com` address.
 
-**3. The tool reads [`tickets.type`](reference/settings/tickets.md#tickets) and hands
+**3. The tool reads [`tickets.type`](reference/config/tickets.md#tickets) and hands
 the work to that type's adapter.** An adapter is one module in
 `src/tickets/` that implements the `Tickets` type in
 `src/tickets/types.mts`. `github` is the only one; any other value fails
@@ -391,7 +391,7 @@ the work to that type's adapter.** An adapter is one module in
 | Links in a body         | `linksIn`                 | The tickets a pull request's body closes, and those it builds part of, each in the body's order                                                                                                                                                                                          |
 | The address of a ticket | `address`                 | Its page, which the views link a ticket to                                                                                                                                                                                                                                               |
 | Finish a ticket         | `finish`                  | Marks it finished once the pull request that closes it merged. GitHub closes it if it is open                                                                                                                                                                                            |
-| Statuses                | `statuses`                | Whether the ticket system has statuses of its own, which [`tickets.columns`](reference/settings/tickets.md#ticketscolumns) then maps with or without a board                                                                                                                             |
+| Statuses                | `statuses`                | Whether the ticket system has statuses of its own, which [`tickets.columns`](reference/config/tickets.md#ticketscolumns) then maps with or without a board                                                                                                                               |
 | The record              | `record`                  | Adds, updates, removes, and reads the entries Lunamill records on a ticket: a claim, a start, a cost. Each is text and marker lines, and says whether a person must read it. GitHub's adapter keeps each as a comment; one that can hide them comments only for those a person must read |
 
 No code above the adapter reads a marker out of a comment: the record is
@@ -456,17 +456,17 @@ a third.
 ## Adding a code host
 
 The code host is where pull requests are. Only GitHub is built. The
-settings name it with [`code-host.type`](reference/settings/code-host.md#code-host), and
+config names it with [`code-host.type`](reference/config/code-host.md#code-host), and
 `src/code-host/index.mts` hands a command the implementation of that name:
 one module in `src/code-host/` that implements the `CodeHost` type in
 `src/code-host/types.mts`. Any other value fails `lunamill config check`,
-and every command that reads the settings and reaches a pull request, with
+and every command that reads the config and reaches a pull request, with
 `code-host.type "X" is not supported. "github" is the only code host built.`
 
 A command that a workflow also runs, such as `lunamill pr`, does not read
-the settings there, so an unreadable settings file cannot fail the
+the config there, so an unreadable config file cannot fail the
 workflow's step; it asks for the default. Both pollers read only the
-settings they use, the ticket system included: a scheduled pass from its
+config they use, the ticket system included: a scheduled pass from its
 checkout, and the poller you host from the lock on the default branch.
 Each names the code host and the runner itself, GitHub and GitHub
 Actions.
@@ -548,11 +548,11 @@ of which call GitHub is sent belongs.
 ## Adding a runner
 
 The runner is where an unattended build runs. Only GitHub Actions is
-built. The settings name it with [`cloud.runner`](reference/settings/cloud.md#cloud), and
+built. The config names it with [`cloud.runner`](reference/config/cloud.md#cloud), and
 `src/runner/index.mts` hands a command the implementation of that name:
 one module in `src/runner/` that implements the `Runner` type in
 `src/runner/types.mts`. Any other value fails `lunamill config check`, and
-every command that reads the settings and reaches the runner, with
+every command that reads the config and reaches the runner, with
 `cloud.runner "X" is not supported. "github-actions" is the only runner built.`
 
 | Operation                            | In `Runner`       | What it returns or does                                                                                                                     |
@@ -591,8 +591,8 @@ its own tests against faked replies.
 ## Adding a spec tool
 
 A spec tool keeps a copy of each ticket's Spec in the repository. Only
-OpenSpec is built. The settings name it with
-[`specs`](reference/settings/specs.md#specs), and `src/specs/index.mts` hands a
+OpenSpec is built. The config names it with
+[`specs`](reference/config/specs.md#specs), and `src/specs/index.mts` hands a
 command the adapter of that name: one module in `src/specs/` that
 implements the `SpecTool` type in `src/specs/types.mts`. `none` needs no
 adapter. Any other value fails `lunamill config check` with
@@ -614,7 +614,7 @@ runs OpenSpec itself.
 | How init installs it          | `install`                         | `npm install --save-dev @fission-ai/openspec`, when `package.json` lists it in neither kind of dependency    |
 | The check by default          | `defaultCheck`                    | `npx --no-install openspec validate --all --strict --no-interactive`                                         |
 | Its environment               | `env`                             | `DO_NOT_TRACK=1`, so it collects no usage statistics                                                         |
-| Its files that are process    | `processFiles`                    | `openspec/config.yaml`, which the merge policy always holds for the owner, whichever tool the settings name  |
+| Its files that are process    | `processFiles`                    | `openspec/config.yaml`, which the merge policy always holds for the owner, whichever tool the config names   |
 | Whether it runs               | `runs`                            | `npx --no-install openspec --version` exits 0                                                                |
 | The specs it keeps            | `list`                            | Each folder under `openspec/specs/` with a `spec.md`                                                         |
 | A ticket's spec               | `folder`, `started`, `start`      | A change, `openspec/changes/issue-N/`, started with `openspec new change`                                    |
@@ -637,18 +637,18 @@ review, is not part of the adapter: a team that wants it sets it as a
 A tool is a code host, a ticket system, a runner, or a coding agent. Each
 says what it needs, so `lunamill init` sets it up, `lunamill doctor` checks
 it, and `lunamill remove` takes it out, with no edit to those commands.
-`src/tools.mts` registers each one by the name a setting gives it, with
+`src/tools.mts` registers each one by the name a key gives it, with
 how to open it and its setup, the `ToolSetup` type in `src/setup.mts`. A
 code host also registers `repositoryOf`, the repository a remote's
 address names, and `forkOf`, the repository one was forked from, which
 is how `init` proposes the repository a checkout is for. The
-names the settings accept are in `src/tool-names.mts`, and a test fails
+names the config accepts are in `src/tool-names.mts`, and a test fails
 when the two differ. Every member of a setup is optional.
 
 | Member        | What it gives                                                                                                                                                                               | Used by                                              |
 | ------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------- |
 | `found`       | Its row under "Found", when it says more than the tool's name, such as where it was found                                                                                                   | `init`                                               |
-| `steps`       | A value to write under the tool's block of the settings, or a secret: which parts read it, how to get it, and how to check a pasted one                                                     | `init`                                               |
+| `steps`       | A value to write under the tool's block of the config, or a secret: which parts read it, how to get it, and how to check a pasted one                                                       | `init`                                               |
 | `checks`      | Its own lines in `doctor`: that it is reachable, signed in, or configured, each failure with its fix in the tool's words                                                                    | `doctor`                                             |
 | `credential`  | A secret of more than one part, checked together, which a ticket system that is not GitHub also keeps on the machine                                                                        | `init`, `doctor`, `remove`, and every ticket command |
 | `kept`        | The one secret among its steps that a person also keeps on their machine, for their next repository: the name it is filed under, what a line calls it, and every secret a job reads it from | `init`, `remove`                                     |
@@ -689,7 +689,7 @@ With more than one tool of a kind, `init` asks which, except for the code
 host, which follows from the repository it is setting up: each code host
 says which remotes are its own, and `init` reads every remote, asks
 `forkOf` about each repository they name, and asks the person when they
-name a fork or more than one. The coding agent has no setting until there is a
+name a fork or more than one. The coding agent has no key until there is a
 second.
 
 A coding agent also runs a session in the cloud. What it is given is the
@@ -787,20 +787,20 @@ own reviewer, reads a changed page against it.
 
 What is not a page:
 
-- **A key name must make sense unexplained.** Each reference settings file
+- **A key name must make sense unexplained.** Each reference config page
   is read cold by a fresh agent that is told only what Lunamill is. A key
   it explains wrongly, or cannot tell from another, is renamed or given a
   better comment.
-- **A setting goes where its reader looks.** A fact about the
+- **A key goes where its reader looks.** A fact about the
   repository, which only its developer knows and any part of Lunamill
   reads, is a top-level block named for what it describes, such as
   `tickets` or `commands`. A choice about how one part behaves goes in
-  that part's block, such as [`builds`](reference/settings/builds.md#builds)
-  or [`merge`](reference/settings/merge.md#merge). A choice that differs
+  that part's block, such as [`builds`](reference/config/builds.md#builds)
+  or [`merge`](reference/config/merge.md#merge). A choice that differs
   by part puts the topic first and the part inside it, as
-  [`cloud.max-minutes.build`](reference/settings/cloud.md#cloudmax-minutes)
+  [`cloud.max-minutes.build`](reference/config/cloud.md#cloudmax-minutes)
   does, so adding a part adds a key and never moves one.
-- **A setting has a default, or it has a reason not to.**
+- **A key has a default, or it has a reason not to.**
 
 ### A command's output
 
@@ -809,8 +809,8 @@ A person reads it in a terminal, often while doing something else.
 - **Precise and short.** A label and a value, or a mark and a few words,
   not a sentence explaining them. What a mark or a state word means is
   said once, in `docs/reference/cli.md`.
-- **A block is headed by the setting it shows,** such as
-  [`tickets.fields`](reference/settings/tickets.md#ticketsfields), so the reader knows
+- **A block is headed by the key it shows,** such as
+  [`tickets.fields`](reference/config/tickets.md#ticketsfields), so the reader knows
   what to edit.
 - **The marks mean one thing everywhere:** ✓ works, ✗ needs fixing,
   ? worth a look, - off on purpose.
@@ -826,7 +826,7 @@ A person reads it in a terminal, often while doing something else.
   | ---------- | --------------- | ------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
   | `heading`  | Bold underlined | A heading                 | What names a block or a table's columns                                                                                                                                                          |
   | `name`     | Bold            | The name of what follows  | A row's label, a question, a new value after an arrow, and the one name a line is about, such as the repository in a command's first line                                                        |
-  | `skip`     | Dim             | Skip it                   | `none yet`, an old value, a `-`, that work is running, a setting left at its default, and the times and pull request lines in `status`. Never a label, and never a line that asks for something  |
+  | `skip`     | Dim             | Skip it                   | `none yet`, an old value, a `-`, that work is running, a key left at its default, and the times and pull request lines in `status`. Never a label, and never a line that asks for something      |
   | `copy`     | Cyan            | Copy it, or you chose it  | A command, an address, a `/lunamill-...` skill, a ticket's number, the choice under the cursor, and the answer given                                                                             |
   | `yourTurn` | Yellow          | Your turn                 | An open question's `?`, a list of what the person does and its step numbers, `Waiting on you`, and `?` for worth a look. Never bold, which many terminals draw too bright for a white background |
   | `good`     | Green           | It worked, or was added   | `✓` and `+`                                                                                                                                                                                      |
@@ -839,7 +839,7 @@ A person reads it in a terminal, often while doing something else.
   names, `row` for a label and a value, `cells` for a row of more, `step`
   for one of a list the person does, `action` for what heads that list,
   `mark`, `note` for work that is running, `verbatim` for another tool's
-  output or a settings file's lines, and `text` for the rest. A `lunamill`
+  output or a config file's lines, and `text` for the rest. A `lunamill`
   command, an address, a skill, a mark that starts a line, and a failure's
   first words color themselves in all but `verbatim`. Another tool's
   command is `copy`, and a person's own words, such as a ticket's title,

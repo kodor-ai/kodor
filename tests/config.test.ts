@@ -136,7 +136,7 @@ describe("parseSettings", () => {
       "fails on %j, saying to write true or false",
       (value) => {
         expect(() => parse({ ...MINIMAL, "pr-review": value })).toThrow(
-          ".claude/lunamill.yaml: pr-review: must be true or false: write pr-review: true to turn the review on",
+          ".lunamill/config.yaml: pr-review: must be true or false: write pr-review: true to turn the review on",
         );
       },
     );
@@ -148,7 +148,7 @@ describe("parseSettings", () => {
       [{ commands: [] }, "pr-review.commands: unknown key"],
     ])("fails on the block %j, naming its key", (value, message) => {
       expect(() => parse({ ...MINIMAL, "pr-review": value })).toThrow(
-        `.claude/lunamill.yaml: ${message}`,
+        `.lunamill/config.yaml: ${message}`,
       );
     });
   });
@@ -167,14 +167,14 @@ describe("parseSettings", () => {
       expect(() =>
         parse({ ...MINIMAL, rules: { "small-change-lines": value } }),
       ).toThrow(
-        ".claude/lunamill.yaml: rules.small-change-lines: must be a whole number above zero",
+        ".lunamill/config.yaml: rules.small-change-lines: must be a whole number above zero",
       );
     });
 
     it("takes no other key", () => {
       expect(() =>
         parse({ ...MINIMAL, rules: { "small-change-lines": 30, x: 1 } }),
-      ).toThrow(".claude/lunamill.yaml: rules.x: unknown key");
+      ).toThrow(".lunamill/config.yaml: rules.x: unknown key");
     });
   });
 
@@ -274,7 +274,7 @@ describe("parseSettings", () => {
     ],
     [{ ...MINIMAL, merge: { manual: [] } }, "merge.manual: unknown key"],
     [{ ...MINIMAL, cloud: { hosts: [] } }, "cloud.hosts: unknown key"],
-    [{ ...MINIMAL, plugins: "mine" }, "plugins: must be a block of settings"],
+    [{ ...MINIMAL, plugins: "mine" }, "plugins: must be a block of keys"],
     [{ ...MINIMAL, plugins: { build: [] } }, "plugins.build:"],
     [
       { ...MINIMAL, plugins: { build: { reviewers: {} } } },
@@ -282,7 +282,7 @@ describe("parseSettings", () => {
     ],
     [
       { ...MINIMAL, plugins: { test: { prover: [{ skill: "a" }] } } },
-      "plugins.test.prover: must be a block of settings",
+      "plugins.test.prover: must be a block of keys",
     ],
     [{ ...MINIMAL, commands: ["npm test"] }, "commands:"],
     [{ ...MINIMAL, builds: { trigger: "cron" } }, "builds.trigger:"],
@@ -293,7 +293,7 @@ describe("parseSettings", () => {
 
   it("fails on a ticket system other than GitHub, naming the one supported", () => {
     expect(() => parse({ ...MINIMAL, tickets: { type: "jira" } })).toThrow(
-      '.claude/lunamill.yaml: tickets.type "jira" is not supported. "github" is the only ticket system built.',
+      '.lunamill/config.yaml: tickets.type "jira" is not supported. "github" is the only ticket system built.',
     );
   });
 
@@ -320,7 +320,7 @@ describe("parseSettings", () => {
     it("refuses its key under another ticket system", () => {
       expect(() =>
         parseWith({ ...MINIMAL, tickets: { site: "https://tickets.example" } }),
-      ).toThrow(".claude/lunamill.yaml: tickets.site: unknown key");
+      ).toThrow(".lunamill/config.yaml: tickets.site: unknown key");
     });
 
     it("takes a second code host's name and a second runner's", () => {
@@ -346,7 +346,7 @@ describe("parseSettings", () => {
       expect(() =>
         parseWith({ ...MINIMAL, tickets: { type: "jira" } }),
       ).toThrow(
-        '.claude/lunamill.yaml: tickets.type "jira" is not supported. The ticket systems built are "github" and "fake".',
+        '.lunamill/config.yaml: tickets.type "jira" is not supported. The ticket systems built are "github" and "fake".',
       );
     });
   });
@@ -365,7 +365,7 @@ describe("parseSettings", () => {
       return "accepted";
     };
     const REQUIRED =
-      '.claude/lunamill.yaml: code-host.branch-name: is required. Run lunamill init to set it, or add it, such as branch-name: "{ticket}"';
+      '.lunamill/config.yaml: code-host.branch-name: is required. Run lunamill init to set it, or add it, such as branch-name: "{ticket}"';
 
     it("is required", () => {
       expect(() => parse({ ...MINIMAL, "code-host": undefined })).toThrow(
@@ -397,7 +397,7 @@ describe("parseSettings", () => {
 
     it("says to quote a pattern YAML read as a map", () => {
       expect(refusal(load("{ticket}"))).toBe(
-        '.claude/lunamill.yaml: code-host.branch-name: is a map, not a pattern. Quote it: branch-name: "{ticket}"',
+        '.lunamill/config.yaml: code-host.branch-name: is a map, not a pattern. Quote it: branch-name: "{ticket}"',
       );
     });
 
@@ -405,14 +405,14 @@ describe("parseSettings", () => {
       "refuses %j, which is not text",
       (value) => {
         expect(refusal(value)).toBe(
-          '.claude/lunamill.yaml: code-host.branch-name: must be a pattern, such as branch-name: "{ticket}"',
+          '.lunamill/config.yaml: code-host.branch-name: must be a pattern, such as branch-name: "{ticket}"',
         );
       },
     );
 
     it("names the first placeholder it doesn't know", () => {
       expect(refusal("{slug}/{ticket}-{type}")).toBe(
-        ".claude/lunamill.yaml: code-host.branch-name: {slug} is not a placeholder. The placeholders are {ticket} and {user}",
+        ".lunamill/config.yaml: code-host.branch-name: {slug} is not a placeholder. The placeholders are {ticket} and {user}",
       );
     });
 
@@ -420,7 +420,7 @@ describe("parseSettings", () => {
       "refuses %j, which has no {ticket}",
       (value) => {
         expect(refusal(value)).toBe(
-          ".claude/lunamill.yaml: code-host.branch-name: needs {ticket}, or every build gets the same branch",
+          ".lunamill/config.yaml: code-host.branch-name: needs {ticket}, or every build gets the same branch",
         );
       },
     );
@@ -448,7 +448,7 @@ describe("parseSettings", () => {
       ["a.lock/{ticket}", "a part ends with .lock"],
     ])("refuses %j, which git refuses: %s", (pattern, reason) => {
       expect(refusal(pattern)).toBe(
-        `.claude/lunamill.yaml: code-host.branch-name: ${pattern} can't be a git branch name: ${reason}`,
+        `.lunamill/config.yaml: code-host.branch-name: ${pattern} can't be a git branch name: ${reason}`,
       );
       const filled = pattern.replace("{ticket}", "1");
       expect(
@@ -458,13 +458,13 @@ describe("parseSettings", () => {
 
     it("names the first of several faults: an unknown placeholder before git's rules", () => {
       expect(refusal("a b/{slug}")).toBe(
-        ".claude/lunamill.yaml: code-host.branch-name: {slug} is not a placeholder. The placeholders are {ticket} and {user}",
+        ".lunamill/config.yaml: code-host.branch-name: {slug} is not a placeholder. The placeholders are {ticket} and {user}",
       );
     });
 
     it("names a missing {ticket} before git's rules", () => {
       expect(refusal("a b")).toBe(
-        ".claude/lunamill.yaml: code-host.branch-name: needs {ticket}, or every build gets the same branch",
+        ".lunamill/config.yaml: code-host.branch-name: needs {ticket}, or every build gets the same branch",
       );
     });
 
@@ -485,7 +485,7 @@ describe("parseSettings", () => {
   it("fails on a code host other than GitHub, naming the one supported", () => {
     for (const written of ["gitlab", { type: "gitlab" }])
       expect(() => parse({ ...MINIMAL, "code-host": written })).toThrow(
-        '.claude/lunamill.yaml: code-host.type "gitlab" is not supported. "github" is the only code host built.',
+        '.lunamill/config.yaml: code-host.type "gitlab" is not supported. "github" is the only code host built.',
       );
   });
 
@@ -505,7 +505,7 @@ describe("parseSettings", () => {
 
   it("fails on a runner other than GitHub Actions, naming the one supported", () => {
     expect(() => parse({ ...MINIMAL, cloud: { runner: "buildkite" } })).toThrow(
-      '.claude/lunamill.yaml: cloud.runner "buildkite" is not supported. "github-actions" is the only runner built.',
+      '.lunamill/config.yaml: cloud.runner "buildkite" is not supported. "github-actions" is the only runner built.',
     );
   });
 
@@ -534,7 +534,7 @@ describe("parseSettings", () => {
     expect(() =>
       parse({ ...MINIMAL, builds: { "max-per-hour": max } }),
     ).toThrow(
-      ".claude/lunamill.yaml: builds.max-per-hour: must be a whole number, 1 or more",
+      ".lunamill/config.yaml: builds.max-per-hour: must be a whole number, 1 or more",
     );
   });
 
@@ -585,7 +585,7 @@ describe("parseSettings", () => {
     ])("fails on %j, which is not a host name", (host) => {
       expect(() => hosts(["repo.packagist.org", host])).toThrow(
         new SettingsError(
-          ".claude/lunamill.yaml: cloud.allowed-hosts[1]: must be a host name",
+          ".lunamill/config.yaml: cloud.allowed-hosts[1]: must be a host name",
         ),
       );
     });
@@ -596,7 +596,7 @@ describe("parseSettings", () => {
       [[443], "cloud.allowed-hosts[0]: must be text"],
     ])("fails on %j as any list of text does", (v, message) => {
       expect(() => hosts(v)).toThrow(
-        new SettingsError(`.claude/lunamill.yaml: ${message}`),
+        new SettingsError(`.lunamill/config.yaml: ${message}`),
       );
     });
 
@@ -613,7 +613,7 @@ describe("parseSettings", () => {
     ])("fails on %s, which is GitHub", (host) => {
       expect(() => hosts(["repo.packagist.org", host])).toThrow(
         new SettingsError(
-          ".claude/lunamill.yaml: cloud.allowed-hosts can't name GitHub: a session in the cloud has no GitHub access",
+          ".lunamill/config.yaml: cloud.allowed-hosts can't name GitHub: a session in the cloud has no GitHub access",
         ),
       );
     });
@@ -653,20 +653,20 @@ describe("parseSettings", () => {
       expect(() =>
         parse({ ...MINIMAL, builds: { trigger, "poll-minutes": 15 } }),
       ).toThrow(
-        ".claude/lunamill.yaml: builds.poll-minutes needs builds.trigger: github-action",
+        ".lunamill/config.yaml: builds.poll-minutes needs builds.trigger: github-action",
       );
     },
   );
 
   it.each([3, "1", undefined])("fails on version %s", (version) => {
     expect(() => parse({ ...MINIMAL, version })).toThrow(
-      ".claude/lunamill.yaml: version: must be 1",
+      ".lunamill/config.yaml: version: must be 1",
     );
   });
 
   it("fails on version 2 as on any other, with no address to move it by", () => {
     expect(() => parse({ ...MINIMAL, version: 2 })).toThrow(
-      /^\.claude\/lunamill\.yaml: version: must be 1$/,
+      /^\.lunamill\/config\.yaml: version: must be 1$/,
     );
   });
 
@@ -679,7 +679,7 @@ describe("parseSettings", () => {
         plugins: [{ agent: "a", role: "reviewer" }],
         colour: "red",
       }),
-    ).toThrow(/^\.claude\/lunamill\.yaml: version: must be 1$/);
+    ).toThrow(/^\.lunamill\/config\.yaml: version: must be 1$/);
   });
 
   describe("label names", () => {
@@ -718,15 +718,15 @@ describe("parseSettings", () => {
     it.each([
       [
         labeled({ "follow-up": "x" }),
-        ".claude/lunamill.yaml: tickets.labels.follow-up: unknown key",
+        ".lunamill/config.yaml: tickets.labels.follow-up: unknown key",
       ],
       [
         labeled({ "merge-manual": "x" }),
-        ".claude/lunamill.yaml: tickets.labels.merge-manual: unknown key",
+        ".lunamill/config.yaml: tickets.labels.merge-manual: unknown key",
       ],
       [
         labeled(undefined, { spec: "x" }),
-        ".claude/lunamill.yaml: code-host.labels.spec: unknown key",
+        ".lunamill/config.yaml: code-host.labels.spec: unknown key",
       ],
     ])("refuses a key that is not one of its side's", (raw, message) => {
       expect(() => parse(raw)).toThrow(message);
@@ -734,7 +734,7 @@ describe("parseSettings", () => {
 
     it.each(["", "   "])("refuses an empty name, %j", (name) => {
       expect(() => parse(labeled({ spec: name }))).toThrow(
-        ".claude/lunamill.yaml: tickets.labels.spec: must not be empty",
+        ".lunamill/config.yaml: tickets.labels.spec: must not be empty",
       );
     });
 
@@ -742,13 +742,13 @@ describe("parseSettings", () => {
       expect(() =>
         parse(labeled({ spec: "Spec" }, { "merge-manual": "spec" })),
       ).toThrow(
-        '.claude/lunamill.yaml: code-host.labels.merge-manual: "spec" is already tickets.labels.spec. Give each label its own name',
+        '.lunamill/config.yaml: code-host.labels.merge-manual: "spec" is already tickets.labels.spec. Give each label its own name',
       );
     });
 
     it("counts a default name, and names the key the file sets", () => {
       expect(() => parse(labeled({ spec: "lunamill" }))).toThrow(
-        '.claude/lunamill.yaml: tickets.labels.spec: "lunamill" is already tickets.labels.lunamill. Give each label its own name',
+        '.lunamill/config.yaml: tickets.labels.spec: "lunamill" is already tickets.labels.lunamill. Give each label its own name',
       );
     });
 
@@ -761,7 +761,7 @@ describe("parseSettings", () => {
 
     it("puts the lunamill label after spec, and before a pull request's, in the order a clash names", () => {
       expect(() => parse(labeled({ lunamill: "spec" }))).toThrow(
-        '.claude/lunamill.yaml: tickets.labels.lunamill: "spec" is already tickets.labels.spec. Give each label its own name',
+        '.lunamill/config.yaml: tickets.labels.lunamill: "spec" is already tickets.labels.spec. Give each label its own name',
       );
       expect(() =>
         parse(labeled({ lunamill: "x" }, { "merge-manual": "X" })),
@@ -770,7 +770,7 @@ describe("parseSettings", () => {
 
     it("names the later of two keys the file sets", () => {
       expect(() => parse(labeled({ spec: "kind", lunamill: "Kind" }))).toThrow(
-        '.claude/lunamill.yaml: tickets.labels.lunamill: "Kind" is already tickets.labels.spec. Give each label its own name',
+        '.lunamill/config.yaml: tickets.labels.lunamill: "Kind" is already tickets.labels.spec. Give each label its own name',
       );
     });
 
@@ -811,7 +811,7 @@ describe("parseSettings", () => {
 
       it("gives the ticket system's reason for a name it refuses", () => {
         expect(() => parseWith(fake({ spec: "needs spec" }))).toThrow(
-          ".claude/lunamill.yaml: tickets.labels.spec: Fake Tickets doesn't allow a space in a label",
+          ".lunamill/config.yaml: tickets.labels.spec: Fake Tickets doesn't allow a space in a label",
         );
       });
     });
@@ -837,7 +837,7 @@ describe("parseSettings", () => {
       expect(() =>
         parseWith({ ...MINIMAL, tickets: { type: "fake" } }),
       ).toThrow(
-        ".claude/lunamill.yaml: tickets.columns: is required with tickets.type: fake: run lunamill init to choose which status shows each state",
+        ".lunamill/config.yaml: tickets.columns: is required with tickets.type: fake: run lunamill init to choose which status shows each state",
       );
     });
 
@@ -869,7 +869,7 @@ describe("parseSettings", () => {
       expect(() =>
         parse({ ...MINIMAL, plugins: [{ agent: "a", role: "reviewer" }] }),
       ).toThrow(
-        ".claude/lunamill.yaml: plugins: must be grouped by phase: refine, build, test, conflicts",
+        ".lunamill/config.yaml: plugins: must be grouped by phase: refine, build, test, conflicts",
       );
     });
   });
@@ -907,7 +907,7 @@ describe("parseSettings", () => {
       "fails on %j, a check with no specs to check",
       (specs) => {
         expect(() => parse({ ...MINIMAL, specs })).toThrow(
-          ".claude/lunamill.yaml: specs.check needs specs.type: openspec",
+          ".lunamill/config.yaml: specs.check needs specs.type: openspec",
         );
       },
     );
@@ -917,7 +917,7 @@ describe("parseSettings", () => {
       (check) => {
         expect(() =>
           parse({ ...MINIMAL, specs: { type: "openspec", check } }),
-        ).toThrow(".claude/lunamill.yaml: specs.check: must be text");
+        ).toThrow(".lunamill/config.yaml: specs.check: must be text");
       },
     );
   });
@@ -962,10 +962,10 @@ describe("parseSettings", () => {
       "fails on %s that is not a list of text, naming the key",
       (key) => {
         expect(() => commands({ [key]: "npm test" })).toThrow(
-          `.claude/lunamill.yaml: commands.${key}: must be a list`,
+          `.lunamill/config.yaml: commands.${key}: must be a list`,
         );
         expect(() => commands({ [key]: ["npm test", 1] })).toThrow(
-          `.claude/lunamill.yaml: commands.${key}[1]: must be text`,
+          `.lunamill/config.yaml: commands.${key}[1]: must be text`,
         );
       },
     );
@@ -975,7 +975,7 @@ describe("parseSettings", () => {
       (key) => {
         for (const value of ["", 7, null])
           expect(() => commands({ [key]: value })).toThrow(
-            `.claude/lunamill.yaml: commands.${key}: must be text`,
+            `.lunamill/config.yaml: commands.${key}: must be text`,
           );
       },
     );
@@ -987,7 +987,7 @@ describe("parseSettings", () => {
       ["report", { run: "npm run coverage", report: "" }],
     ])("fails on coverage without %s: %j", (key, coverage) => {
       expect(() => commands({ coverage })).toThrow(
-        `.claude/lunamill.yaml: commands.coverage.${key}: is required when commands.coverage is written`,
+        `.lunamill/config.yaml: commands.coverage.${key}: is required when commands.coverage is written`,
       );
     });
   });
@@ -1106,7 +1106,7 @@ describe("parseSettings", () => {
       ],
     ])("fails on an agent where a skill goes: %j", (written, key) => {
       expect(() => plugins(written)).toThrow(
-        `.claude/lunamill.yaml: ${key}: names a skill`,
+        `.lunamill/config.yaml: ${key}: names a skill`,
       );
     });
 
@@ -1118,7 +1118,7 @@ describe("parseSettings", () => {
       [{ test: { reviewers: [{ skill: "a" }] } }, "plugins.test.reviewers[0]"],
     ])("fails on a skill where an agent goes: %j", (written, key) => {
       expect(() => plugins(written)).toThrow(
-        `.claude/lunamill.yaml: ${key}: names an agent`,
+        `.lunamill/config.yaml: ${key}: names an agent`,
       );
     });
 
@@ -1141,7 +1141,7 @@ describe("parseSettings", () => {
       ],
     ])("fails on %j, which leaves out what its role needs", (written, key) => {
       expect(() => plugins(written)).toThrow(
-        `.claude/lunamill.yaml: ${key}: is required`,
+        `.lunamill/config.yaml: ${key}: is required`,
       );
     });
 
@@ -1183,7 +1183,7 @@ describe("parseSettings", () => {
         "plugins.conflicts.resolvers[0].labels",
       ],
     ])("fails on %j, naming the key its role does not take", (written, key) => {
-      expect(() => plugins(written)).toThrow(`.claude/lunamill.yaml: ${key}:`);
+      expect(() => plugins(written)).toThrow(`.lunamill/config.yaml: ${key}:`);
     });
 
     it("fails on a plugin whose file does not exist, naming its role and the file", () => {
@@ -1195,12 +1195,12 @@ describe("parseSettings", () => {
         },
       };
       expect(() => plugins(written, exists)).toThrow(
-        ".claude/lunamill.yaml: plugins.build.builders[0].skill: .claude/skills/gone/SKILL.md does not exist",
+        ".lunamill/config.yaml: plugins.build.builders[0].skill: .claude/skills/gone/SKILL.md does not exist",
       );
       expect(() =>
         plugins({ test: { reviewers: [{ agent: "gone" }] } }, exists),
       ).toThrow(
-        ".claude/lunamill.yaml: plugins.test.reviewers[0].agent: .claude/agents/gone.md does not exist",
+        ".lunamill/config.yaml: plugins.test.reviewers[0].agent: .claude/agents/gone.md does not exist",
       );
     });
 
@@ -1222,7 +1222,7 @@ describe("parseSettings", () => {
 
       it("needs commands.end-to-end", () => {
         expect(() => parse({ ...MINIMAL, plugins: e2e })).toThrow(
-          ".claude/lunamill.yaml: commands.end-to-end: is required to list lunamill-e2e-reviewer",
+          ".lunamill/config.yaml: commands.end-to-end: is required to list lunamill-e2e-reviewer",
         );
       });
 
@@ -1305,7 +1305,7 @@ describe("parseSettings", () => {
 describe("Lunamill's own approval policy", () => {
   const CREDENTIALS = {
     name: "credentials",
-    run: "node .claude/approval-policies/credentials/find.mts",
+    run: "node .lunamill/approval-policies/credentials/find.mts",
     agent: "lunamill-credentials-reader",
     in: null,
     files: ["**"],
@@ -1448,13 +1448,13 @@ describe("merge.approval-policies", () => {
       "merge.approval-policies[0].off: must be true",
     ],
   ])("fails on %j, naming the item and what it lacks", (item, words) => {
-    expect(() => policies([item])).toThrow(`.claude/lunamill.yaml: ${words}`);
+    expect(() => policies([item])).toThrow(`.lunamill/config.yaml: ${words}`);
   });
 
   it("fails on two policies of one name", () => {
     const one = { name: "licenses", run: "x", files: ["a"] };
     expect(() => policies([one, one])).toThrow(
-      ".claude/lunamill.yaml: merge.approval-policies[1].name: licenses is named twice, here and at [0]",
+      ".lunamill/config.yaml: merge.approval-policies[1].name: licenses is named twice, here and at [0]",
     );
   });
 
@@ -1465,13 +1465,13 @@ describe("merge.approval-policies", () => {
         () => false,
       ),
     ).toThrow(
-      ".claude/lunamill.yaml: merge.approval-policies[0].agent: .claude/agents/gone.md does not exist",
+      ".lunamill/config.yaml: merge.approval-policies[0].agent: .claude/agents/gone.md does not exist",
     );
   });
 
   it("fails when it is not a list", () => {
     expect(() => policies({ name: "licenses" })).toThrow(
-      ".claude/lunamill.yaml: merge.approval-policies: must be a list",
+      ".lunamill/config.yaml: merge.approval-policies: must be a list",
     );
   });
 });
@@ -1671,7 +1671,7 @@ describe("lunamill config explain", () => {
     const r = await explain(SMALL);
     expect(r.code).toBe(0);
     expect(r.out.join("\n")).toMatchInlineSnapshot(`
-      "# The settings in effect. "# default" marks lunamill's own value,
+      "# The config in effect. "# default" marks lunamill's own value,
       # a preset's name marks that preset's, and an unmarked line is yours.
       version: 1
       repository: owner/name
@@ -1755,7 +1755,7 @@ describe("lunamill config explain", () => {
           commands: []                                                             # default
         approval-policies:
           - name: credentials                                                      # default
-            run: node .claude/approval-policies/credentials/find.mts               # default
+            run: node .lunamill/approval-policies/credentials/find.mts             # default
             agent: lunamill-credentials-reader                                     # default
             files:                                                                 # default
               - "**"                                                               # default
@@ -2222,7 +2222,7 @@ describe("lunamill config explain", () => {
   it("fails as config check does on settings it cannot read", async () => {
     const r = await explain(["version: 3"]);
     expect(r.code).toBe(1);
-    expect(r.err).toEqual([".claude/lunamill.yaml: version: must be 1"]);
+    expect(r.err).toEqual([".lunamill/config.yaml: version: must be 1"]);
     const missing = deps({
       loadYaml: () => Promise.reject(new Error("Cannot find package")),
     });
@@ -2279,7 +2279,7 @@ describe("an old name", () => {
       expect(await check(`${BARE}${yaml}\n`)).toEqual({
         code: 1,
         out: [],
-        err: [`.claude/lunamill.yaml: ${old}: moved to ${now}`],
+        err: [`.lunamill/config.yaml: ${old}: moved to ${now}`],
       });
     },
   );
@@ -2290,9 +2290,9 @@ describe("an old name", () => {
     );
     expect(r.code).toBe(1);
     expect(r.err.join("\n").split("\n")).toEqual([
-      ".claude/lunamill.yaml: auto-merge: moved to merge.automatic",
-      ".claude/lunamill.yaml: commands.build-setup: moved to commands.before-cloud-session",
-      ".claude/lunamill.yaml: builds.hosts: moved to cloud.allowed-hosts",
+      ".lunamill/config.yaml: auto-merge: moved to merge.automatic",
+      ".lunamill/config.yaml: commands.build-setup: moved to commands.before-cloud-session",
+      ".lunamill/config.yaml: builds.hosts: moved to cloud.allowed-hosts",
     ]);
   });
 
@@ -2302,7 +2302,7 @@ describe("an old name", () => {
       const r = deps({ readFile: () => BARE });
       expect(await main([old], r.d)).toBe(1);
       expect(r.out).toEqual([]);
-      expect(r.err).toEqual([`.claude/lunamill.yaml: ${old}: moved to ${now}`]);
+      expect(r.err).toEqual([`.lunamill/config.yaml: ${old}: moved to ${now}`]);
     },
   );
 
@@ -2310,7 +2310,7 @@ describe("an old name", () => {
     const r = deps({ readFile: () => BARE });
     expect(await main(["auto-merge.allow"], r.d)).toBe(1);
     expect(r.err).toEqual([
-      ".claude/lunamill.yaml: auto-merge.allow: moved to merge.automatic.allow",
+      ".lunamill/config.yaml: auto-merge.allow: moved to merge.automatic.allow",
     ]);
   });
 });
@@ -2334,23 +2334,23 @@ describe("main", () => {
   it.each([
     [
       'code-host:\n  type: gitlab\n  branch-name: "{ticket}"',
-      '.claude/lunamill.yaml: code-host.type "gitlab" is not supported. "github" is the only code host built.',
+      '.lunamill/config.yaml: code-host.type "gitlab" is not supported. "github" is the only code host built.',
     ],
     [
       `${CODE_HOST_YAML}\ncloud:\n  runner: buildkite`,
-      '.claude/lunamill.yaml: cloud.runner "buildkite" is not supported. "github-actions" is the only runner built.',
+      '.lunamill/config.yaml: cloud.runner "buildkite" is not supported. "github-actions" is the only runner built.',
     ],
     [
       `${CODE_HOST_YAML}\ncloud:\n  allowed-hosts: [api.github.com]`,
-      ".claude/lunamill.yaml: cloud.allowed-hosts can't name GitHub: a session in the cloud has no GitHub access",
+      ".lunamill/config.yaml: cloud.allowed-hosts can't name GitHub: a session in the cloud has no GitHub access",
     ],
     [
       `${CODE_HOST_YAML}\npr-review:`,
-      ".claude/lunamill.yaml: pr-review: must be true or false: write pr-review: true to turn the review on",
+      ".lunamill/config.yaml: pr-review: must be true or false: write pr-review: true to turn the review on",
     ],
     [
       `${CODE_HOST_YAML}\npr-review: {}`,
-      ".claude/lunamill.yaml: pr-review: must be true or false: write pr-review: true to turn the review on",
+      ".lunamill/config.yaml: pr-review: must be true or false: write pr-review: true to turn the review on",
     ],
   ])("fails the check on %s", async (written, message) => {
     const { d, err } = deps({
@@ -2367,7 +2367,7 @@ describe("main", () => {
     });
     expect(await main(["check"], d)).toBe(1);
     expect(err).toEqual([
-      '.claude/lunamill.yaml: line 7: verdict-override: owner: pass needs quotes around the name, such as verdict-override: "owner: pass"',
+      '.lunamill/config.yaml: line 7: verdict-override: owner: pass needs quotes around the name, such as verdict-override: "owner: pass"',
     ]);
   });
 
@@ -2377,7 +2377,7 @@ describe("main", () => {
     });
     expect(await main(["check"], d)).toBe(1);
     expect(err[0]).toMatch(
-      /^\.claude\/lunamill\.yaml: deficient indentation \(3:1\)/,
+      /^\.lunamill\/config\.yaml: deficient indentation \(3:1\)/,
     );
   });
 
@@ -2505,7 +2505,7 @@ describe("main", () => {
       expect(await get(file, key)).toEqual({
         code: 1,
         out: [],
-        err: [`.claude/lunamill.yaml: ${key}: not a setting that prints`],
+        err: [`.lunamill/config.yaml: ${key}: not a setting that prints`],
       });
     });
 
@@ -2544,7 +2544,7 @@ describe("main", () => {
     });
     expect(await main(["check"], d)).toBe(1);
     expect(err).toEqual([
-      ".claude/lunamill.yaml: commands.before-cloud-session: must be a list",
+      ".lunamill/config.yaml: commands.before-cloud-session: must be a list",
     ]);
   });
 
@@ -2740,7 +2740,7 @@ describe("main", () => {
   it("says a sound file is valid", async () => {
     const { d, out, err } = deps();
     expect(await main(["check"], d)).toBe(0);
-    expect(out).toEqual(["✓ The settings are valid."]);
+    expect(out).toEqual(["✓ The config is valid."]);
     expect(err).toEqual([]);
   });
 
@@ -2748,9 +2748,9 @@ describe("main", () => {
     const { d, out, err } = deps({ listFiles: () => ["src/a.ts"] });
     expect(await main(["check"], d)).toBe(0);
     expect(err).toEqual([
-      "? .claude/lunamill.yaml: plugins.build.reviewers[0].files: public/** matches no file",
+      "? .lunamill/config.yaml: plugins.build.reviewers[0].files: public/** matches no file",
     ]);
-    expect(out).toEqual(["✓ The settings are valid."]);
+    expect(out).toEqual(["✓ The config is valid."]);
   });
 
   it("fails, naming the key, on an unsound file", async () => {
@@ -2770,7 +2770,7 @@ describe("main", () => {
   it("fails the check on a version 2 file as on any other version", async () => {
     const { d, err } = deps({ readFile: () => "version: 2\nrepository: a/b" });
     expect(await main(["check"], d)).toBe(1);
-    expect(err).toEqual([".claude/lunamill.yaml: version: must be 1"]);
+    expect(err).toEqual([".lunamill/config.yaml: version: must be 1"]);
   });
 
   it("says to run npm ci when js-yaml cannot be loaded", async () => {
@@ -2780,7 +2780,7 @@ describe("main", () => {
     expect(await main(["repository"], d)).toBe(1);
     expect(out).toEqual([]);
     expect(err).toEqual([
-      "Lunamill's settings cannot be read until dependencies are installed: run npm ci.",
+      "Lunamill's config cannot be read until dependencies are installed: run npm ci.",
     ]);
   });
 });
@@ -3023,7 +3023,7 @@ describe("lunamill config explain, in color", () => {
       expect.stringMatching(/^\{skip: {2}type: github +# default\}$/),
     );
     expect(r.looks.slice(0, 3)).toEqual([
-      dim('# The settings in effect. "# default" marks lunamill\'s own value,'),
+      dim('# The config in effect. "# default" marks lunamill\'s own value,'),
       dim(
         "# a preset's name marks that preset's, and an unmarked line is yours.",
       ),
@@ -3039,7 +3039,7 @@ describe("commands by path", () => {
   ) => parse({ ...MINIMAL, commands: written }, exists).commands;
   const fails = (written: unknown, message: string) =>
     expect(() => commands(written)).toThrow(
-      `.claude/lunamill.yaml: ${message}`,
+      `.lunamill/config.yaml: ${message}`,
     );
 
   it("takes an item with run, in, and files, and in as one folder or a list", () => {
@@ -3157,7 +3157,7 @@ describe("commands by path", () => {
     expect(() =>
       commands({ gate: [{ run: "x", in: "services/biling" }] }, () => false),
     ).toThrow(
-      ".claude/lunamill.yaml: commands.gate[0].in: services/biling is not a folder",
+      ".lunamill/config.yaml: commands.gate[0].in: services/biling is not a folder",
     );
   });
 
@@ -3204,7 +3204,7 @@ describe("a list of sites", () => {
     expect(() =>
       parse({ ...MINIMAL, site: [{ ...site, in: "a" }, site] }),
     ).toThrow(
-      ".claude/lunamill.yaml: site[1].in: is required when site lists more than one site",
+      ".lunamill/config.yaml: site[1].in: is required when site lists more than one site",
     );
   });
 });
@@ -3267,13 +3267,13 @@ describe("config check for commands by path", () => {
       "  ignore: [notes/**]",
     ]);
     expect(r.err).toContain(
-      "? .claude/lunamill.yaml: commands.gate[0].in: apps/* matches no folder",
+      "? .lunamill/config.yaml: commands.gate[0].in: apps/* matches no folder",
     );
     expect(r.err).toContain(
-      "? .claude/lunamill.yaml: commands.gate[1].files: lib/** matches no file",
+      "? .lunamill/config.yaml: commands.gate[1].files: lib/** matches no file",
     );
     expect(r.err).toContain(
-      "? .claude/lunamill.yaml: commands.ignore: notes/** matches no file",
+      "? .lunamill/config.yaml: commands.ignore: notes/** matches no file",
     );
   });
 
@@ -3286,7 +3286,7 @@ describe("config check for commands by path", () => {
       "      files: [packages/*/src/**, packages/api/**]",
     ]);
     expect(r.err).toContain(
-      "? .claude/lunamill.yaml: commands.gate[0].files: packages/*/src/** is in every folder of packages/*, so a change in one runs all of them; write ./src/** for each folder's own",
+      "? .lunamill/config.yaml: commands.gate[0].files: packages/*/src/** is in every folder of packages/*, so a change in one runs all of them; write ./src/** for each folder's own",
     );
     expect(r.err.join("\n")).not.toContain(
       "packages/api/** is in every folder",
@@ -3302,7 +3302,7 @@ describe("config check for commands by path", () => {
       "      report: coverage/lcov.info",
     ]);
     expect(r.err).toContain(
-      "? .claude/lunamill.yaml: commands.coverage[0].report: coverage/lcov.info is the same file in every folder of packages/*; write ./coverage/lcov.info",
+      "? .lunamill/config.yaml: commands.coverage[0].report: coverage/lcov.info is the same file in every folder of packages/*; write ./coverage/lcov.info",
     );
   });
 });
@@ -3345,7 +3345,7 @@ describe("config get for commands by path", () => {
     const r = await get(ITEMS, "commands.coverage.run");
     expect(r.code).toBe(1);
     expect(r.err).toEqual([
-      ".claude/lunamill.yaml: commands.coverage.run: commands.coverage is a list: run lunamill coverage, which runs each",
+      ".lunamill/config.yaml: commands.coverage.run: commands.coverage is a list: run lunamill coverage, which runs each",
     ]);
   });
 

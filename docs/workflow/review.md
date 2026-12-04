@@ -18,7 +18,7 @@ with your default branch.
 
 Either way, the session works threads from you, your team, and the
 automated review, failed checks, and untested lines when
-[`commands.coverage`](../reference/settings/commands.md#commandscoverage) is
+[`commands.coverage`](../reference/config/commands.md#commandscoverage) is
 set:
 
 - A finding is confirmed by a repro, not by reading.
@@ -27,12 +27,12 @@ set:
 - It never resolves a thread it neither fixed nor disproved, calls a
   failing test flaky without reproducing it, or merges.
 
-After two rounds ([`pr-review.rounds`](../reference/settings/pr-review.md#pr-review)),
+After two rounds ([`pr-review.rounds`](../reference/config/pr-review.md#pr-review)),
 whatever is still in dispute goes to you.
 
 A conflict is settled by merging your default branch in, never by
 rebasing or force pushing. A lock file is rebuilt with
-[`commands.relock`](../reference/settings/commands.md#commandsrelock), and a
+[`commands.relock`](../reference/config/commands.md#commandsrelock), and a
 file a [`resolver` plugin](../concepts/plugins.md#resolver) of yours owns,
 by that skill. When the two sides contradict each other, nothing is
 pushed: a comment says why, and a ticket is opened, since which side wins

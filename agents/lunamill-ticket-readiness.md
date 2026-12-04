@@ -79,7 +79,7 @@ anything?
   `lunamill ticket blockers N` does not list it. `lunamill-build` stops only on a recorded relationship, so
   the prose alone lets the build start too soon. Word the finding as:
   either it meets the test in "Issues that wait on another" in
-  `.claude/lunamill/rules.md`
+  `.lunamill/rules.md`
   and needs the relationship, or the sentence comes out. A prerequisite
   that is already closed is not a finding.
 - **A missing track or shape.** A change a user would see, and that is not

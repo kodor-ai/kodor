@@ -66,11 +66,11 @@ const yamlBlocks = (md: string) =>
 
 /** Every settings page, as one text: a key's entry is on its own page. */
 const settingsPages = readdirSync(
-  new URL("../docs/reference/settings/", import.meta.url),
+  new URL("../docs/reference/config/", import.meta.url),
 )
   .filter((f) => f.endsWith(".md"))
   .sort()
-  .map((f) => read(`../docs/reference/settings/${f}`))
+  .map((f) => read(`../docs/reference/config/${f}`))
   .join("\n");
 const complete = yamlBlocks(settingsPages).filter((b) =>
   b.includes("repository:"),

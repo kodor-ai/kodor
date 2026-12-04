@@ -7,7 +7,7 @@ repository's settings have to close.
 ## In the cloud
 
 A [session](../reference/glossary.md#session) in the cloud holds no sign-in, reaches only the npm registry
-and the hosts under [`cloud.allowed-hosts`](../reference/settings/cloud.md#cloudallowed-hosts),
+and the hosts under [`cloud.allowed-hosts`](../reference/config/cloud.md#cloudallowed-hosts),
 and a job with no AI checks what it left
 ([How a cloud run is contained](cloud-runs.md)). It reads tickets,
 comments, changelogs, and code, and any of them could hold text meant to
@@ -16,13 +16,13 @@ take it over. A hijacked session could still:
 - **Write bad code,** which your CI and your read of it catch.
 - **Talk the automated review into "ready",** when the session is the
   review's. A pull request merges itself only where you allowed it, with
-  [`merge.automatic`](../reference/settings/merge.md#mergeautomatic) patterns, or as a dependency
+  [`merge.automatic`](../reference/config/merge.md#mergeautomatic) patterns, or as a dependency
   bot's [minor or patch update](../cloud/dependency-updates.md), so one of
   those could merge.
 - **Post on its own ticket and pull request,** open a new ticket from a
   Conflict or Dependency run, and resolve its own threads.
 - **Use up session minutes,** up to
-  [`cloud.max-minutes`](../reference/settings/cloud.md#cloudmax-minutes).
+  [`cloud.max-minutes`](../reference/config/cloud.md#cloudmax-minutes).
 - **Close another ticket** through words hidden in a commit, when you
   merge its pull request. Publish refuses the usual wordings and asks the
   code host what the pull request would close, but the merge's own
@@ -49,7 +49,7 @@ these, not a script written to get around them.
 
 - Committing or pushing to your default branch, and force pushing.
 - Committing while
-  [`commands.before-commit`](../reference/settings/commands.md#commandsbefore-commit)
+  [`commands.before-commit`](../reference/config/commands.md#commandsbefore-commit)
   fails.
 - Adding the `verdict-override` or `policy-override` label.
 - Reading Lunamill's [credentials file](credentials.md#the-file-on-your-machine).

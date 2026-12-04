@@ -204,7 +204,7 @@ describe("lunamill guard commit", () => {
     });
   });
 
-  // Whether a checkout has `.claude/lunamill.yaml` decides which sources the
+  // Whether a checkout has `.lunamill/config.yaml` decides which sources the
   // guard lets answer, and what it does when none does. The code host is
   // stood in for here, so no test asks one.
   describe("when the default branch cannot be told", () => {
@@ -235,9 +235,9 @@ describe("lunamill guard commit", () => {
           );
       }
       if (o.settings) {
-        mkdirSync(join(repo, ".claude"));
+        mkdirSync(join(repo, ".lunamill"));
         writeFileSync(
-          join(repo, ".claude/lunamill.yaml"),
+          join(repo, ".lunamill/config.yaml"),
           `version: 1\nrepository: o/r\n${CODE_HOST_YAML}\n`,
         );
       }
@@ -335,7 +335,7 @@ describe("lunamill guard commit", () => {
       });
 
       expect(block).toBe(
-        "✗ repository: .claude/lunamill.yaml says o/r, and no remote here is o/r. origin is dev/r. Add the remote, or change the line and run lunamill sync.",
+        "✗ repository: .lunamill/config.yaml says o/r, and no remote here is o/r. origin is dev/r. Add the remote, or change the line and run lunamill sync.",
       );
       expect(asked).toBe(0);
     });
@@ -450,9 +450,9 @@ describe("lunamill guard commit", () => {
       it("blocks adding the name the lock gives it", async () => {
         repo = mkdtempSync(join(tmpdir(), "guard-git-override-"));
         execFileSync("git", ["init", "-q", "-b", "feature", repo]);
-        mkdirSync(join(repo, ".claude"));
+        mkdirSync(join(repo, ".lunamill"));
         writeFileSync(
-          join(repo, ".claude/lunamill.lock"),
+          join(repo, ".lunamill/config.lock"),
           [
             "version: 1.0.0",
             "presets: []",
@@ -572,7 +572,7 @@ describe("lunamill guard commit", () => {
       const r = hook("git commit -m x", repo);
       expect(r.status).toBe(2);
       expect(r.stderr).toContain(
-        "✗ repository: .claude/lunamill.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.",
+        "✗ repository: .lunamill/config.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.",
       );
     });
 
@@ -580,17 +580,17 @@ describe("lunamill guard commit", () => {
       withLoader("version: 3\nrepository: o/r\n");
       const r = hook("git commit -m x", repo);
       expect(r.status).toBe(2);
-      expect(r.stderr).toContain("Lunamill's settings could not be read");
+      expect(r.stderr).toContain("Lunamill's config could not be read");
       expect(r.stderr).toContain("version: must be 1");
     });
 
     it("blocks the commit, naming the fix, when the settings changed since the last sync", () => {
       withLoader(prints(`echo one >> ${LOG}`));
-      writeFileSync(join(repo, ".claude/lunamill.yaml"), prints());
+      writeFileSync(join(repo, ".lunamill/config.yaml"), prints());
       const r = hook("git commit -m x", repo);
       expect(r.status).toBe(2);
       expect(r.stderr).toContain(
-        ".claude/lunamill.yaml changed since the last sync. Run: lunamill sync",
+        ".lunamill/config.yaml changed since the last sync. Run: lunamill sync",
       );
       expect(ran()).toEqual([]);
     });
@@ -661,7 +661,7 @@ describe("lunamill guard commit", () => {
       const r = hook("git commit -m x", repo);
       expect(r.status).toBe(2);
       expect(r.stderr).toContain(
-        ".claude/lunamill.lock is from an earlier version of Lunamill. Run: lunamill sync",
+        ".lunamill/config.lock is from an earlier version of Lunamill. Run: lunamill sync",
       );
       expect(ran()).toEqual([]);
     });

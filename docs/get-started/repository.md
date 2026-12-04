@@ -23,7 +23,7 @@ lunamill init
 
 In a repository with no commits, it offers to push a first one. When
 your account or organization has a repository named `lunamill-config`,
-init asks which of its [presets](../concepts/presets.md), settings
+init asks which of its [presets](../concepts/presets.md), config
 several repositories share, this one follows.
 
 Then it asks which parts you want. Each is optional, and the first three
@@ -38,17 +38,17 @@ start checked:
   on a personal account only
 
 It asks these, in this order, and skips any that a preset or your
-settings already answer:
+config already answers:
 
-| Question                                                              | When it's asked                                        | What you do                                                                                                 |
-| --------------------------------------------------------------------- | ------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
-| How to name the branch a build pushes                                 | Always                                                 | Press Enter for `{ticket}`, or type a pattern ([`code-host`](../reference/settings/code-host.md#code-host)) |
-| Which spec tool you use                                               | Always                                                 | Choose None, unless you want one ([`specs`](../reference/settings/specs.md#specs))                          |
-| Which board                                                           | With "A board"                                         | Choose a new one with Lunamill's columns, or one you have                                                   |
-| Which files may merge without you                                     | With "Pull requests that merge themselves"             | Type patterns, such as `docs/**`                                                                            |
-| Where [the poller](../cloud/builds-from-the-board.md#the-poller) runs | With "Builds that start when you move a card to Ready" | Choose the cloud runner on a schedule, or a server you host                                                 |
-| Which command checks a change                                         | Always                                                 | Type it, such as `npm test` ([Your commands](commands.md))                                                  |
-| The token your `.npmrc` reads                                         | When it reads one                                      | Paste a read-only token ([Private npm packages](../integrations/private-npm.md#private-npm-packages))       |
+| Question                                                              | When it's asked                                        | What you do                                                                                               |
+| --------------------------------------------------------------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------------------------------- |
+| How to name the branch a build pushes                                 | Always                                                 | Press Enter for `{ticket}`, or type a pattern ([`code-host`](../reference/config/code-host.md#code-host)) |
+| Which spec tool you use                                               | Always                                                 | Choose None, unless you want one ([`specs`](../reference/config/specs.md#specs))                          |
+| Which board                                                           | With "A board"                                         | Choose a new one with Lunamill's columns, or one you have                                                 |
+| Which files may merge without you                                     | With "Pull requests that merge themselves"             | Type patterns, such as `docs/**`                                                                          |
+| Where [the poller](../cloud/builds-from-the-board.md#the-poller) runs | With "Builds that start when you move a card to Ready" | Choose the cloud runner on a schedule, or a server you host                                               |
+| Which command checks a change                                         | Always                                                 | Type it, such as `npm test` ([Your commands](commands.md))                                                |
+| The token your `.npmrc` reads                                         | When it reads one                                      | Paste a read-only token ([Private npm packages](../integrations/private-npm.md#private-npm-packages))     |
 
 For a board you already have, init reads it and has your coding agent
 match its columns and your ticket fields to Lunamill's. You confirm, and
@@ -139,13 +139,13 @@ When something is, init lists it:
 ```text
 ✓ Opened acme/web#41, "Set up Lunamill".
 Merge it to finish. Left to do:
-  1. Add the commands that check a change, under commands.gate in .claude/lunamill.yaml
+  1. Add the commands that check a change, under commands.gate in .lunamill/config.yaml
 ```
 
 Do each step. Where one needs more:
 
 - **Adding a gate command:** [Your commands](commands.md) shows
-  [`commands.gate`](../reference/settings/commands.md#commandsgate).
+  [`commands.gate`](../reference/config/commands.md#commandsgate).
 - **Running the poller on your own server:**
   [Hosting the poller](../cloud/hosting-the-poller.md#hosting-the-poller-own-server).
 - **Letting the workflow run in a public repository:**
@@ -157,5 +157,5 @@ Do each step. Where one needs more:
 
 Run `lunamill init` again to turn a part on or off. It asks again for no
 secret that is set, and opens a pull request titled "Change Lunamill's
-settings". `lunamill doctor` checks the setup at any time
+config". `lunamill doctor` checks the setup at any time
 ([Commands](../reference/cli.md)).

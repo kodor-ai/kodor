@@ -26,7 +26,7 @@ in one of three ways:
   session says it added the label.
 
 You can rename the label under
-[`tickets.labels`](../reference/settings/tickets.md#ticketslabels).
+[`tickets.labels`](../reference/config/tickets.md#ticketslabels).
 
 **Removing the label hands a ticket back.** Nothing builds it, and it
 stays in its column. While it has the label, the

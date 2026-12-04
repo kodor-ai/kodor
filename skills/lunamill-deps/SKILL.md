@@ -1,6 +1,6 @@
 ---
 name: lunamill-deps
-description: Move every open Dependabot pull request one step closer to merged: resolve conflicts with the default branch, fix failing CI, do a major bump's migration, and open an issue for anything it cannot fix. Use when asked to look after, unstick, or fix Dependabot pull requests, and from the workflow that runs it.
+description: "Move every open Dependabot pull request one step closer to merged: resolve conflicts with the default branch, fix failing CI, do a major bump's migration, and open an issue for anything it cannot fix. Use when asked to look after, unstick, or fix Dependabot pull requests, and from the workflow that runs it."
 ---
 
 # Shepherding Dependabot pull requests
@@ -20,7 +20,7 @@ write it as DEFAULT.
 
 ## 0. The queue, and each one's state
 
-First, check that the settings name a gate:
+First, check that the config names a gate:
 
 ```bash
 lunamill config get commands.gate
@@ -33,7 +33,7 @@ once in the report.
 The workflow starts one run in the cloud for each open pull request of
 Dependabot's, and names it: that run works that one alone, through the steps
 below, and ends in place of waiting for its checks ("A session in the cloud"
-in `.claude/lunamill/rules.md`).
+in `.lunamill/rules.md`).
 
 ```bash
 lunamill deps
@@ -73,7 +73,7 @@ the relock commands the change sets off, so the bump is reapplied on top
 of it, and commit the merge. Any other conflicted file
 that matches the `files` of a resolver
 (`lunamill plugins resolver`) is that resolver's, and a
-conflict in `.claude/lunamill.lock` is resolved first, by `lunamill sync`, as
+conflict in `.lunamill/config.lock` is resolved first, by `lunamill sync`, as
 "Merge" in the `lunamill-resolve-conflicts` skill says. Once a resolver's
 skill returns, end its run and list what is still conflicted, with NAME the
 name `lunamill plugins resolver` printed for it:

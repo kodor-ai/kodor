@@ -17,7 +17,7 @@ Node, which Lunamill needs anyway. Your repository can be in any language.
 
 Choose OpenSpec when `lunamill init` asks "Which spec tool do you use?".
 To turn it on later, write
-[`specs: openspec`](../reference/settings/specs.md#specs) in your settings
+[`specs: openspec`](../reference/config/specs.md#specs) in your config
 and run `lunamill init` again, which installs it.
 
 ## What setup adds
@@ -38,7 +38,7 @@ A build runs `lunamill specs new`, `check`, and `finish` itself.
 
 OpenSpec collects usage statistics unless `DO_NOT_TRACK=1` is set, so
 Lunamill sets it whenever it runs
-[`specs.check`](../reference/settings/specs.md#specscheck).
+[`specs.check`](../reference/config/specs.md#specscheck).
 
 ## When something goes wrong
 
@@ -47,7 +47,7 @@ means OpenSpec is not installed. Run `lunamill init` again.
 
 ## By hand
 
-Install it, write `specs: openspec` in `.claude/lunamill.yaml`, and run
+Install it, write `specs: openspec` in `.lunamill/config.yaml`, and run
 `lunamill sync`:
 
 ```bash
@@ -55,5 +55,5 @@ npm install --save-dev @fission-ai/openspec
 lunamill sync
 ```
 
-Commit `package.json`, `package-lock.json`, your settings, and what `sync`
+Commit `package.json`, `package-lock.json`, your config, and what `sync`
 wrote, and merge them.

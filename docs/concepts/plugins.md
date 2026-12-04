@@ -3,7 +3,7 @@
 A plugin is one of your own skills or agents that Lunamill calls at a step
 of the workflow: when a ticket is refined, built, tested, or reviewed, or a
 conflict resolved. You write it the way your coding agent expects, and
-name it in your settings.
+name it in your config.
 
 ```yaml
 plugins:
@@ -22,18 +22,18 @@ Lunamill never copies over it, and an update never touches it.
 
 A role is a job your skill or agent can take on. Each is optional, and
 leaving one out never turns a step off: Lunamill's own does the work.
-[`plugins`](../reference/settings/plugins.md#plugins) has the shape of each
+[`plugins`](../reference/config/plugins.md#plugins) has the shape of each
 key.
 
-| Role            | Settings key                                                                       | What it does                                    | What does it without one                   |
-| --------------- | ---------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------ |
-| `refiner`       | [`plugins.refine.refiner`](../reference/settings/plugins.md#pluginsrefine)         | Refines a ticket, in place of `lunamill-refine` | `lunamill-refine`                          |
-| `mockups`       | [`plugins.refine.mockups`](../reference/settings/plugins.md#pluginsrefine)         | Makes pictures for a decision about the look    | `lunamill-design` on a website, else words |
-| `builder`       | [`plugins.build.builders`](../reference/settings/plugins.md#pluginsbuild)          | Builds a ticket that carries one of its labels  | The built-in build                         |
-| `reviewer`      | [`plugins.build.reviewers`](../reference/settings/plugins.md#pluginsbuild)         | Reads a finished change that touches its files  | No reviewers of your own                   |
-| `prover`        | [`plugins.test.prover`](../reference/settings/plugins.md#pluginstest)              | Proves a new test can fail                      | `lunamill-mutate`                          |
-| `test-reviewer` | [`plugins.test.reviewers`](../reference/settings/plugins.md#pluginstest)           | Reads new and changed tests                     | `lunamill-test-reviewer`                   |
-| `resolver`      | [`plugins.conflicts.resolvers`](../reference/settings/plugins.md#pluginsconflicts) | Rebuilds its files after a merge conflict       | A merge by hand                            |
+| Role            | Config key                                                                       | What it does                                    | What does it without one                   |
+| --------------- | -------------------------------------------------------------------------------- | ----------------------------------------------- | ------------------------------------------ |
+| `refiner`       | [`plugins.refine.refiner`](../reference/config/plugins.md#pluginsrefine)         | Refines a ticket, in place of `lunamill-refine` | `lunamill-refine`                          |
+| `mockups`       | [`plugins.refine.mockups`](../reference/config/plugins.md#pluginsrefine)         | Makes pictures for a decision about the look    | `lunamill-design` on a website, else words |
+| `builder`       | [`plugins.build.builders`](../reference/config/plugins.md#pluginsbuild)          | Builds a ticket that carries one of its labels  | The built-in build                         |
+| `reviewer`      | [`plugins.build.reviewers`](../reference/config/plugins.md#pluginsbuild)         | Reads a finished change that touches its files  | No reviewers of your own                   |
+| `prover`        | [`plugins.test.prover`](../reference/config/plugins.md#pluginstest)              | Proves a new test can fail                      | `lunamill-mutate`                          |
+| `test-reviewer` | [`plugins.test.reviewers`](../reference/config/plugins.md#pluginstest)           | Reads new and changed tests                     | `lunamill-test-reviewer`                   |
+| `resolver`      | [`plugins.conflicts.resolvers`](../reference/config/plugins.md#pluginsconflicts) | Rebuilds its files after a merge conflict       | A merge by hand                            |
 
 The two reviewer roles, `reviewer` and `test-reviewer`, take agents,
 which read and change nothing. Every other role takes a skill, which the
@@ -105,7 +105,7 @@ plugins:
 | **Returns** | Pictures of each option, with one recommended                                  |
 | **Then**    | You choose, and the choice goes into the ticket                                |
 
-With [`site`](../reference/settings/site.md#site) set, Lunamill's own
+With [`site`](../reference/config/site.md#site) set, Lunamill's own
 `lunamill-design` does this unless you name your own.
 
 ## Building
@@ -192,7 +192,7 @@ plugins:
 | **Returns** | Findings, each with where it is and why it matters                                    |
 | **Then**    | The session fixes what holds up, and the pull request says what each one found        |
 
-[`plugins.test.reviewers`](../reference/settings/plugins.md#pluginstest),
+[`plugins.test.reviewers`](../reference/config/plugins.md#pluginstest),
 once written, **is the whole list,** so list `lunamill-test-reviewer` to
 keep it. A [small change](../workflow/build.md#sizing-the-work-to-the-change)
 gets no test reviewer.
@@ -219,13 +219,13 @@ plugins:
 
 A resolver is read from your default branch's copy, never a pull
 request's, so a new one is used once it has merged. npm's lock file needs
-none: [`commands.relock`](../reference/settings/commands.md#commandsrelock)
+none: [`commands.relock`](../reference/config/commands.md#commandsrelock)
 rebuilds it.
 
 ## Adding one
 
 1. Write the skill or agent, and try it by hand.
-2. Name it under its role in `.claude/lunamill.yaml`.
+2. Name it under its role in `.lunamill/config.yaml`.
 3. Run `lunamill config check`, which names a missing file or the wrong
    kind, then `lunamill sync`.
 4. Run `lunamill plugins`:

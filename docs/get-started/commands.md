@@ -1,8 +1,8 @@
 # Your commands
 
 Tell Lunamill how your repository checks a change, and a build runs your
-own tests and linter. Write them in `.claude/lunamill.yaml`, under
-[`commands`](../reference/settings/commands.md#commands):
+own tests and linter. Write them in `.lunamill/config.yaml`, under
+[`commands`](../reference/config/commands.md#commands):
 
 ```yaml
 commands:
@@ -14,8 +14,8 @@ commands:
   test-one: npx vitest run $FILE -t "$NAME"
 ```
 
-`lunamill init` asks for your first [`gate`](../reference/settings/commands.md#commandsgate)
-command. [`test-one`](../reference/settings/commands.md#commandstest-one)
+`lunamill init` asks for your first [`gate`](../reference/config/commands.md#commandsgate)
+command. [`test-one`](../reference/config/commands.md#commandstest-one)
 gets `$FILE` and `$NAME` set for it. A start for each of five languages:
 
 | Language   | `gate`                          | `test-one`                                  |
@@ -31,23 +31,23 @@ gets `$FILE` and `$NAME` set for it. A start for each of five languages:
 
 ## The other commands, each optional
 
-- [`before-commit`](../reference/settings/commands.md#commandsbefore-commit):
+- [`before-commit`](../reference/config/commands.md#commandsbefore-commit):
   runs before every commit a session on your machine makes, such as your
   linter.
-- [`before-cloud-session`](../reference/settings/commands.md#commandsbefore-cloud-session):
+- [`before-cloud-session`](../reference/config/commands.md#commandsbefore-cloud-session):
   installs what a session in the cloud needs before it starts.
-- [`end-to-end`](../reference/settings/commands.md#commandsend-to-end):
+- [`end-to-end`](../reference/config/commands.md#commandsend-to-end):
   runs one end-to-end test file alone.
-- [`coverage`](../reference/settings/commands.md#commandscoverage): checks
+- [`coverage`](../reference/config/commands.md#commandscoverage): checks
   that a pull request's new lines are tested.
-- [`relock`](../reference/settings/commands.md#commandsrelock): rebuilds
+- [`relock`](../reference/config/commands.md#commandsrelock): rebuilds
   your lock file after a conflict, `npm install` unless you say otherwise.
-- [`ignore`](../reference/settings/commands.md#commandsignore): in a
+- [`ignore`](../reference/config/commands.md#commandsignore): in a
   [monorepo](monorepo.md), the files no check needs.
 
 A session in the cloud reaches the npm registry and no other host. When
 your commands download from another, list it under
-[`cloud.allowed-hosts`](../reference/settings/cloud.md#cloudallowed-hosts):
+[`cloud.allowed-hosts`](../reference/config/cloud.md#cloudallowed-hosts):
 
 ```yaml
 cloud:

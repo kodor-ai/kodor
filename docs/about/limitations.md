@@ -12,7 +12,7 @@ comes from one tool is on that tool's page under
   with an access token of yours
   ([Who handles a token](../security/credentials.md#who-handles-a-token)).
 - **A [build](../reference/glossary.md#build) needs the command that checks
-  a change,** [`commands.gate`](../reference/settings/commands.md#commandsgate).
+  a change,** [`commands.gate`](../reference/config/commands.md#commandsgate).
   Lunamill can't guess how your project is checked.
 - **The order of the workflow is fixed.** The
   [six states](../workflow/board.md#the-six-states) of a ticket, and their
@@ -33,20 +33,20 @@ comes from one tool is on that tool's page under
 
 - **With the organization's [poller](../reference/glossary.md#poller), a
   build starts at its next pass:** every 5 to 30 minutes, as
-  [`builds.poll-minutes`](../reference/settings/builds.md#builds) sets, and
+  [`builds.poll-minutes`](../reference/config/builds.md#builds) sets, and
   later when the code host is busy. A
   [poller you host](../cloud/hosting-the-poller.md) starts one within a
   minute, but serves one repository.
 - **You can't steer a build in the cloud.** You can watch and cancel it.
   Where it would ask you something, it stops and reports.
 - **A build's pull request gets two rounds of automated review**
-  ([`pr-review.rounds`](../reference/settings/pr-review.md#pr-review)) and at
+  ([`pr-review.rounds`](../reference/config/pr-review.md#pr-review)) and at
   most four [answers](../security/cloud-runs.md#what-a-cloud-run-is), to
   the review or to failing CI. Then it waits for you.
 - **A ticket that changes a workflow file is built on your machine**
   ([A change to a workflow file](../cloud/cloud-builds.md#a-change-to-a-workflow-file)).
 - **A session reaches only the npm registry and the hosts you list,**
-  under [`cloud.allowed-hosts`](../reference/settings/cloud.md#cloudallowed-hosts), with no
+  under [`cloud.allowed-hosts`](../reference/config/cloud.md#cloudallowed-hosts), with no
   Docker and no Git LFS
   ([What a session can use](../cloud/cloud-builds.md#what-a-session-can-use)).
 - **Its commits aren't signed,** so a repository that requires signed

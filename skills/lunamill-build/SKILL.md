@@ -1,6 +1,6 @@
 ---
 name: lunamill-build
-description: Build a ticket: take an approved ticket to a reviewed pull request: claim it, branch, build it to its spec with the area's reviewers, run the gate, open a draft that links the ticket, and work the review. Use when asked to build, work, pick up, take, or fix a ticket by its number or key, and as the run `lunamill build N` starts in GitHub Actions.
+description: "Build a ticket: take an approved ticket to a reviewed pull request: claim it, branch, build it to its spec with the area's reviewers, run the gate, open a draft that links the ticket, and work the review. Use when asked to build, work, pick up, take, or fix a ticket by its number or key, and as the run `lunamill build N` starts in GitHub Actions."
 ---
 
 # Working an issue
@@ -14,9 +14,9 @@ and every pull request's conversation through `lunamill pr`, so the skill
 works whatever the ticket system. A command that cannot read exits
 nonzero with the error: that is a failed read, never an empty answer.
 
-Every command a build runs is the settings' own: the gate, one test, an
+Every command a build runs is the config's own: the gate, one test, an
 end-to-end spec, and the spec check each have a `lunamill` command below
-that runs what `.claude/lunamill.yaml` lists under `commands` and `specs`.
+that runs what `.lunamill/config.yaml` lists under `commands` and `specs`.
 The default branch's name is what `lunamill default-branch`
 prints, and the commands below write it as DEFAULT. N is the ticket's key,
 as the ticket system gives it, such as `12` or `PROJ-12`, and TICKET is how
@@ -39,7 +39,7 @@ the ticket system writes it in prose, such as `#12`, which
   it. Nobody can answer its questions: every stop ends it with a report,
   and a run that ends without a pull request releases the claim. How its
   session differs is "A session in the cloud" in
-  `.claude/lunamill/rules.md`.
+  `.lunamill/rules.md`.
 
 There is no queue: each build takes the one issue it was given.
 
@@ -101,8 +101,8 @@ live, and prints `not live; posted nothing` otherwise, so it never ends a
 newer session's claim. A dirty tree in step 1 is a pause for a live user,
 not a stop.
 
-**Right after `claimed`, and before the branch,** check that the settings
-name a gate:
+**Right after `claimed`, and before the branch,** check that the config
+names a gate:
 
 ```bash
 lunamill config get commands.gate
@@ -138,7 +138,7 @@ It prints where each repository is, in the order they merge, or that there
 is nothing to clone, and then everything below is as for any ticket. With
 several, take them in that order, and do steps 1 to 6 whole in each before
 the next, after `cd` to the folder it printed. Before the first, check that
-the settings name a gate in each, as "Right after `claimed`" above says.
+the config names a gate in each, as "Right after `claimed`" above says.
 
 - **A line that ends `built in` and a pull request is done:** skip that
   repository.
@@ -148,7 +148,7 @@ the settings name a gate in each, as "Right after `claimed`" above says.
   replace is started again with `git switch -C BRANCH origin/DEFAULT`.
 - **Read its `CLAUDE.md` and what that imports first,** and follow them
   there. This folder's own rules are for this repository alone.
-- **Every `lunamill` command runs there,** so the settings, the gate, the
+- **Every `lunamill` command runs there,** so the config, the gate, the
   reviewers, the branch, and the pull requests are that repository's. In a
   clone the ticket is written in full, such as `acme/api#12`, and a pull
   request is still its number. Only the Spec lines and the tasks of that
@@ -181,7 +181,7 @@ this pull request with `lunamill pr open --draft --ticket N`.
 
 ## Follow-ups
 
-"Follow-ups" in `.claude/lunamill/rules.md` says what to do with something
+"Follow-ups" in `.lunamill/rules.md` says what to do with something
 noticed during a build: fix it here, list it, or leave it. What is listed
 goes in once the pull request is open, with one command each:
 
@@ -258,7 +258,7 @@ Otherwise, claim it now ("The claim"), then read on.
   the claim, and leave the issue open for the owner to close.
 
 The `spec` label decides the track, whatever the spec tool, per "Spec
-track" in `.claude/lunamill/rules.md`. Never change it. Without it, skip
+track" in `.lunamill/rules.md`. Never change it. Without it, skip
 steps 2 and 4, unless the issue has a "Spec" section: a small change that
 makes a spec line false. That one runs steps 2 and 4 too, and step 2's
 command lists fewer files for it.
@@ -275,7 +275,7 @@ uncommitted changes onto the new branch, where the issue's commit would sweep
 them into its PR, and refuses outright when a changed file differs between
 the branches.
 
-Then name the branch, as `code-host.branch-name` in the settings says,
+Then name the branch, as `code-host.branch-name` in the config says,
 and look for it on `origin`:
 
 ```bash
@@ -355,7 +355,7 @@ with BUILDER the name `lunamill plugins builder` printed:
 The reviewers still run on what it built, the test reviewers
 and the repository's own, and so does everything after them. Which
 reviewers those are is decided by the change's own path: a small change's
-by "Small changes" in `.claude/lunamill/rules.md`, content the repository
+by "Small changes" in `.lunamill/rules.md`, content the repository
 reviews by what changed by that path in `CLAUDE.md`, and anything else by
 the items below. A reviewer
 the builder's report shows it already ran is not run again: its line in
@@ -378,7 +378,7 @@ content follows that path.
   for tests say ("Rules by area" in `CLAUDE.md`). One test runs alone with
   `lunamill test-one FILE NAME`.
 - A small change takes the path in "Small changes" in
-  `.claude/lunamill/rules.md` instead of the next two items.
+  `.lunamill/rules.md` instead of the next two items.
 - Prove each new test can fail, by its red run or the prover, the skill
   `lunamill plugins prover` prints, PROVER below, and have each test
   reviewer, the agents `lunamill plugins test-reviewer`
@@ -427,11 +427,11 @@ Run the gate:
 lunamill gate
 ```
 
-It runs each command under `commands.gate` in the settings that the
+It runs each command under `commands.gate` in the config that the
 branch's change sets off, in order, each in its folders, and stops after
 the first that fails. When some commands name their folders and files, it
 first prints which run and why. When it says `commands.gate is not set`,
-stop: a build cannot finish until the settings name a gate.
+stop: a build cannot finish until the config names a gate.
 
 When it says every command runs since a changed file is in no gate
 command's files, say so in the pull request's description, naming each
@@ -449,7 +449,7 @@ Where it prints `none`,
 run them the way the repository's `CLAUDE.md` says, or say there is no
 end-to-end suite. CI runs the full suite on the draft (step 6).
 Commit, and push with `lunamill pr push`, as "Branching, pushing, and
-review" in `.claude/lunamill/rules.md` describes: one commit per coherent change,
+review" in `.lunamill/rules.md` describes: one commit per coherent change,
 describing the defect or the feature, not the ticket's key alone.
 
 ## 6. Open the pull request
@@ -499,7 +499,7 @@ Then list each follow-up ("Follow-ups").
 Two cases change the body. When the build made a layout or style choice
 in a small change, the UI reviewer's screenshots go in the body and the
 pull request stays a draft: the owner marks it ready once they have seen
-it ("Small changes" in `.claude/lunamill/rules.md`), so skip the ready step
+it ("Small changes" in `.lunamill/rules.md`), so skip the ready step
 below and run only its last line,
 `lunamill skill end lunamill-build && lunamill pr cost PR`. The
 same holds when the owner has said they want to see the pull request
@@ -537,12 +537,12 @@ issue's Cost. `lunamill-address-review` notes each later round the same
 way. It exits 0 even when the cost cannot be measured.
 
 Marking it ready triggers the review. In a local session, start the watcher "Branching,
-pushing, and review" in `.claude/lunamill/rules.md` describes, and work the
+pushing, and review" in `.lunamill/rules.md` describes, and work the
 review with the `lunamill-address-review` skill. A session in the cloud ends
 before this step: its run waits for CI, and then marks the pull request
 ready.
 
-Where the settings list a file under `merge.automatic.allow`, the merge policy labels the pull request `merge-automatic` or `merge-manual` from
+Where the config lists a file under `merge.automatic.allow`, the merge policy labels the pull request `merge-automatic` or `merge-manual` from
 the files it changes, and turns auto-merge on for `merge-automatic` ones, which
 then merge themselves once every gate passes. Never enable auto-merge,
 merge, or add the `verdict-override` or `policy-override` label yourself.

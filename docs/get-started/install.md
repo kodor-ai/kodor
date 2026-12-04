@@ -26,7 +26,7 @@ and every build in the cloud, runs the same one. The `lunamill` command
 you installed reads that pin and runs the pinned version for you:
 
 - **In a repository that's set up,** it runs the version in
-  `.claude/lunamill.lock`, downloading it the first time:
+  `.lunamill/config.lock`, downloading it the first time:
 
   ```text
   Downloading Lunamill 0.3.0, which this repository names. This happens once.

@@ -29,15 +29,15 @@ such as a bug fix, has acceptance criteria instead.
 The Spec in the ticket needs nothing turned on. To keep a copy of each
 Spec in your repository too, choose a spec tool when `lunamill init` asks
 "Which spec tool do you use?", or write the line under
-[Its settings](#its-settings) and run `lunamill init` again.
+[Its config](#its-config) and run `lunamill init` again.
 
-## Its settings
+## Its config
 
 ```yaml
 specs: openspec # each build also writes its ticket's Spec into openspec/specs/
 ```
 
-Without it, or with [`specs: none`](../reference/settings/specs.md#specs),
+Without it, or with [`specs: none`](../reference/config/specs.md#specs),
 the default, the ticket is the only copy.
 
 ## When something goes wrong

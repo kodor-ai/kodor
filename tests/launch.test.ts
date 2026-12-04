@@ -54,7 +54,7 @@ describe("chooseEntry", () => {
       choose({
         cwd: "/repo/src",
         files: ["/repo/.git", "/repo/package.json", "/repo/src/cli.mts"],
-        texts: { "/repo/.claude/lunamill.lock": lock("0.0.0-development") },
+        texts: { "/repo/.lunamill/config.lock": lock("0.0.0-development") },
       }),
     ).toEqual({ run: "/repo/src/cli.mts" });
   });
@@ -80,7 +80,7 @@ describe("chooseEntry", () => {
       choose({
         cwd: "/repo/src",
         files: ["/repo/.git"],
-        texts: { "/repo/.claude/lunamill.lock": lock("0.3.0") },
+        texts: { "/repo/.lunamill/config.lock": lock("0.3.0") },
       }),
     ).toEqual(SELF);
   });
@@ -90,7 +90,7 @@ describe("chooseEntry", () => {
       choose({
         cwd: "/repo",
         files: ["/repo/.git", cached("0.2.0")],
-        texts: { "/repo/.claude/lunamill.lock": lock("0.2.0") },
+        texts: { "/repo/.lunamill/config.lock": lock("0.2.0") },
       }),
     ).toEqual({ run: cached("0.2.0") });
   });
@@ -100,7 +100,7 @@ describe("chooseEntry", () => {
       choose({
         cwd: "/repo",
         files: ["/repo/.git"],
-        texts: { "/repo/.claude/lunamill.lock": lock("0.2.0") },
+        texts: { "/repo/.lunamill/config.lock": lock("0.2.0") },
       }),
     ).toEqual({
       download: {
@@ -116,12 +116,48 @@ describe("chooseEntry", () => {
       choose({
         cwd: "/repo",
         files: ["/repo/.git"],
-        texts: { "/repo/.claude/lunamill.lock": lock("0.0.0-development") },
+        texts: { "/repo/.lunamill/config.lock": lock("0.0.0-development") },
       }),
     ).toEqual({
       fault:
-        "✗ .claude/lunamill.lock names Lunamill 0.0.0-development, which is not a release. Run: lunamill update",
+        "✗ .lunamill/config.lock names Lunamill 0.0.0-development, which is not a release. Run: lunamill update",
     });
+  });
+
+  it("runs the version an earlier release's lock under .claude/ names", () => {
+    expect(
+      choose({
+        cwd: "/repo",
+        files: ["/repo/.git", cached("0.1.32")],
+        texts: { "/repo/.claude/lunamill.lock": lock("0.1.32") },
+      }),
+    ).toEqual({ run: cached("0.1.32") });
+  });
+
+  it("names the lock under .claude/ when it names no release", () => {
+    expect(
+      choose({
+        cwd: "/repo",
+        files: ["/repo/.git"],
+        texts: { "/repo/.claude/lunamill.lock": lock("main") },
+      }),
+    ).toEqual({
+      fault:
+        "✗ .claude/lunamill.lock names Lunamill main, which is not a release. Run: lunamill update",
+    });
+  });
+
+  it("reads .lunamill/config.lock over the one under .claude/", () => {
+    expect(
+      choose({
+        cwd: "/repo",
+        files: ["/repo/.git", cached("0.2.0")],
+        texts: {
+          "/repo/.lunamill/config.lock": lock("0.2.0"),
+          "/repo/.claude/lunamill.lock": lock("0.1.32"),
+        },
+      }),
+    ).toEqual({ run: cached("0.2.0") });
   });
 
   it("runs itself in a repository with no lock, as before it is set up", () => {
@@ -138,7 +174,7 @@ describe("chooseEntry", () => {
         cwd: "/repo",
         command: "update",
         files: ["/repo/.git"],
-        texts: { "/repo/.claude/lunamill.lock": lock("0.1.15") },
+        texts: { "/repo/.lunamill/config.lock": lock("0.1.15") },
       }),
     ).toEqual(SELF);
   });
@@ -150,7 +186,7 @@ describe("chooseEntry", () => {
         command: "sync",
         env: { LUNAMILL_VERSION: "0.4.0" },
         files: ["/repo/.git", cached("0.4.0")],
-        texts: { "/repo/.claude/lunamill.lock": lock("0.2.0") },
+        texts: { "/repo/.lunamill/config.lock": lock("0.2.0") },
       }),
     ).toEqual({ run: cached("0.4.0") });
   });

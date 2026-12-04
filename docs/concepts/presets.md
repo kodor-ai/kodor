@@ -1,7 +1,7 @@
 # Presets
 
-A preset holds the settings several repositories share, and any agents and
-skills of yours those settings name. A repository that follows one gets a
+A preset holds the config several repositories share, and any agents and
+skills of yours that config names. A repository that follows one gets a
 pull request whenever it changes. [Writing a preset](#writing-a-preset)
 says how to make one.
 
@@ -10,14 +10,14 @@ version: 1
 repository: acme/billing
 presets:
   - acme/lunamill-config # what every Acme repository shares
-  - acme/lunamill-config//node # extra settings for Acme's Node repositories
+  - acme/lunamill-config//node # extra config for Acme's Node repositories
 commands:
   gate:
     - npm run check # this repository's own
 ```
 
 A preset's name is the repository on your code host that holds it,
-`OWNER/NAME`, and one in a folder adds `//` and the folder. Settings stack
+`OWNER/NAME`, and one in a folder adds `//` and the folder. Config stacks
 in this order, each over the one before, and `lunamill sync` writes the
 result into the lock:
 
@@ -33,7 +33,7 @@ It shows what the preset would change here, and asks before it changes
 anything:
 
 ```text
-acme/lunamill-config//node at 3f9c2e1, from November 20, would change these settings here:
+acme/lunamill-config//node at 3f9c2e1, from November 20, would change this config here:
 
   added
     plugins.build.reviewers    + node-deps-reviewer
@@ -41,7 +41,7 @@ acme/lunamill-config//node at 3f9c2e1, from November 20, would change these sett
     pr-review.rounds           2 → 3
   disagrees with acme/lunamill-config
     rules.small-change-lines   acme/lunamill-config: 40   this preset: 30
-  replaced by your .claude/lunamill.yaml
+  replaced by your .lunamill/config.yaml
     commands.gate              yours: npm run check   this preset's: npm test
 
   writes .claude/agents/node-deps-reviewer.md
@@ -51,12 +51,12 @@ Choose:
   commands.gate: keep yours, or drop it and use this preset's? [keep/drop] keep
 
 Apply? [y/N] y
-✓ Added acme/lunamill-config//node to .claude/lunamill.yaml, pinned at 3f9c2e1 in .claude/lunamill.lock.
+✓ Added acme/lunamill-config//node to .lunamill/config.yaml, pinned at 3f9c2e1 in .lunamill/config.lock.
 ```
 
 The preset is pinned to its newest commit, and added at the end of the
 list. Outside a terminal nothing changes unless you add `--yes`, which
-keeps your own settings and lets the later preset win, and `--dry-run`
+keeps your own config and lets the later preset win, and `--dry-run`
 only shows the summary.
 
 **It worked when** `lunamill config explain` marks the preset's values
@@ -67,8 +67,8 @@ rules:
   small-change-lines: 30 # acme/lunamill-config//node, chosen over acme/lunamill-config
 ```
 
-Commit `.claude/lunamill.yaml`, `.claude/lunamill.lock`,
-`.claude/lunamill.choices.yaml` if you chose, and the files it wrote.
+Commit `.lunamill/config.yaml`, `.lunamill/config.lock`,
+`.lunamill/choices.yaml` if you chose, and the files it wrote.
 `lunamill init` adds presets the same way as it sets a repository up
 ([Run `lunamill init`](../get-started/repository.md#run-lunamill-init)).
 In a monorepo, `--in 'services/*'` applies a preset to some folders only
@@ -77,7 +77,7 @@ In a monorepo, `--in 'services/*'` applies a preset to some folders only
 ## Your choices
 
 Each answer where two presets disagree is kept in
-`.claude/lunamill.choices.yaml`, which you commit but don't edit:
+`.lunamill/choices.yaml`, which you commit but don't edit:
 
 ```yaml
 rules.small-change-lines: acme/lunamill-config//node
@@ -129,19 +129,19 @@ your repository, so it works even when the preset's repository is gone.
 
 ## How presets combine
 
-| Kind of setting                                                                                          | What applies when more than one sets it                                                    |
-| -------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
-| A single value, such as [`rules.small-change-lines`](../reference/settings/rules.md#rules)               | The later preset's, unless you [chose](#your-choices) another. Your own file wins over all |
-| A list of commands, such as [`commands.gate`](../reference/settings/commands.md#commandsgate)            | One whole list: the later preset's, unless you chose another                               |
-| A list of plugins or [`merge.approval-policies`](../reference/settings/merge.md#mergeapproval-policies)  | Every one from every list                                                                  |
-| A list of values, such as [`merge.automatic.deny`](../reference/settings/merge.md#mergeautomatic)        | Every value, each once                                                                     |
-| A setting that names its tool with `type`, such as [`tickets`](../reference/settings/tickets.md#tickets) | The whole setting from one place                                                           |
-| An agent, skill, or policy file a preset ships                                                           | The later preset's, unless you chose another. A file your repository wrote always stays    |
+| Kind of key                                                                                           | What applies when more than one sets it                                                    |
+| ----------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------ |
+| A single value, such as [`rules.small-change-lines`](../reference/config/rules.md#rules)              | The later preset's, unless you [chose](#your-choices) another. Your own file wins over all |
+| A list of commands, such as [`commands.gate`](../reference/config/commands.md#commandsgate)           | One whole list: the later preset's, unless you chose another                               |
+| A list of plugins or [`merge.approval-policies`](../reference/config/merge.md#mergeapproval-policies) | Every one from every list                                                                  |
+| A list of values, such as [`merge.automatic.deny`](../reference/config/merge.md#mergeautomatic)       | Every value, each once                                                                     |
+| A key that names its tool with `type`, such as [`tickets`](../reference/config/tickets.md#tickets)    | The whole key from one place                                                               |
+| An agent, skill, or policy file a preset ships                                                        | The later preset's, unless you chose another. A file your repository wrote always stays    |
 
 A preset added with `--in` is for its folders only. Its commands run in
 each folder after the ones that apply without it, its paths start at each
 folder, and it can set only commands, sites, plugins, and approval
-policies ([`presets`](../reference/settings/presets.md#presets)).
+policies ([`presets`](../reference/config/presets.md#presets)).
 
 To leave out a plugin or an approval policy a preset adds, name it in your
 own file with `off: true`, then sync:
@@ -191,15 +191,15 @@ it, and merge it, and each repository that follows it gets a pull request.
    [`lunamill init --org`](../get-started/organization.md#set-an-organization-up-once)
    creates it with a first preset.
 2. **Write `lunamill-preset.yaml` at its root.** It takes the same
-   settings as `.claude/lunamill.yaml`
-   ([Settings](../reference/settings/README.md#every-setting)), except the
+   keys as `.lunamill/config.yaml`
+   ([Config](../reference/config/README.md#every-key)), except the
    [three it can't set](#what-a-preset-cant-set), so a line moves between
    the two unchanged. This one shares the board, and how builds name branches with
-   [`code-host.branch-name`](../reference/settings/code-host.md#code-host):
+   [`code-host.branch-name`](../reference/config/code-host.md#code-host):
 
    ```yaml
    # The preset for every acme repository.
-   version: 1 # the settings version, as in .claude/lunamill.yaml
+   version: 1 # the config's version, as in .lunamill/config.yaml
    tickets: # the ticket system and board every repository shares
      type: github
      board: 7
@@ -223,12 +223,12 @@ it, and merge it, and each repository that follows it gets a pull request.
              - src/**
    ```
 
-   With [`tickets`](../reference/settings/tickets.md#tickets) in a preset, `lunamill init` asks no repository that
+   With [`tickets`](../reference/config/tickets.md#tickets) in a preset, `lunamill init` asks no repository that
    follows it about tickets or a board, and one
    [poller](../cloud/builds-from-the-board.md#the-poller) starts all their
    builds. Init also shows the first-line comment beside the preset's name.
 
-3. **Add the agents and skills its settings name** beside it, and each
+3. **Add the agents and skills its config names** beside it, and each
    approval policy's files
    ([Approval policies](../reviews/approval-policies.md#ship-a-policy-in-a-preset)).
    `lunamill sync` copies them into each repository that follows it.
@@ -249,14 +249,14 @@ it, and merge it, and each repository that follows it gets a pull request.
        └── lunamill-preset.yaml       # the preset acme/lunamill-config//node
    ```
 
-A preset names no version of Lunamill. One that uses a setting a
+A preset names no version of Lunamill. One that uses a key a
 repository's version doesn't know stops `lunamill preset add` and
-`lunamill update` there, with that setting's name.
+`lunamill update` there, with that key's name.
 
 ### What a preset can't set
 
-[`repository`](../reference/settings/README.md#repository),
-[`merge.automatic.allow`, and `merge.automatic.commands`](../reference/settings/merge.md#mergeautomatic)
+[`repository`](../reference/config/README.md#repository),
+[`merge.automatic.allow`, and `merge.automatic.commands`](../reference/config/merge.md#mergeautomatic)
 belong to each repository, since they decide who a session takes
 instructions from and what merges without a person. A preset also can't
 name another preset, so each repository lists every preset it follows, in
@@ -281,7 +281,7 @@ node/lunamill-preset.yaml: merge.automatic.allow: a preset can't set this. Remov
 
 In an organization's `lunamill-config`, it also fails when the poller
 workflow's schedule differs from
-[`builds.poll-minutes`](../reference/settings/builds.md#builds).
+[`builds.poll-minutes`](../reference/config/builds.md#builds).
 
 Then merge it: a merge into the default branch is the release, and each
 repository that follows the preset gets a pull request

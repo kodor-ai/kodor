@@ -44,7 +44,7 @@ const PRESETS: Record<string, FakePreset> = {
       builds: { trigger: "github-action", "poll-minutes": 30 },
     },
     summary: [
-      `${ROOT} at 1a2b3c4, from November 20, would change these settings here:`,
+      `${ROOT} at 1a2b3c4, from November 20, would change this config here:`,
       "",
       "  replaces the default",
       "    tickets.board   none → 12",
@@ -226,13 +226,13 @@ describe("lunamill init, pinning the presets chosen", () => {
       answers: { checkbox: [[ROOT, NODE], []], confirm: [false] },
     });
     await no.run();
-    expect(no.read(".claude/lunamill.yaml")).toBeNull();
-    expect(no.read(".claude/lunamill.lock")).toBeNull();
+    expect(no.read(".lunamill/config.yaml")).toBeNull();
+    expect(no.read(".lunamill/config.lock")).toBeNull();
 
     const yes = chosen();
     await yes.run();
     expect(yes.yaml().presets).toEqual([ROOT, NODE]);
-    expect(yes.read(".claude/lunamill.lock")).toBe(
+    expect(yes.read(".lunamill/config.lock")).toBe(
       `# pins ${ROOT}\n# pins ${NODE}\n`,
     );
   });
@@ -248,7 +248,7 @@ describe("lunamill init, pinning the presets chosen", () => {
     expect(await r.run()).toBe(1);
     expect(r.out.slice(-2)).toEqual([REFUSAL, "Nothing changed."]);
     expect(r.asked).toEqual([]);
-    expect(r.read(".claude/lunamill.yaml")).toBeNull();
+    expect(r.read(".lunamill/config.yaml")).toBeNull();
   });
 
   it("records the choice for the owner on this machine once told to go ahead, and not before", async () => {
@@ -413,7 +413,7 @@ describe("lunamill init, what the presets answer", () => {
 describe("lunamill init, the gate", () => {
   const ASKED = `input: ${GATE_QUESTION}`;
   const LEFT =
-    "Add the commands that check a change, under commands.gate in .claude/lunamill.yaml";
+    "Add the commands that check a change, under commands.gate in .lunamill/config.yaml";
 
   it("asks for the command that checks a change when nothing sets one, and writes it as the one gate command", async () => {
     const r = web({
@@ -507,7 +507,7 @@ describe("the presets as init reads and pins them", () => {
     const { out, d } = io();
     const files = await source(root).add(ROOT, DRAFT, d);
     expect(out[0]).toBe(
-      `${ROOT} at ${commit.slice(0, 7)}, from November 20, would change these settings here:`,
+      `${ROOT} at ${commit.slice(0, 7)}, from November 20, would change this config here:`,
     );
     expect(out.join("\n")).toContain("tickets.board");
     expect(out.join("\n")).toContain("writes .claude/agents/acme-reviewer.md");
@@ -517,9 +517,10 @@ describe("the presets as init reads and pins them", () => {
       ROOT,
     ]);
     expect(pinsOf(files!.lock, load)).toMatchObject([{ name: ROOT, commit }]);
-    expect((await import("node:fs")).existsSync(join(root, ".claude"))).toBe(
-      false,
-    );
+    for (const folder of [".claude", ".lunamill"])
+      expect((await import("node:fs")).existsSync(join(root, folder))).toBe(
+        false,
+      );
   });
 
   it("pins a second preset beside the first, from the files the first left", async () => {
@@ -583,7 +584,7 @@ describe("the presets as init reads and pins them", () => {
         combined: (files) =>
           source(root).combined({
             ...files,
-            lock: read(root, ".claude/lunamill.lock"),
+            lock: read(root, ".lunamill/config.lock"),
           }),
       };
       return { code: await r.run(), out: r.out, asked: r.asked };
@@ -596,7 +597,7 @@ describe("the presets as init reads and pins them", () => {
         "",
       ],
       [
-        ".claude/lunamill.yaml: site: is required to list lunamill-ui-reviewer",
+        ".lunamill/config.yaml: site: is required to list lunamill-ui-reviewer",
         {
           plugins: {
             build: {
@@ -646,7 +647,7 @@ describe("the presets as init reads and pins them", () => {
       combined: (files) =>
         source(root).combined({
           ...files,
-          lock: read(root, ".claude/lunamill.lock"),
+          lock: read(root, ".lunamill/config.lock"),
         }),
     };
     expect(await r.run()).toBe(0);

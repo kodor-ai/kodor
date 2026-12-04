@@ -29,7 +29,7 @@ import {
   hasPaths,
   loadSettings,
   repoRoot,
-  SETTINGS_FILE,
+  CONFIG_FILE,
   SettingsError,
   type Command,
   type Settings,
@@ -573,7 +573,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
     if (s.commands.gate.length === 0) {
       d.err(
         say.text(
-          `commands.gate is not set: add the commands that check a change to ${SETTINGS_FILE}`,
+          `commands.gate is not set: add the commands that check a change to ${CONFIG_FILE}`,
         ),
       );
       return 1;
@@ -644,7 +644,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
       d.err(
         say.mark(
           "fail",
-          `No commands.${key} command covers ${file}: add one whose files cover it to ${SETTINGS_FILE}`,
+          `No commands.${key} command covers ${file}: add one whose files cover it to ${CONFIG_FILE}`,
         ),
       );
       return 1;

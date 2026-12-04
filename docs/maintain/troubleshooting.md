@@ -66,7 +66,7 @@ or [the coding agent's](../integrations/claude-code.md#when-the-claude-tokens-ye
 
 ## Moving a ticket to Ready starts nothing
 
-With [`builds.trigger`](../reference/settings/builds.md#builds) at
+With [`builds.trigger`](../reference/config/builds.md#builds) at
 `manual`, nothing does: run `lunamill build 12`. Otherwise the
 [poller](../reference/glossary.md#poller) isn't
 running ([When the schedule fails](../cloud/builds-from-the-board.md#when-the-schedule-fails),

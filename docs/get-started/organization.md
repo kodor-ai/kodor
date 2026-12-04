@@ -17,7 +17,7 @@ When the command-line tool lacks a permission it needs
 ([GitHub organizations](../integrations/github-organizations.md#you-need)
 names them), it first offers to open your browser to grant it. Then it
 asks for the organization's [preset](../concepts/presets.md), the
-settings every repository shares, and its secrets:
+config every repository shares, and its secrets:
 
 - **Which board:** a new one with Lunamill's columns, or one the
   organization has. For yours, it reads the board and has your coding
@@ -25,7 +25,7 @@ settings every repository shares, and its secrets:
   is guessed after that.
 - **How a build names its branch:** press Enter for `{ticket}`, or type
   your teams' pattern. The answer goes in the preset, as
-  [`code-host.branch-name`](../reference/settings/code-host.md#code-host),
+  [`code-host.branch-name`](../reference/config/code-host.md#code-host),
   so a developer setting up a repository is not asked.
 - **What pays for [builds in the cloud](../cloud/cloud-builds.md):** a
   subscription to the coding agent, whose token it has you make, or an API
@@ -75,7 +75,7 @@ Next, in each repository you want Lunamill in:
        lunamill init
      It asks them for no token, and opens the pull request that sets the repository up.
 
-The settings every repository shares are yours to edit:
+The config every repository shares is yours to edit:
      https://github.com/acme/lunamill-config/blob/HEAD/lunamill-preset.yaml
 The steps in full:
      https://github.com/lunamill-ai/lunamill/blob/v0.4.0/docs/get-started/organization.md#what-each-developer-does-next
@@ -93,8 +93,8 @@ The steps in full:
 says where to find each thing it made.
 
 The preset, `lunamill-preset.yaml`, is yours to edit. Under
-[`code-host`](../reference/settings/code-host.md#code-host) it holds the pattern builds name their branches by.
-Under [`tickets.columns`](../reference/settings/tickets.md#ticketscolumns)
+[`code-host`](../reference/config/code-host.md#code-host) it holds the pattern builds name their branches by.
+Under [`tickets.columns`](../reference/config/tickets.md#ticketscolumns)
 it names the board's column for each state; edit them there if your
 columns change.
 

@@ -54,7 +54,7 @@ const SYNCS = [
   ".claude/skills/acme-release/SKILL.md",
   ".github/workflows/lunamill.yml",
   ".github/workflows/lunamill-review.yml",
-  ".claude/lunamill.lock",
+  ".lunamill/config.lock",
 ];
 /** An organization `lunamill init --org` has set up, whose secrets reach
  * the repository. */
@@ -104,7 +104,7 @@ describe("lunamill init, in an organization's repository that is set up", () => 
       "? checkbox: Also turn on here?",
       "",
       "This is everything setup will do:",
-      "  settings      Write .claude/lunamill.yaml and .claude/lunamill.lock",
+      "  settings      Write .lunamill/config.yaml and .lunamill/config.lock",
       "  files         Copy Lunamill's skills, agents, rules, and guards, and acme's own reviewer and skill",
       "  workflows     Write .github/workflows/lunamill.yml and lunamill-review.yml",
       "  pull request  Push the branch set-up-lunamill and open a pull request",
@@ -153,7 +153,7 @@ describe("lunamill init, in an organization's repository that is set up", () => 
       "",
       "",
       "{heading:This is everything setup will do:}",
-      "  {name:settings}      Write .claude/lunamill.yaml and .claude/lunamill.lock",
+      "  {name:settings}      Write .lunamill/config.yaml and .lunamill/config.lock",
       "  {name:files}         Copy Lunamill's skills, agents, rules, and guards, and acme's own reviewer and skill",
       "  {name:workflows}     Write .github/workflows/lunamill.yml and lunamill-review.yml",
       "  {name:pull request}  Push the branch set-up-lunamill and open a pull request",
@@ -447,7 +447,7 @@ describe("lunamill init, in a private repository of an organization whose plan k
     const r = free();
     await r.run();
     expect(r.asked).toHaveLength(1);
-    expect(r.read(".claude/lunamill.yaml")).toBeNull();
+    expect(r.read(".lunamill/config.yaml")).toBeNull();
     expect(
       r.git.filter(([c]) => ["add", "commit", "push", "switch"].includes(c!)),
     ).toEqual([]);
@@ -815,7 +815,7 @@ describe("lunamill init, in an organization's repository its secrets do not reac
         const r = at();
         await r.run();
         expect(r.asked.filter((q) => !q.includes("presets does"))).toEqual([]);
-        expect(r.read(".claude/lunamill.yaml")).toBeNull();
+        expect(r.read(".lunamill/config.yaml")).toBeNull();
         expect(
           r.git.filter(([c]) =>
             ["add", "commit", "push", "switch"].includes(c!),

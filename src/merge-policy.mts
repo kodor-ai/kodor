@@ -4,7 +4,7 @@
 //   lunamill merge-policy PR_NUMBER    # prints the labels to set
 //
 // "merge-automatic" only when no changed file is one of Lunamill's own,
-// none matches merge.automatic.deny in .claude/lunamill.yaml, every one matches
+// none matches merge.automatic.deny in .lunamill/config.yaml, every one matches
 // merge.automatic.allow, and every command under merge.automatic.commands exits 0;
 // "merge-manual" otherwise. The merge-policy workflow runs this from main's copy,
 // with main's settings, so a pull request cannot change how it is judged.
@@ -77,7 +77,8 @@ export type Risk = {
  * must not be able to change how pull requests are judged. Every spec tool's
  * process files are among them, whichever the settings name, since a pull
  * request could change that setting too. */
-const LUNAMILL_FILES = /^(\.github|\.claude)\/|(^|\/)(CLAUDE|AGENTS)\.md$/;
+const LUNAMILL_FILES =
+  /^(\.github|\.claude|\.lunamill)\/|(^|\/)(CLAUDE|AGENTS)\.md$/;
 const SPEC_TOOL_FILES = new Set(processFiles());
 
 export type Policy = { allow: readonly string[]; deny: readonly string[] };

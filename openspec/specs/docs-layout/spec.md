@@ -62,12 +62,12 @@ Lunamill SHALL behave as this line says: When a reader opens `docs/maintain/trou
 
 ### Requirement: A setting links to its page
 
-Lunamill SHALL behave as this line says: When a page first names a setting, it links to the setting's entry on its page under `docs/reference/settings/`, such as `reference/settings/tickets.md#ticketsfields`.
+Lunamill SHALL behave as this line says: When a page first names a setting, it links to the setting's entry on its page under `docs/reference/config/`, such as `reference/config/tickets.md#ticketsfields`.
 
 #### Scenario: A setting links to its page
 
 - **WHEN** a page first names a setting
-- **THEN** It links to the setting's entry on its page under `docs/reference/settings/`, such as `reference/settings/tickets.md#ticketsfields`.
+- **THEN** It links to the setting's entry on its page under `docs/reference/config/`, such as `reference/config/tickets.md#ticketsfields`.
 
 ### Requirement: The rules for a page
 

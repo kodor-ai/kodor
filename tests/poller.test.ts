@@ -52,6 +52,8 @@ const ENV = {
 const DISPATCH =
   "https://api.github.com/repos/acme/widgets/actions/workflows/lunamill.yml/dispatches";
 const LOCK_URL =
+  "https://api.github.com/repos/acme/widgets/contents/.lunamill/config.lock";
+const OLD_LOCK_URL =
   "https://api.github.com/repos/acme/widgets/contents/.claude/lunamill.lock";
 
 describe("selectToStart", () => {
@@ -257,9 +259,11 @@ function fakeFetch(answers: {
   boardPage?: unknown;
   /** The repository's page, in place of the recorded one. */
   repoPage?: unknown;
-  /** `.claude/lunamill.lock` on the default branch: its text, or GitHub's
+  /** `.lunamill/config.lock` on the default branch: its text, or GitHub's
    * answer. Not found unless given. */
   lock?: string | Answer;
+  /** `.claude/lunamill.lock`, where releases before 0.2.0 kept it. */
+  oldLock?: string;
 }) {
   const calls: {
     url: string;
@@ -310,6 +314,17 @@ function fakeFetch(answers: {
       return respond(answers.blockers ?? { status: 200, body: [] });
     if (url.endsWith("/comments"))
       return respond(answers.comment ?? { status: 201, body: { id: 1 } });
+    if (url === OLD_LOCK_URL)
+      return respond(
+        answers.oldLock === undefined
+          ? { status: 404, body: { message: "Not Found" } }
+          : {
+              status: 200,
+              body: {
+                content: Buffer.from(answers.oldLock).toString("base64"),
+              },
+            },
+      );
     if (url === LOCK_URL)
       return respond(
         typeof answers.lock === "string"
@@ -715,7 +730,7 @@ describe("the poller you host", () => {
   }
 
   const SETTINGS_LINE =
-    'settings from .claude/lunamill.lock on trunk: board 1, ready column "Ready", label "lunamill", 20 builds an hour';
+    'config from .lunamill/config.lock on trunk: board 1, ready column "Ready", label "lunamill", 20 builds an hour';
   const MANUAL =
     "not polling: builds.trigger is manual on trunk, not own-server";
 
@@ -807,7 +822,7 @@ describe("the poller you host", () => {
     await hosted(d, state);
     await hosted(d, state);
 
-    expect(logs.filter((l) => l.startsWith("settings from"))).toEqual([
+    expect(logs.filter((l) => l.startsWith("config from"))).toEqual([
       SETTINGS_LINE,
     ]);
   });
@@ -836,16 +851,16 @@ describe("the poller you host", () => {
 
     await hosted(d, state);
 
-    expect(logs.filter((l) => l.startsWith("settings from"))).toEqual([
+    expect(logs.filter((l) => l.startsWith("config from"))).toEqual([
       SETTINGS_LINE,
-      `settings from .claude/lunamill.lock on trunk: ${read}`,
+      `config from .lunamill/config.lock on trunk: ${read}`,
     ]);
   });
 
   it.each([
     [
       { LUNAMILL_LABEL: "lunamill" },
-      "LUNAMILL_LABEL is no longer read: the settings on trunk are. Take it out of the poller's environment.",
+      "LUNAMILL_LABEL is no longer read: the config on trunk is. Take it out of the poller's environment.",
     ],
     [
       {
@@ -854,7 +869,7 @@ describe("the poller you host", () => {
         LUNAMILL_READY_COLUMN: "Ready",
         LUNAMILL_BOARD_NUMBER: " ",
       },
-      "LUNAMILL_BOARD_OWNER, LUNAMILL_READY_COLUMN, LUNAMILL_MAX_PER_HOUR are no longer read: the settings on trunk are. Take them out of the poller's environment.",
+      "LUNAMILL_BOARD_OWNER, LUNAMILL_READY_COLUMN, LUNAMILL_MAX_PER_HOUR are no longer read: the config on trunk is. Take them out of the poller's environment.",
     ],
   ])(
     "names the variables it no longer reads, once, before the settings",
@@ -884,7 +899,7 @@ describe("the poller you host", () => {
     [
       "no lock on the default branch",
       { lock: { status: 404, body: { message: "Not Found" } } },
-      "no .claude/lunamill.lock on trunk yet. Merge the pull request that sets Lunamill up.",
+      "no .lunamill/config.lock on trunk yet. Merge the pull request that sets Lunamill up.",
     ],
     [
       "a manual trigger",
@@ -904,22 +919,22 @@ describe("the poller you host", () => {
     [
       "a cap it can't read, from its own release",
       { lock: lockOf({ max: 0 }) },
-      ".claude/lunamill.lock on trunk: builds.max-per-hour: must be a whole number, 1 or more",
+      ".lunamill/config.lock on trunk: builds.max-per-hour: must be a whole number, 1 or more",
     ],
     [
       "a cap it can't read, from another release",
       { lock: lockOf({ max: 0, version: "0.3.0" }) },
-      ".claude/lunamill.lock on trunk: builds.max-per-hour: must be a whole number, 1 or more (written by Lunamill 0.3.0, and this poller is 0.2.0: run ghcr.io/lunamill-ai/lunamill-poller:0.3.0)",
+      ".lunamill/config.lock on trunk: builds.max-per-hour: must be a whole number, 1 or more (written by Lunamill 0.3.0, and this poller is 0.2.0: run ghcr.io/lunamill-ai/lunamill-poller:0.3.0)",
     ],
     [
       "a ready column of none",
       { lock: lockOf({ ready: "none" }) },
-      ".claude/lunamill.lock on trunk: tickets.columns.ready: no column shows ready, so nothing would start a build: name one, or set builds.trigger to manual",
+      ".lunamill/config.lock on trunk: tickets.columns.ready: no column shows ready, so nothing would start a build: name one, or set builds.trigger to manual",
     ],
     [
       "a lock with no settings",
       { lock: "version: 0.1.0\npresets: []\n" },
-      ".claude/lunamill.lock on trunk: is from an earlier version of Lunamill. Run: lunamill sync (written by Lunamill 0.1.0, and this poller is 0.2.0: run ghcr.io/lunamill-ai/lunamill-poller:0.1.0)",
+      ".lunamill/config.lock on trunk: is from an earlier version of Lunamill. Run: lunamill sync (written by Lunamill 0.1.0, and this poller is 0.2.0: run ghcr.io/lunamill-ai/lunamill-poller:0.1.0)",
     ],
   ])("starts nothing with %s, and says why", async (_, answers, reason) => {
     const { d, state, logs, comments, dispatches } = host(answers);
@@ -940,7 +955,7 @@ describe("the poller you host", () => {
 
     expect(dispatches()).toEqual([]);
     expect(logs).toEqual([
-      "not polling: .claude/lunamill.lock on trunk: tickets.columns.ready: no column shows ready, so nothing would start a build: name one, or set builds.trigger to manual",
+      "not polling: .lunamill/config.lock on trunk: tickets.columns.ready: no column shows ready, so nothing would start a build: name one, or set builds.trigger to manual",
     ]);
   });
 
@@ -965,7 +980,7 @@ describe("the poller you host", () => {
     expect(dispatches()).toEqual([]);
     expect(logs).toHaveLength(1);
     expect(logs[0]).toMatch(
-      /^not polling: \.claude\/lunamill\.lock on trunk: \S/,
+      /^not polling: \.lunamill\/config\.lock on trunk: \S/,
     );
     expect(logs[0]).not.toContain("\n");
   });
@@ -1010,6 +1025,35 @@ describe("the poller you host", () => {
     expect(logs).toEqual([MANUAL]);
   });
 
+  it("reads the lock an earlier release kept under .claude/, and names it", async () => {
+    const { d, state, logs, dispatches } = host({
+      lock: { status: 404, body: { message: "Not Found" } },
+      oldLock: lockOf(),
+    });
+
+    await hosted(d, state);
+
+    expect(logs).toContain(
+      'config from .claude/lunamill.lock on trunk: board 1, ready column "Ready", label "lunamill", 20 builds an hour',
+    );
+    expect(dispatches()).toEqual([
+      { ref: "trunk", inputs: { job: "build", ticket: "12" } },
+    ]);
+  });
+
+  it("names the lock under .claude/ in a fault it read there", async () => {
+    const { d, state, logs } = host({
+      lock: { status: 404, body: { message: "Not Found" } },
+      oldLock: lockOf({ max: 0 }),
+    });
+
+    await hosted(d, state);
+
+    expect(logs[0]).toMatch(
+      /^not polling: \.claude\/lunamill\.lock on trunk: builds\.max-per-hour: /,
+    );
+  });
+
   it("logs a reason again when it changes to another", async () => {
     const { d, state, logs, answers } = host({
       lock: { status: 404, body: { message: "Not Found" } },
@@ -1020,7 +1064,7 @@ describe("the poller you host", () => {
     await hosted(d, state);
 
     expect(logs).toEqual([
-      "not polling: no .claude/lunamill.lock on trunk yet. Merge the pull request that sets Lunamill up.",
+      "not polling: no .lunamill/config.lock on trunk yet. Merge the pull request that sets Lunamill up.",
       MANUAL,
     ]);
   });
@@ -1335,11 +1379,11 @@ describe("once", () => {
   it.each([
     [
       { board: null, ready: "Ready" },
-      "No board to read: tickets.board is not set in .claude/lunamill.yaml.",
+      "No board to read: tickets.board is not set in .lunamill/config.yaml.",
     ],
     [
       { board: 1, ready: null },
-      "No card can start a build: the Ready column is none in .claude/lunamill.yaml.",
+      "No card can start a build: the Ready column is none in .lunamill/config.yaml.",
     ],
   ])(
     "returns 1 and reads nothing when the settings give it nothing to poll",
@@ -1686,11 +1730,14 @@ describe("one pass for every repository on an organization's board", () => {
     dispatch?: Record<string, Response>;
     /** The repositories the token cannot read. */
     unreachable?: string[];
-    /** Each repository's own `.claude/lunamill.yaml` on its default branch,
+    /** Each repository's own `.lunamill/config.yaml` on its default branch,
      * or what GitHub answers in place of it; it has none unless given. */
     own?: Record<string, string | Response>;
-    /** Each repository's `.claude/lunamill.lock` the same way. */
+    /** Each repository's `.lunamill/config.lock` the same way. */
     lock?: Record<string, string | Response>;
+    /** Each repository's `.claude/lunamill.yaml` and `.claude/lunamill.lock`,
+     * where releases before 0.2.0 kept them. */
+    old?: Record<string, { own: string; lock: string }>;
     pages?: { repoPage: unknown; boardPage: unknown };
     settings?: Partial<Parameters<typeof onceEach>[0]>;
     token?: string | null;
@@ -1746,7 +1793,17 @@ describe("one pass for every repository on an organization's board", () => {
         path === ".claude/lunamill.yaml" ||
         path === ".claude/lunamill.lock"
       ) {
-        const file = (path === ".claude/lunamill.yaml" ? o.own : o.lock)?.[
+        const old = o.old?.[repo];
+        const file = path.endsWith(".yaml") ? old?.own : old?.lock;
+        return file === undefined
+          ? answer(404, { message: "Not Found" }, "Not Found")
+          : answer(200, { content: Buffer.from(file).toString("base64") });
+      }
+      if (
+        path === ".lunamill/config.yaml" ||
+        path === ".lunamill/config.lock"
+      ) {
+        const file = (path === ".lunamill/config.yaml" ? o.own : o.lock)?.[
           repo
         ];
         if (file instanceof Response) return file.clone();
@@ -1983,7 +2040,10 @@ describe("one pass for every repository on an organization's board", () => {
       });
 
       expect(await o.run()).toBe(0);
-      expect(o.ownReads()).toEqual([["acme/web", ".claude/lunamill.yaml"]]);
+      expect(o.ownReads()).toEqual([
+        ["acme/web", ".lunamill/config.yaml"],
+        ...(file === undefined ? [["acme/web", ".claude/lunamill.yaml"]] : []),
+      ]);
       expect(o.dispatches()).toEqual([["acme/web", build("trunk")]]);
       expect(o.calls.map((c) => c.url)).not.toContainEqual(
         expect.stringContaining("lunamill-config/contents"),
@@ -1991,10 +2051,32 @@ describe("one pass for every repository on an organization's board", () => {
     });
   });
 
-  describe("a repository whose own settings file sets no builds.trigger", () => {
-    const READS = [
+  it("reads the trigger of a repository an earlier release set up, from .claude/", async () => {
+    const o = org({
+      ready: ["acme/web"],
+      old: {
+        "acme/web": {
+          own: "version: 1\npresets:\n  - acme/lunamill-config\n",
+          lock: LOCK(["acme/lunamill-config"], "manual"),
+        },
+      },
+    });
+
+    expect(await o.run()).toBe(0);
+    expect(o.logs).toEqual([
+      "acme/web: builds.trigger is manual there, so its tickets are left",
+    ]);
+    expect(o.ownReads()).toEqual([
+      ["acme/web", ".lunamill/config.yaml"],
       ["acme/web", ".claude/lunamill.yaml"],
       ["acme/web", ".claude/lunamill.lock"],
+    ]);
+  });
+
+  describe("a repository whose own settings file sets no builds.trigger", () => {
+    const READS = [
+      ["acme/web", ".lunamill/config.yaml"],
+      ["acme/web", ".lunamill/config.lock"],
     ];
 
     it.each<[string, string[], string]>([

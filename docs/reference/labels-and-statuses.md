@@ -1,20 +1,20 @@
 # Labels, statuses, and checks
 
 Every label, status, and check Lunamill sets. A label's name is its key unless you rename it under
-[`code-host.labels`](settings/code-host.md#code-hostlabels), for a pull
-request's, or [`tickets.labels`](settings/tickets.md#ticketslabels), for a
+[`code-host.labels`](config/code-host.md#code-hostlabels), for a pull
+request's, or [`tickets.labels`](config/tickets.md#ticketslabels), for a
 ticket's.
 
 ## Labels
 
-| Key                | What it marks                                                                                | Set by                                                                   |
-| ------------------ | -------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------ |
-| `merge-automatic`  | The pull request merges itself once every check passes                                       | The [merge policy](../reviews/auto-merge.md), when every file is allowed |
-| `merge-manual`     | The pull request waits for a person to merge it                                              | The merge policy, otherwise                                              |
-| `verdict-override` | The review verdict passes for this commit                                                    | A person, never a session                                                |
-| `policy-override`  | What an approval policy found is accepted for this commit                                    | A person, never a session                                                |
-| `spec`             | A ticket for a change your users will see, with [`specs: openspec`](settings/specs.md#specs) | Refinement                                                               |
-| `lunamill`         | [A ticket Lunamill works on](../workflow/tickets.md#which-tickets-are-lunamills)             | Lunamill                                                                 |
+| Key                | What it marks                                                                              | Set by                                                                   |
+| ------------------ | ------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `merge-automatic`  | The pull request merges itself once every check passes                                     | The [merge policy](../reviews/auto-merge.md), when every file is allowed |
+| `merge-manual`     | The pull request waits for a person to merge it                                            | The merge policy, otherwise                                              |
+| `verdict-override` | The review verdict passes for this commit                                                  | A person, never a session                                                |
+| `policy-override`  | What an approval policy found is accepted for this commit                                  | A person, never a session                                                |
+| `spec`             | A ticket for a change your users will see, with [`specs: openspec`](config/specs.md#specs) | Refinement                                                               |
+| `lunamill`         | [A ticket Lunamill works on](../workflow/tickets.md#which-tickets-are-lunamills)           | Lunamill                                                                 |
 
 ## Statuses and checks
 

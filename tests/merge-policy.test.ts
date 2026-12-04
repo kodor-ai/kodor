@@ -82,6 +82,7 @@ describe("classify", () => {
       classify(
         [
           { filename: ".claude/skills/x/SKILL.md" },
+          { filename: ".lunamill/config.yaml" },
           { filename: "docs/CLAUDE.md" },
           { filename: "openspec/config.yaml" },
         ],
@@ -89,6 +90,7 @@ describe("classify", () => {
       ).reasons,
     ).toEqual([
       ".claude/skills/x/SKILL.md: Lunamill's own files",
+      ".lunamill/config.yaml: Lunamill's own files",
       "docs/CLAUDE.md: Lunamill's own files",
       "openspec/config.yaml: Lunamill's own files",
     ]);

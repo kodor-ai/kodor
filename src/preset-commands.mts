@@ -28,7 +28,7 @@ import {
   readYaml,
   repoRoot,
   resolveFiles,
-  SETTINGS_FILE,
+  CONFIG_FILE,
   SettingsError,
   type Deps,
   type PresetEntry,
@@ -71,6 +71,7 @@ import {
 import type { Check } from "./setup.mts";
 import { POLLER_FILE, pollerCron } from "./workflow-files.mts";
 import * as say from "./lib/output.mts";
+import { readEither } from "./lib/old-layout.mts";
 import { askTyped } from "./lib/prompts.mts";
 
 type Obj = Record<string, unknown>;
@@ -92,7 +93,7 @@ export type PresetDeps = {
   /** A file's text at a git revision, or null when it has none there. */
   show: (ref: string, path: string) => string | null;
   /** The settings resolved from the files, as `lunamill sync` resolves them,
-   * with `.claude/lunamill.yaml` and the choices file as given, and with
+   * with `.lunamill/config.yaml` and the choices file as given, and with
    * `lock` as the lock's text where it is given. */
   resolve: (
     own: string,
@@ -272,7 +273,7 @@ async function yamlDoc(text: string) {
   return parseDocument(text);
 }
 
-/** `.claude/lunamill.yaml` with NAME added at the end of `presets`, which
+/** `.lunamill/config.yaml` with NAME added at the end of `presets`, which
  * goes after `repository` when it is new. */
 async function withPreset(
   text: string,
@@ -307,7 +308,7 @@ async function withPreset(
   return doc.toString({ flowCollectionPadding: false, lineWidth: 0 });
 }
 
-/** `.claude/lunamill.yaml` without NAME in `presets`, and without `presets`
+/** `.lunamill/config.yaml` without NAME in `presets`, and without `presets`
  * once it is empty. */
 async function withoutPreset(text: string, name: string): Promise<string> {
   const { isMap, isSeq, isScalar } = await import("yaml");
@@ -324,7 +325,7 @@ async function withoutPreset(text: string, name: string): Promise<string> {
   return doc.toString({ flowCollectionPadding: false, lineWidth: 0 });
 }
 
-/** `.claude/lunamill.yaml` without its own value for `key`, and without a
+/** `.lunamill/config.yaml` without its own value for `key`, and without a
  * block that leaves empty. */
 async function withoutKey(text: string, key: string): Promise<string> {
   const { isMap, isSeq } = await import("yaml");
@@ -349,7 +350,7 @@ async function withoutKey(text: string, key: string): Promise<string> {
   return doc.toString({ flowCollectionPadding: false, lineWidth: 0 });
 }
 
-/** `.claude/lunamill.yaml` with `value` as its own for `key`. */
+/** `.lunamill/config.yaml` with `value` as its own for `key`. */
 async function withKey(
   text: string,
   key: string,
@@ -485,9 +486,9 @@ export async function add(argv: string[], d: PresetDeps): Promise<number> {
     );
     return 2;
   }
-  const ownText = d.read(SETTINGS_FILE);
+  const ownText = d.read(CONFIG_FILE);
   if (ownText === null) {
-    d.err(say.text(`${SETTINGS_FILE} is missing. Run: lunamill init`));
+    d.err(say.text(`${CONFIG_FILE} is missing. Run: lunamill init`));
     return 1;
   }
   const own = (await loadYaml(ownText)) as Obj | null;
@@ -641,7 +642,7 @@ export async function add(argv: string[], d: PresetDeps): Promise<number> {
   for (const line of summary(
     say.text(
       say.name(name),
-      ` at ${short(pin.commit)}, from ${dayOf(date, d.now())}, would change these settings here:`,
+      ` at ${short(pin.commit)}, from ${dayOf(date, d.now())}, would change this config here:`,
     ),
     [
       { title: "added", rows: added },
@@ -650,7 +651,7 @@ export async function add(argv: string[], d: PresetDeps): Promise<number> {
         title: `disagrees with ${other}`,
         rows,
       })),
-      { title: `replaced by your ${SETTINGS_FILE}`, rows: yours },
+      { title: `replaced by your ${CONFIG_FILE}`, rows: yours },
     ],
     [...writes, ...runsLines(after, name)],
   ))
@@ -701,7 +702,7 @@ export async function add(argv: string[], d: PresetDeps): Promise<number> {
       return 0;
     }
   }
-  d.write(SETTINGS_FILE, text);
+  d.write(CONFIG_FILE, text);
   d.write(LOCK_FILE, lockAfter);
   const chosen = choicesText(choices);
   if (chosen !== choicesBefore) d.write(CHOICES_FILE, chosen);
@@ -711,7 +712,7 @@ export async function add(argv: string[], d: PresetDeps): Promise<number> {
     say.mark("ok", [
       "Added ",
       say.name(name),
-      ` to ${SETTINGS_FILE}, pinned at ${short(pin.commit)} in ${LOCK_FILE}.`,
+      ` to ${CONFIG_FILE}, pinned at ${short(pin.commit)} in ${LOCK_FILE}.`,
     ]),
   );
   if (chosen !== choicesBefore && chosen !== null)
@@ -738,7 +739,7 @@ export async function remove(argv: string[], d: PresetDeps): Promise<number> {
     d.err(say.text("Usage: lunamill preset remove NAME [--yes] [--dry-run]"));
     return 2;
   }
-  const ownText = d.read(SETTINGS_FILE) ?? "";
+  const ownText = d.read(CONFIG_FILE) ?? "";
   const own = (await loadYaml(ownText)) as Obj | null;
   const listed = entriesOf(own).map((e) => e.name);
   if (!listed.includes(name)) {
@@ -821,7 +822,7 @@ export async function remove(argv: string[], d: PresetDeps): Promise<number> {
     .filter(([to]) => locked.includes(to))
     .map(([to]) => ({ verb: "deletes", what: to }));
   for (const line of summary(
-    say.text("Removing ", say.name(name), " would change these settings here:"),
+    say.text("Removing ", say.name(name), " would change this config here:"),
     [
       { title: "removed", rows: removed },
       { title: "back to the default", rows: toDefault },
@@ -851,7 +852,7 @@ export async function remove(argv: string[], d: PresetDeps): Promise<number> {
       const options = use === keep ? ["1", "2"] : [use, keep];
       const a = await choose(
         d,
-        `  ${q.key}: use ${use} from ${q.from}, or keep ${keep} in your ${SETTINGS_FILE}? [${options.join("/")}] `,
+        `  ${q.key}: use ${use} from ${q.from}, or keep ${keep} in your ${CONFIG_FILE}? [${options.join("/")}] `,
         options,
       );
       if (a === options[1]) text = await withKey(text, q.key, q.old);
@@ -862,7 +863,7 @@ export async function remove(argv: string[], d: PresetDeps): Promise<number> {
       return 0;
     }
   }
-  d.write(SETTINGS_FILE, text);
+  d.write(CONFIG_FILE, text);
   if (dropped > 0) d.write(CHOICES_FILE, choicesText(kept));
   const shippedHere = new Set(now.presets.flatMap((p) => Object.keys(p.files)));
   const lines = await quietSync(d, (path) => shippedHere.has(path));
@@ -871,7 +872,7 @@ export async function remove(argv: string[], d: PresetDeps): Promise<number> {
     say.mark("ok", [
       "Removed ",
       say.name(name),
-      ` from ${SETTINGS_FILE} and ${LOCK_FILE}.`,
+      ` from ${CONFIG_FILE} and ${LOCK_FILE}.`,
     ]),
   );
   if (dropped > 0)
@@ -888,7 +889,7 @@ export async function remove(argv: string[], d: PresetDeps): Promise<number> {
 // ---------------------------------------------------------------- choices
 
 export async function choices(_argv: string[], d: PresetDeps): Promise<number> {
-  const ownText = d.read(SETTINGS_FILE) ?? "";
+  const ownText = d.read(CONFIG_FILE) ?? "";
   const before = d.read(CHOICES_FILE);
   let r: Resolved;
   try {
@@ -977,7 +978,7 @@ export async function chooseOne(
   const before = d.read(CHOICES_FILE);
   let r: Resolved;
   try {
-    r = await d.resolve(d.read(SETTINGS_FILE) ?? "", before);
+    r = await d.resolve(d.read(CONFIG_FILE) ?? "", before);
   } catch (e) {
     d.err(said(e));
     return 1;
@@ -1121,7 +1122,7 @@ export async function check(_argv: string[], d: PresetDeps): Promise<number> {
 type Mark = { from: string; state?: "chosen" | "not-chosen" };
 
 /** A mark's text read back: who a value came from, and whether it was
- * chosen. No mark is `.claude/lunamill.yaml`'s own. */
+ * chosen. No mark is `.lunamill/config.yaml`'s own. */
 export function readMark(text: string | undefined | null): Mark {
   const t = text?.trim();
   if (!t) return { from: OWN };
@@ -1202,8 +1203,8 @@ export async function changes(argv: string[], d: PresetDeps): Promise<number> {
     return 2;
   }
   const { load } = await import("js-yaml");
-  const oldText = d.show(ref, LOCK_FILE);
-  const newText = d.read(LOCK_FILE);
+  const oldText = readEither((p) => d.show(ref, p), LOCK_FILE)?.text ?? null;
+  const newText = readEither(d.read, LOCK_FILE)?.text ?? null;
   if (newText === null) {
     d.err(say.text(staleMessages.missing));
     return 1;
@@ -1315,7 +1316,7 @@ export async function changes(argv: string[], d: PresetDeps): Promise<number> {
       const mark = mb.get(key);
       if (!mark) continue;
       if (mark.from === OWN)
-        ignored.push(`- ${key}, which your ${SETTINGS_FILE} sets`);
+        ignored.push(`- ${key}, which your ${CONFIG_FILE} sets`);
       else if (mark.state === "chosen")
         ignored.push(
           `- ${key}: ${show(wasInEffect)} → ${show(e.value)}, but you chose ${mark.from}'s ${show(valueAt(b, key))}`,
