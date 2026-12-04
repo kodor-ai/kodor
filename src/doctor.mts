@@ -12,6 +12,7 @@ import type { CodeHost } from "./code-host/index.mts";
 import { NoRulesError } from "./code-host/types.mts";
 import { bareRegistry, npmrcAt, privateRegistries } from "./npmrc.mts";
 import type { Runner } from "./runner/index.mts";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   defaultDeps,
@@ -926,6 +927,13 @@ export function usesRegistry(settings: string, url: string): boolean {
 
 const MARK_OF = { off: "off", unknown: "look", pass: "ok" } as const;
 
+/** A folder as the person who named it writes it: `~` for their home. */
+export function fromHome(path: string, home: string): string {
+  return path === home || path.startsWith(`${home}/`)
+    ? `~${path.slice(home.length)}`
+    : path;
+}
+
 /** One check as a line: a tick, a cross with what to do, or a dash for a
  * part that is off. */
 export function line(c: Check, indent = 0): say.Line {
@@ -991,7 +999,9 @@ export function doctorDeps(root = repoRoot()): DoctorDeps {
       return {
         named,
         own: launcherPath(PACKAGE, root) === "bin/lunamill.js",
-        source: process.env.LUNAMILL_SOURCE || null,
+        source: process.env.LUNAMILL_SOURCE
+          ? fromHome(process.env.LUNAMILL_SOURCE, homedir())
+          : null,
         installed: machineVersion(),
         newest: async () => {
           const s = await loadSettings();

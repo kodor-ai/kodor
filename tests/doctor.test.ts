@@ -4,7 +4,13 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import { parseSettings, SettingsError } from "../src/config.mts";
-import { line, main, tokenWarning, type DoctorDeps } from "../src/doctor.mts";
+import {
+  fromHome,
+  line,
+  main,
+  tokenWarning,
+  type DoctorDeps,
+} from "../src/doctor.mts";
 import { memoryCodeHost } from "./memory-code-host";
 import { memoryRunner } from "./memory-runner";
 import { memoryTickets } from "./memory-tickets";
@@ -951,6 +957,17 @@ describe("lunamill doctor", () => {
     );
     expect(out.filter((l) => l.includes("This machine's"))).toEqual([]);
     expect(asked()).toBe(0);
+  });
+
+  it("writes the checkout's folder with ~ for the home folder, as the person who set it does", () => {
+    expect(fromHome("/home/you/code/lunamill", "/home/you")).toBe(
+      "~/code/lunamill",
+    );
+    expect(fromHome("/home/you", "/home/you")).toBe("~");
+    expect(fromHome("/home/yours/lunamill", "/home/you")).toBe(
+      "/home/yours/lunamill",
+    );
+    expect(fromHome("/code/lunamill", "/home/you")).toBe("/code/lunamill");
   });
 
   it("checks each secret a part that is on reads", async () => {
