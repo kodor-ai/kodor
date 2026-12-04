@@ -145,7 +145,7 @@ const STEP_2 = [
 ];
 /** Where the preset is edited, and where the docs give the steps. */
 const ADDRESSES = [
-  "The config every repository shares are yours to edit:",
+  "The config every repository shares is yours to edit:",
   "     https://github.com/acme/lunamill-config/blob/HEAD/lunamill-preset.yaml",
   "The steps in full:",
   "     https://github.com/lunamill-ai/lunamill/blob/v0.4.0/docs/get-started/organization.md#what-each-developer-does-next",
@@ -981,7 +981,7 @@ describe("lunamill init --org, a first run", () => {
       "       {copy:lunamill init}",
       "     It asks them for no token, and opens the pull request that sets the repository up.",
       "",
-      "The config every repository shares are yours to edit:",
+      "The config every repository shares is yours to edit:",
       "     {copy:https://github.com/acme/lunamill-config/blob/HEAD/lunamill-preset.yaml}",
       "The steps in full:",
       "     {copy:https://github.com/lunamill-ai/lunamill/blob/v0.4.0/docs/get-started/organization.md#what-each-developer-does-next}",

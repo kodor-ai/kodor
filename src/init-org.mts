@@ -596,7 +596,7 @@ export async function main(argv: string[], d: InitOrgDeps): Promise<number> {
         : `Use board ${board} as it is`,
     ]);
   const addresses = [
-    "The config every repository shares are yours to edit:",
+    "The config every repository shares is yours to edit:",
     `     ${organization.filePage(CONFIG, PRESET_FILE)}`,
     "The steps in full:",
     `     ${docsPage(d.packageVersion, DOCS_PAGES.developerNext)}`,
