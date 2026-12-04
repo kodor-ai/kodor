@@ -784,16 +784,35 @@ describe("the settings lunamill update reads", () => {
 });
 
 describe("lunamill update, the command, in Lunamill's own repository", () => {
-  it("reads the settings, the lock, and its pins, and finds nothing to move", () => {
-    const r = spawnSync(
-      "node",
-      [join(import.meta.dirname, "..", "bin", "lunamill.js"), "update"],
-      { encoding: "utf8" },
-    );
-    expect({ code: r.status, out: r.stdout, err: r.stderr }).toEqual({
-      code: 0,
-      out: "✓ Nothing to update: Lunamill runs from its source here.\n",
-      err: "",
-    });
+  // Signed out, as CI's unit tests are, since the preset is private: the
+  // run is the same on every machine.
+  it("reads the settings, the lock, and its pin, and tries the preset", () => {
+    const home = mkdtempSync(join(tmpdir(), "lunamill-signed-out-"));
+    const env = { ...process.env };
+    delete env.GH_TOKEN;
+    delete env.GITHUB_TOKEN;
+    try {
+      const r = spawnSync(
+        "node",
+        [join(import.meta.dirname, "..", "bin", "lunamill.js"), "update"],
+        {
+          encoding: "utf8",
+          env: {
+            ...env,
+            GH_CONFIG_DIR: home,
+            XDG_CACHE_HOME: home,
+            GIT_CONFIG_GLOBAL: "/dev/null",
+            GIT_CONFIG_NOSYSTEM: "1",
+            GIT_TERMINAL_PROMPT: "0",
+          },
+        },
+      );
+      expect({ code: r.status, err: r.stderr }).toEqual({ code: 0, err: "" });
+      expect(r.stdout).toMatch(
+        /^\? lunamill-ai\/lunamill-config could not be read: .+\. To stop following it: lunamill preset remove lunamill-ai\/lunamill-config\n$/,
+      );
+    } finally {
+      rmSync(home, { recursive: true, force: true });
+    }
   });
 });

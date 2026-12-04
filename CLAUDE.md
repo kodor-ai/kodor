@@ -85,13 +85,16 @@ no UI reviewer: `docs-reader`, the one reviewer plugin, reads the docs.
 - **The board** is https://github.com/orgs/lunamill-ai/projects/1, board 1
   of `lunamill-ai`, which owns this repository. The board at
   https://github.com/users/davidbyoung/projects/1 is the repository Lunamill was drawn out of, and no longer this one's.
-- **Builds start from a session.** `builds.trigger` is `manual`, so moving a
-  card to Ready starts nothing, and no poller runs for this repository.
-  Wherever the rules or a skill say a card moved to Ready starts a build,
-  or that the poller starts one, read it here as: the owner tells a session
-  to work the ticket, and the session builds it. A finished refinement's
-  report says so, not that Ready builds it. Blockers still matter:
-  `lunamill ticket claim` stops on an open one.
+- **Builds start from the board.** `builds.trigger` is `github-action`,
+  from the `lunamill-ai/lunamill-config` preset, so a card moved to Ready
+  starts a build in the cloud at the next pass of that repository's
+  `lunamill-poller.yml`. Its schedule says every 10 minutes, but GitHub
+  has run it hours apart. A session still builds a ticket the owner tells
+  it to work.
+- **A ticket that changes a file under `.github/workflows/` is built on a
+  person's machine**, since a session in the cloud cannot commit one: its
+  refinement report says to tell a session to build it, not to move it to
+  Ready.
 - **A release is the owner's.** The owner runs **Release** on the Actions
   tab with patch, minor, or major, and `release.yml` raises the highest
   version tag, publishes once CI passes on `main`'s commit, and tags it
@@ -100,7 +103,8 @@ no UI reviewer: `docs-reader`, the one reviewer plugin, reads the docs.
 
 ## What merges without the owner: this repository
 
-Nothing. There is no `merge.automatic` in `.claude/lunamill.yaml`, so every pull
+Nothing. There is no `merge.automatic` in the settings in effect, which
+`lunamill config explain` prints, so every pull
 request waits for the owner, since every change here reaches every
 repository that uses Lunamill. The merge policy does not run, so no
 pull request gets a `merge-automatic` or `merge-manual` label or a
@@ -157,7 +161,8 @@ whose draft waits and whose body has no criteria yet, `lunamill-build`
 runs refinement and stops, as it does for any such ticket: that request
 is the owner saying to save, so `dx-first` saves the draft and refinement
 carries on to its own end. The owner then approves the refined ticket as
-usual.
+usual. Moving its card to Ready is not that request: the build in the
+cloud stops, since the body has no criteria to build to.
 
 ## Issues that wait on another: this repository
 
