@@ -1,6 +1,6 @@
 // What the launchers do with the copy `chooseEntry` picked: download it,
 // run it to its end, and exit as it did.
-import { mkdtempSync, rmSync, statSync } from "node:fs";
+import { mkdtempSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
@@ -56,6 +56,15 @@ describe("commandFor", () => {
       missing:
         "✗ LUNAMILL_SOURCE runs Lunamill's source, which needs Node 22.18 or later.",
     });
+  });
+
+  it("names Lunamill's own repository as what needs Node, where nothing named the source", () => {
+    expect(
+      commandFor({ source: "/code/lunamill/src/cli.mts" }, [], {}, "0.3.0")
+        .missing,
+    ).toBe(
+      "✗ Lunamill's own repository runs Lunamill's source, which needs Node 22.18 or later.",
+    );
   });
 });
 
@@ -166,6 +175,19 @@ describe("run", () => {
 
   it("is missing when there is no such command", async () => {
     expect(await run("/no/such/lunamill", [], process.env)).toBe("missing");
+  });
+
+  it("gives the error, not missing, for a file that is there and cannot be run", async () => {
+    const dir = mkdtempSync(join(tmpdir(), "lunamill-carry-"));
+    try {
+      writeFileSync(join(dir, "lunamill"), "#!/bin/sh\n", { mode: 0o644 });
+
+      expect(await run(join(dir, "lunamill"), [], process.env)).toMatchObject({
+        code: "EACCES",
+      });
+    } finally {
+      rmSync(dir, { recursive: true, force: true });
+    }
   });
 
   it("leaves no signal handler behind", async () => {
