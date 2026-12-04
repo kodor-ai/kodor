@@ -1,6 +1,6 @@
 ---
 name: lunamill-deps
-description: Move every open Dependabot pull request one step closer to merged: resolve conflicts with the default branch, fix failing CI, do a major bump's migration, and open an issue for anything it cannot fix. Use when asked to look after, unstick, or fix Dependabot pull requests, and from the workflow that runs it.
+description: "Move every open Dependabot pull request one step closer to merged: resolve conflicts with the default branch, fix failing CI, do a major bump's migration, and open an issue for anything it cannot fix. Use when asked to look after, unstick, or fix Dependabot pull requests, and from the workflow that runs it."
 ---
 
 # Shepherding Dependabot pull requests

@@ -1,6 +1,6 @@
 ---
 name: lunamill-build
-description: Build a ticket: take an approved ticket to a reviewed pull request: claim it, branch, build it to its spec with the area's reviewers, run the gate, open a draft that links the ticket, and work the review. Use when asked to build, work, pick up, take, or fix a ticket by its number or key, and as the run `lunamill build N` starts in GitHub Actions.
+description: "Build a ticket: take an approved ticket to a reviewed pull request: claim it, branch, build it to its spec with the area's reviewers, run the gate, open a draft that links the ticket, and work the review. Use when asked to build, work, pick up, take, or fix a ticket by its number or key, and as the run `lunamill build N` starts in GitHub Actions."
 ---
 
 # Working an issue

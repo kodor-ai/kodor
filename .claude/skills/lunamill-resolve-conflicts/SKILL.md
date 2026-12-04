@@ -1,6 +1,6 @@
 ---
 name: lunamill-resolve-conflicts
-description: Resolve the merge conflicts between the default branch and the open pull requests: the conflict sweep that runs after each push to the default branch and nightly, and the conflict fix lunamill-address-review calls for one pull request. Use when asked to resolve the conflicts on a pull request, and as the run a workflow starts for the sweep.
+description: "Resolve the merge conflicts between the default branch and the open pull requests: the conflict sweep that runs after each push to the default branch and nightly, and the conflict fix lunamill-address-review calls for one pull request. Use when asked to resolve the conflicts on a pull request, and as the run a workflow starts for the sweep."
 ---
 
 # Resolving conflicts
