@@ -191,12 +191,9 @@ export function npxLines(text: string): string[] {
     .map((line) => line.trim());
 }
 
-/** Each code block whose tag does not match whether it shows a `$` prompt,
- * by its first line. A block with a prompt is a command and what it
- * printed, tagged `console`, and the docs site copies only its commands; a
- * block tagged `text`, or not at all, is output, and gets no Copy button. */
-export function mistaggedTranscripts(text: string): string[] {
-  const found: string[] = [];
+/** Each fenced code block, by its tag and its trimmed lines. */
+function codeBlocks(text: string): { tag: string; lines: string[] }[] {
+  const found: { tag: string; lines: string[] }[] = [];
   let open: { tag: string; fence: string; lines: string[] } | null = null;
   for (const line of text.split(/\r?\n/)) {
     const mark = /^\s*(`{3,}|~{3,})\s*([^\s`]*)/.exec(line);
@@ -213,13 +210,35 @@ export function mistaggedTranscripts(text: string): string[] {
       open.lines.push(line.trim());
       continue;
     }
-    const prompt = open.lines.some((l) => l.startsWith("$ "));
-    if (prompt !== (open.tag === "console")) {
-      found.push(`${open.tag || "(no tag)"}: ${open.lines[0] ?? ""}`);
-    }
+    found.push({ tag: open.tag, lines: open.lines });
     open = null;
   }
   return found;
+}
+
+const first = (block: { tag: string; lines: string[] }) =>
+  `${block.tag || "(no tag)"}: ${block.lines[0] ?? ""}`;
+
+/** Each code block whose tag does not match whether it shows a `$` prompt,
+ * by its first line. A block with a prompt is a command and what it
+ * printed, tagged `console`, and the docs site copies only its commands; a
+ * block tagged `text`, or not at all, is output, and gets no Copy button. */
+export function mistaggedTranscripts(text: string): string[] {
+  return codeBlocks(text)
+    .filter(
+      (b) => b.lines.some((l) => l.startsWith("$ ")) !== (b.tag === "console"),
+    )
+    .map(first);
+}
+
+/** Each code block that starts with a `/lunamill-` slash command and is not
+ * tagged `agent`, by its first line. The docs site draws an `agent` block
+ * under "AI coding agent", so the reader sees it is typed into their
+ * coding agent's session and not their terminal. */
+export function untaggedAgentCommands(text: string): string[] {
+  return codeBlocks(text)
+    .filter((b) => b.lines[0]?.startsWith("/lunamill-") && b.tag !== "agent")
+    .map(first);
 }
 
 /** Each settings key `text` names in backticks whose first mention is not a
@@ -603,6 +622,36 @@ describe("mistaggedTranscripts", () => {
   });
 });
 
+describe("untaggedAgentCommands", () => {
+  it("finds a slash command in a block not tagged agent, and no other block", () => {
+    const page = [
+      "```text",
+      "/lunamill-refine 12",
+      "```",
+      "",
+      "```",
+      "/lunamill-build 12",
+      "```",
+      "",
+      "```agent",
+      "/lunamill-address-review 15",
+      "```",
+      "",
+      "```text",
+      "✓ Opened acme/web#1",
+      "```",
+      "",
+      "```bash",
+      "lunamill gate",
+      "```",
+    ].join("\n");
+    expect(untaggedAgentCommands(page)).toEqual([
+      "text: /lunamill-refine 12",
+      "(no tag): /lunamill-build 12",
+    ]);
+  });
+});
+
 describe("unlinkedSettings", () => {
   const entries = ["tickets", "tickets.columns", "pr-review", "rules"];
 
@@ -954,6 +1003,13 @@ describe("the docs", () => {
   it("tag a block with a $ prompt console, and only such a block", () => {
     const found = pages().flatMap((page) =>
       mistaggedTranscripts(read(page)).map((block) => `${page}: ${block}`),
+    );
+    expect(found).toEqual([]);
+  });
+
+  it("tag a block that holds a /lunamill- command agent", () => {
+    const found = pages().flatMap((page) =>
+      untaggedAgentCommands(read(page)).map((block) => `${page}: ${block}`),
     );
     expect(found).toEqual([]);
   });

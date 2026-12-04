@@ -4,7 +4,7 @@ Building takes an approved ticket to a reviewed pull request, on your
 machine. [Builds in the cloud](../cloud/cloud-builds.md) do the same with
 nobody at the keyboard.
 
-```text
+```agent
 /lunamill-build 12
 ```
 

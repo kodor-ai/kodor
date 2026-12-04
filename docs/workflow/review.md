@@ -44,7 +44,7 @@ When the session that built a pull request has closed, start one.
 
 ### `lunamill-address-review`
 
-```text
+```agent
 /lunamill-address-review 15
 ```
 
@@ -53,7 +53,7 @@ Here 15 is the pull request's number. It works everything above, and calls
 
 ### `lunamill-resolve-conflicts`
 
-```text
+```agent
 /lunamill-resolve-conflicts 280
 ```
 

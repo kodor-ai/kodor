@@ -144,7 +144,11 @@ a `/`.
   history.
 - **A code block's tag says what it holds:** `bash` for commands to run,
   `console` for a command and what it printed, each command after a `$ `
-  prompt, `text` for output alone, and the file's language for a file.
-  The site gives a block its Copy button by its tag. A test fails on a `$`
-  prompt in a block not tagged `console`, and on a `console` block without
-  one.
+  prompt, `agent` for what the reader types into their coding agent's
+  session, a slash command or a prompt, one to a block, `text` for output
+  alone, the agent's reply included, and the file's language for a file.
+  The site gives a block its Copy button by its tag, and a bar over a
+  command: "Terminal" over `bash` and `console`, "AI coding agent" over
+  `agent`. A test fails on a `$` prompt in a block not tagged `console`, on
+  a `console` block without one, and on a `/lunamill-` command in a block
+  not tagged `agent`.
