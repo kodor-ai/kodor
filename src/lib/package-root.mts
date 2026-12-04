@@ -55,8 +55,9 @@ function writeInto(dir: string, files: Files, pid: number): void {
       writeFileSync(join(staging, path), text);
     }
     // A folder with no package.json in it was cut short, and would refuse
-    // the move.
-    rmSync(dir, { recursive: true, force: true });
+    // the move. A whole one is another command's, which may be reading it.
+    if (!existsSync(join(dir, "package.json")))
+      rmSync(dir, { recursive: true, force: true });
     try {
       renameSync(staging, dir);
     } catch (e) {

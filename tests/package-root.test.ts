@@ -129,6 +129,25 @@ describe("unpacked", () => {
     expect(readFileSync(join(target, "rules.md"), "utf8")).toBe("# Rules\n");
   });
 
+  it("leaves a whole folder another command moved into place meanwhile", () => {
+    const dir = folder();
+    const target = join(dir, "cache", "versions", "0.3.0", "package");
+    const files = {
+      ...FILES,
+      // Read once this command has found no folder there.
+      get "last.md"() {
+        mkdirSync(target, { recursive: true });
+        writeFileSync(join(target, "package.json"), FILES["package.json"]);
+        writeFileSync(join(target, "theirs"), "in use");
+        return "Last.\n";
+      },
+    };
+
+    expect(unpacked(files, where(dir))).toBe(target);
+    expect(readdirSync(target).sort()).toEqual(["package.json", "theirs"]);
+    expect(readdirSync(join(target, ".."))).toEqual(["package"]);
+  });
+
   it.skipIf(ROOT)(
     "uses a folder of the user's own under the temporary folder when the cache cannot be written",
     () => {
