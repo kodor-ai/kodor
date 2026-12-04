@@ -288,8 +288,9 @@ export type CodeHost = {
   /** The address of a pull request's page. */
   address(pull: number): string;
   /** Where git reads a repository on this code host, named as owner/name,
-   * from: the address it clones, and the host's name. */
-  remote(repository: string): { url: string; host: string };
+   * from: the address it clones over HTTPS, the same over SSH, and the
+   * host's name. */
+  remote(repository: string): { url: string; ssh: string; host: string };
   /** The token the code host's command-line tool is signed in with, for
    * git to read a repository with, or null when it is signed in as nobody. */
   gitToken(): string | null;

@@ -798,6 +798,7 @@ describe("where git reads a repository from", () => {
   it("is the repository's address on GitHub, whichever repository is asked for", () => {
     expect(pulls([]).p.remote("acme/lunamill-config")).toEqual({
       url: "https://github.com/acme/lunamill-config.git",
+      ssh: "git@github.com:acme/lunamill-config.git",
       host: "github.com",
     });
   });

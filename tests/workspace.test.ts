@@ -15,6 +15,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import type { Handoff, RunFile } from "../src/handoff/index.mts";
 import { claimPath, readClock, writeClock } from "../src/lib/clock.mts";
 import {
+  cloneAddress,
   clonesIn,
   main,
   ticketOfWord,
@@ -360,6 +361,24 @@ describe("lunamill workspace in the cloud", () => {
     expect(await w.run("12")).toBe(0);
     expect(w.lines).toEqual(["#12 has one repository: nothing to clone."]);
   });
+});
+
+describe("the address a clone is made from", () => {
+  const web = {
+    url: "https://github.com/acme/web.git",
+    ssh: "git@github.com:acme/web.git",
+  };
+  it.each([
+    ["git@github.com:acme/api.git", web.ssh],
+    ["ssh://git@github.com/acme/api.git", web.ssh],
+    ["https://github.com/acme/api.git", web.url],
+    [null, web.url],
+  ])(
+    "is the one over SSH only when this checkout's origin, %s, is",
+    (origin, address) => {
+      expect(cloneAddress(origin, web)).toBe(address);
+    },
+  );
 });
 
 describe("where the clones go", () => {

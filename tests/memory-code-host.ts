@@ -590,6 +590,7 @@ export function memoryCodeHost(
     address: (n) => `https://code.example/pull/${n}`,
     remote: (repository) => ({
       url: `https://code.example/${repository}.git`,
+      ssh: `git@code.example:${repository}.git`,
       host: "code.example",
     }),
     gitToken: () => null,

@@ -323,6 +323,16 @@ export function clonesIn(
   );
 }
 
+/** The address a repository is cloned from, given this checkout's
+ * `origin`, or null when it has none. */
+export function cloneAddress(
+  origin: string | null,
+  remote: { url: string; ssh: string },
+): string {
+  const ssh = origin !== null && /^(ssh:\/\/|[^/:@]+@[^/:]+:)/.test(origin);
+  return ssh ? remote.ssh : remote.url;
+}
+
 /** `lunamill workspace`. */
 export async function run(argv: string[]): Promise<number> {
   const { repoRoot } = await import("./config.mts");
@@ -338,13 +348,16 @@ export async function run(argv: string[]): Promise<number> {
     board: settings.tickets.board,
   });
   const host = openCodeHost(repository, settings.codeHost.type);
+  const root = repoRoot();
+  const origin = git(root, "remote", "get-url", "origin");
   return main(argv, {
     tickets,
     repository,
-    root: repoRoot(),
+    root,
     work: workFolder(),
     reach: (name) => reachCodeHost(name, settings.codeHost.type, repository),
-    remote: (name) => host.remote(name).url,
+    remote: (name) =>
+      cloneAddress(origin.ok ? origin.out.trim() : null, host.remote(name)),
     branch: async (key, root) => {
       if (!existsSync(join(root, LOCK_FILE))) return null;
       const own = await loadSettings(defaultDeps(root, {}));
