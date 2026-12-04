@@ -8,7 +8,7 @@ rules:
   small-change-lines: 30
 ```
 
-| Setting              | What it sets                                                                                                                                | Default |
+| Key                  | What it sets                                                                                                                                | Default |
 | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- | ------- |
 | `small-change-lines` | How many changed lines, outside tests, specs, and content, a [small change](../../workflow/build.md#sizing-the-work-to-the-change) can have | `30`    |
 
@@ -16,7 +16,7 @@ rules:
 - **Run `lunamill sync` after changing it,** which writes the number into
   the rules and skills that use it.
 - **It worked when** `lunamill config explain` shows your number beside the
-  setting.
+  key.
 - **How many rounds of the automated review a session answers** is
   [`pr-review.rounds`](pr-review.md#pr-review).
 - **To change any other rule,** say so in your own instructions for the

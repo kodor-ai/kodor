@@ -48,8 +48,8 @@ Then it asks how a change is checked:
 
 Type the command that tests your project: a build can't finish without
 one. Init saves it under
-[`commands.gate`](../reference/settings/commands.md#commandsgate) in
-`.claude/lunamill.yaml`; [Your commands](commands.md) shows how to add
+[`commands.gate`](../reference/config/commands.md#commandsgate) in
+`.lunamill/config.yaml`; [Your commands](commands.md) shows how to add
 more.
 
 At "Go ahead?", type `y`, since Enter alone answers no. Init runs your
@@ -81,7 +81,7 @@ After it merges:
 ```
 
 **It worked when** `lunamill doctor`, run there, shows
-`✓ Lunamill's files match the settings`.
+`✓ Lunamill's files match the config`.
 
 ## 4. Open a ticket
 

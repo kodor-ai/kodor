@@ -22,13 +22,13 @@ flowchart TB
 | [Session](../reference/glossary.md#session) | Runs the skill on those files, in the coding agent's sandbox. Its commands reach the npm registry, the hosts you list, and nothing else                                                                    |
 | [Publish](../reference/glossary.md#publish) | Checks the commits and requests the session left, then pushes, opens the pull request, replies, and comments. It runs nothing the session wrote, and when a check fails it pushes nothing and comments why |
 
-| Run        | What starts it                                                                                                                                     | What its session does                                                         |
-| ---------- | -------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------- |
-| Build      | The [poller](../cloud/builds-from-the-board.md#the-poller), or `lunamill build N`                                                                  | Builds a ticket with `lunamill-build`                                         |
-| Review     | A pull request marked ready, each push after, and a change of its base branch, with [`pr-review`](../reference/settings/pr-review.md#pr-review) on | Reads the pull request, and leaves findings and a verdict for Publish to post |
-| Answer     | CI failing or the review asking for changes, on a pull request a build in the cloud opened, or a review you submit                                 | Works what is open with `lunamill-address-review`                             |
-| Conflict   | A push to your default branch, and nightly, for each pull request that conflicts                                                                   | Merges your default branch in, with `lunamill-resolve-conflicts`              |
-| Dependency | Three times a day, for each pull request a dependency bot has open                                                                                 | Moves it toward merged, with `lunamill-deps`                                  |
+| Run        | What starts it                                                                                                                                   | What its session does                                                         |
+| ---------- | ------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------- |
+| Build      | The [poller](../cloud/builds-from-the-board.md#the-poller), or `lunamill build N`                                                                | Builds a ticket with `lunamill-build`                                         |
+| Review     | A pull request marked ready, each push after, and a change of its base branch, with [`pr-review`](../reference/config/pr-review.md#pr-review) on | Reads the pull request, and leaves findings and a verdict for Publish to post |
+| Answer     | CI failing or the review asking for changes, on a pull request a build in the cloud opened, or a review you submit                               | Works what is open with `lunamill-address-review`                             |
+| Conflict   | A push to your default branch, and nightly, for each pull request that conflicts                                                                 | Merges your default branch in, with `lunamill-resolve-conflicts`              |
+| Dependency | Three times a day, for each pull request a dependency bot has open                                                                               | Moves it toward merged, with `lunamill-deps`                                  |
 
 A review posts as `github-actions`, and every other run as a build does.
 [Risks that remain](risks.md#in-the-cloud) says what a hijacked session
@@ -57,7 +57,7 @@ session hands over at most 20 MB of commits.
 **After it pushes, Publish waits up to an hour for CI,** then marks a
 draft ready, which starts the review. When CI fails or the review asks
 for changes, the next answer starts by itself, for two rounds of review
-([`pr-review.rounds`](../reference/settings/pr-review.md#pr-review)) and four
+([`pr-review.rounds`](../reference/config/pr-review.md#pr-review)) and four
 answers at most:
 
 ```text

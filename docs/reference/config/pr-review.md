@@ -33,7 +33,7 @@ pr-review:
   rounds: 3
 ```
 
-| Setting   | What it sets                                                            | Default |
+| Key       | What it sets                                                            | Default |
 | --------- | ----------------------------------------------------------------------- | ------- |
 | `enabled` | Whether the review runs. `pr-review: true` is short for `enabled: true` | `false` |
 | `rounds`  | How many rounds a session answers before what is left waits for you     | `2`     |
@@ -49,7 +49,7 @@ pr-review:
   `lunamill config check`:
 
   ```text
-  .claude/lunamill.yaml: pr-review: must be true or false: write pr-review: true to turn the review on
+  .lunamill/config.yaml: pr-review: must be true or false: write pr-review: true to turn the review on
   ```
 
 **It worked when** the next pull request you mark ready gets the review's

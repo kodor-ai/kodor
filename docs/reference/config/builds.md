@@ -7,7 +7,7 @@ builds:
   trigger: own-server
 ```
 
-| Setting        | What it sets                                          | Choices                                 | Default  |
+| Key            | What it sets                                          | Choices                                 | Default  |
 | -------------- | ----------------------------------------------------- | --------------------------------------- | -------- |
 | `trigger`      | What notices you moved a ticket to Ready on the board | `manual`, `own-server`, `github-action` | `manual` |
 | `poll-minutes` | With `github-action`, how often it checks the board   | 5, 10, 15, 30, or 60                    | 5        |

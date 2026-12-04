@@ -73,10 +73,10 @@ Asking Claude Code which of them shows each of Lunamill's six states...
 A state with no column shows in the column of the state before it, so
 here a ticket being refined stays in Todo. With no Ready column, you start
 each build with `/lunamill-build 12`, so init offers none only when
-[`builds.trigger`](../reference/settings/builds.md#builds) is `manual`.
+[`builds.trigger`](../reference/config/builds.md#builds) is `manual`.
 
 **Yes** saves the table under
-[`tickets.columns`](../reference/settings/tickets.md#ticketscolumns).
+[`tickets.columns`](../reference/config/tickets.md#ticketscolumns).
 **No** adds the columns your board lacks, and leaves tickets in your other
 columns alone. When the coding agent can't answer, init asks you for each
 column instead.
@@ -112,12 +112,12 @@ Asking Claude Code which of them should hold each of Lunamill's fields...
 ```
 
 **Yes** saves the four lines under
-[`tickets.fields`](../reference/settings/tickets.md#ticketsfields). A
+[`tickets.fields`](../reference/config/tickets.md#ticketsfields). A
 field of the board itself can't hold a part, since a Spec is longer than
 it allows.
 
 **It worked when** init's checks end with
-`✓ acme/shop's tickets have every field the settings name`. To be asked
+`✓ acme/shop's tickets have every field the config names`. To be asked
 again, delete the four lines and run `lunamill init`.
 
 ## How it works
@@ -137,16 +137,16 @@ to match. It runs after a session records something, when a pull request
 opens, closes, or merges, and nightly, and overwrites anything typed into
 its fields.
 
-## Its settings
+## Its config
 
-[`tickets.board`](../reference/settings/tickets.md#tickets) names the
+[`tickets.board`](../reference/config/tickets.md#tickets) names the
 board, `tickets.columns` the column for each state, and `tickets.fields`
 the ticket field for each part. `lunamill init` writes all three.
 
 ## When something goes wrong
 
 Run `lunamill board check`: it marks a problem with ✗, such as a column
-your settings name that the board lacks.
+your config names that the board lacks.
 [Commands](../reference/cli.md#setting-up) says what to do about each
 mark.
 

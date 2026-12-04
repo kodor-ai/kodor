@@ -364,7 +364,7 @@ export const NO_PLAYWRIGHT = "site needs Playwright: npm install -D playwright";
  * file and `plugins.build.builders[]` is one builder. `settings.schema.json`
  * lists the same keys, and a test fails when the two differ. A key the code
  * accepts goes here, in the schema, and on its page under
- * docs/reference/settings/. */
+ * docs/reference/config/. */
 export const SETTINGS_KEYS: Record<string, readonly string[]> = {
   "": [
     "version",

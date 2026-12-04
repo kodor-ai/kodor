@@ -14,7 +14,7 @@ field, and writes three fields of Lunamill's own:
 
 Anything typed into those three is overwritten on the next sync. The
 Project's number, the last part of its address, is
-[`tickets.board`](../reference/settings/tickets.md#tickets).
+[`tickets.board`](../reference/config/tickets.md#tickets).
 
 ## Set it up
 
@@ -60,10 +60,10 @@ lists the column it reads for each state.
    layout, and link it to the repository.
 2. **Give its Status field the columns** Backlog, In refinement, Ready, In
    progress, In review, and Done, or map your own under
-   [`tickets.columns`](../reference/settings/tickets.md#ticketscolumns).
+   [`tickets.columns`](../reference/config/tickets.md#ticketscolumns).
 3. **Add the fields** Session, a Text field; Runs in, a single select
    with Local and Actions; and Cost, a Number.
-4. **Point your settings at it:**
+4. **Point your config at it:**
 
    ```yaml
    tickets:

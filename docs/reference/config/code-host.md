@@ -34,7 +34,7 @@ Keep the quotes: YAML reads a bare `{ticket}` as a map.
 with a space, `..`, `//`, `~`, `^`, `:`, `?`, `*`, `[`, or `\`:
 
 ```text
-.claude/lunamill.yaml: code-host.branch-name: feature//{ticket} can't be a git branch name: it has //
+.lunamill/config.yaml: code-host.branch-name: feature//{ticket} can't be a git branch name: it has //
 ```
 
 To see what a pattern gives, run `lunamill ticket branch 12`, which

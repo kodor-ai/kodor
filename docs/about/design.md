@@ -43,7 +43,7 @@ is installed on, is never where text could reach it.
 ## Everything waits for you by default
 
 No pull request merges itself until you list the files that may, under
-[`merge.automatic`](../reference/settings/merge.md#mergeautomatic). A tool
+[`merge.automatic`](../reference/config/merge.md#mergeautomatic). A tool
 that merges on its own earns that one file pattern at a time.
 
 ## Lunamill's files are copied into your repository
@@ -78,7 +78,7 @@ reaches your repository only as a pull request you merge
 ## Lunamill is installed once on a machine
 
 The `lunamill` command reads the version a repository names in
-`.claude/lunamill.lock`, the [lock](../reference/glossary.md#lock), and runs that one, downloading it the first time.
+`.lunamill/config.lock`, the [lock](../reference/glossary.md#lock), and runs that one, downloading it the first time.
 So a repository in any language carries nothing of Node's, everyone runs
 the same version without installing anything after an update, and two
 repositories on one machine can be on different versions.
@@ -88,17 +88,17 @@ repositories on one machine can be on different versions.
 The prefix shows which skill files an update will overwrite and which are
 yours, and keeps Lunamill's names from colliding with your own.
 
-## The settings hold only what a script computes
+## The config holds only what a script computes
 
-Every key in `.claude/lunamill.yaml` is something the tool calculates
+Every key in `.lunamill/config.yaml` is something the tool calculates
 with: a path pattern, a command, or a number. Anything that needs
 judgment, such as when a reviewer applies, stays as prose a session
-reads, since a setting a session had to interpret would behave
+reads, since a key a session had to interpret would behave
 differently from one day to the next.
 
 ## The order of the workflow is fixed
 
-You can turn parts off in [the settings](../reference/settings/README.md),
+You can turn parts off in [the config](../reference/config/README.md),
 such as written specs or the automated review. A
 [plugin](../concepts/plugins.md) of yours can replace how a ticket is
 refined, how a ticket with one of your labels is built, how a test is
@@ -117,7 +117,7 @@ A board's columns can still be yours: mapping names is cheap. Your coding
 agent suggests which column shows each state once, when `lunamill init`
 sets up your board
 ([You already have a board](../workflow/board.md#you-already-have-a-board)),
-and after that it's an ordinary setting.
+and after that it's an ordinary key.
 
 ## What a session noticed waits in its pull request
 
@@ -128,14 +128,14 @@ request takes seconds, with the change in front of you.
 
 ## Three version numbers
 
-| Number                             | Where it is                                | Changes when                         |
-| ---------------------------------- | ------------------------------------------ | ------------------------------------ |
-| Lunamill's, the one the lock names | `lunamill.lock` and the two workflow files | Every release                        |
-| The settings file's                | `version:` at the top of `lunamill.yaml`   | A key is renamed or moved            |
-| The comment markers'               | In the comments Lunamill posts on tickets  | The format of those comments changes |
+| Number                             | Where it is                               | Changes when                         |
+| ---------------------------------- | ----------------------------------------- | ------------------------------------ |
+| Lunamill's, the one the lock names | `config.lock` and the two workflow files  | Every release                        |
+| The config file's                  | `version:` at the top of `config.yaml`    | A key is renamed or moved            |
+| The comment markers'               | In the comments Lunamill posts on tickets | The format of those comments changes |
 
 Below `1.0.0`, a release may change anything, and its notes say what. The
-settings file has its own version so a release that doesn't touch its
+config file has its own version so a release that doesn't touch its
 shape never asks you to change it, and the markers have one because old
 comments stay in your tickets for good.
 

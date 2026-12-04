@@ -76,7 +76,7 @@ on them.
 GitHub Free shares an organization's secrets only with its public
 repositories, and has no organization-wide rules. There,
 `lunamill init --org` makes `lunamill-config` public, so anyone can read
-the shared settings.
+the shared config.
 
 - **A public repository** gets the review and builds in the cloud. Once
   its setup merges, an admin runs `lunamill init` again there, to require
@@ -122,7 +122,7 @@ Claude token are stored.
 
 If the owner keeps them from you on purpose, build only on your machine,
 leaving those presets out of `lunamill init` and
-[`presets`](../reference/settings/presets.md#presets). Or store
+[`presets`](../reference/config/presets.md#presets). Or store
 `LUNAMILL_BOARD_TOKEN` and `CLAUDE_CODE_OAUTH_TOKEN` on the repository
 yourself ([Secrets](../security/credentials.md#secrets)).
 

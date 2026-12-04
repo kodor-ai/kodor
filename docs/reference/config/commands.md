@@ -23,7 +23,7 @@ commands:
   relock: npm install
 ```
 
-| Setting                | When it runs                                        | Default                    |
+| Key                    | When it runs                                        | Default                    |
 | ---------------------- | --------------------------------------------------- | -------------------------- |
 | `before-cloud-session` | Before a session in the cloud starts work           | none                       |
 | `before-commit`        | Before every commit a session on your machine makes | none                       |
@@ -71,8 +71,8 @@ commands:
   Nx that finds what changed itself. In a shallow clone it is empty, every
   command runs, and `lunamill gate` prints how to fetch it.
 - **A changed file nothing covers runs every command,** and so does a
-  change to `.claude/lunamill.yaml`, `.claude/lunamill.lock`, or
-  `.claude/lunamill.choices.yaml`. A file is covered by an item's `files`,
+  change to `.lunamill/config.yaml`, `.lunamill/config.lock`, or
+  `.lunamill/choices.yaml`. A file is covered by an item's `files`,
   its folder, or [`commands.ignore`](#commandsignore). This holds for
   `gate`, `before-commit`, `relock`, and [`site`](site.md#site).
 - **A failure in one folder** doesn't stop the item's other folders.

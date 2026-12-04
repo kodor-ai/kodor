@@ -66,7 +66,7 @@ builds:
 states, and any of these rules broken:
 
 ```text
-.claude/lunamill.yaml: tickets.columns: building and done have no column: give each a column, a list of columns, or none, or run lunamill init to choose them
+.lunamill/config.yaml: tickets.columns: building and done have no column: give each a column, a list of columns, or none, or run lunamill init to choose them
 ```
 
 ## `tickets.fields`

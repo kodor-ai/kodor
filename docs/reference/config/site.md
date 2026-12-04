@@ -19,7 +19,7 @@ Install Playwright first, with `npm install -D playwright`, or
 takes the screenshots
 ([`lunamill site`](../../reviews/website-review.md#lunamill-site)).
 
-| Setting         | What it sets                                                                                               | Default                                                              |
+| Key             | What it sets                                                                                               | Default                                                              |
 | --------------- | ---------------------------------------------------------------------------------------------------------- | -------------------------------------------------------------------- |
 | `start`         | A command that builds and serves the site, with `$PORT` set. Required                                      | none                                                                 |
 | `url`           | The address `start` serves the site at. Required                                                           | none                                                                 |

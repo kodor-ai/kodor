@@ -12,7 +12,7 @@ nothing set up again.
   instructions from a review or comment by an account with write access,
   and from nobody else. There is nothing to list: give a teammate write
   access, and their reviews are answered.
-- **One version for everyone,** the one `.claude/lunamill.lock` names.
+- **One version for everyone,** the one `.lunamill/config.lock` names.
   After an update merges, each person pulls, and installs nothing.
 - **One session per ticket.** A session claims a ticket first, and a
   second one is told who holds it.

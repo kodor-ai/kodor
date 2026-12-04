@@ -67,12 +67,12 @@ Lunamill SHALL behave as this line says: When the docs are read, The `merge.appr
 
 ### Requirement: No old paths in the docs
 
-Lunamill SHALL behave as this line says: When a page under `docs/` or `README.md` names one of Lunamill's files, it names the `.lunamill/` path; an old `.claude/` path appears only inside a quoted line an older Lunamill prints, in the "When something goes wrong" table of `docs/maintain/updating.md`.
+Lunamill SHALL behave as this line says: When a page under `docs/` or `README.md` names one of Lunamill's files, it names the `.lunamill/` path; an old `.claude/` path appears only in the section "Lunamill's files moved in 0.2.0" of `docs/maintain/updating.md`, which names each beside its new path, and inside a quoted line an older Lunamill prints in that page's "When something goes wrong" table.
 
 #### Scenario: No old paths in the docs
 
 - **WHEN** a page under `docs/` or `README.md` names one of Lunamill's files
-- **THEN** It names the `.lunamill/` path; an old `.claude/` path appears only inside a quoted line an older Lunamill prints, in the "When something goes wrong" table of `docs/maintain/updating.md`.
+- **THEN** It names the `.lunamill/` path; an old `.claude/` path appears only in the section "Lunamill's files moved in 0.2.0" of `docs/maintain/updating.md`, which names each beside its new path, and inside a quoted line an older Lunamill prints in that page's "When something goes wrong" table.
 
 ### Requirement: The config reference
 

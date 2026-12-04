@@ -11,7 +11,7 @@ Each [skill](../reference/glossary.md#skill) is a slash command, such as `/lunam
 ([Skills and agents](../reference/skills.md#at-a-glance)). `lunamill sync`
 writes them to `.claude/skills/lunamill-*/`, and its agents to
 `.claude/agents/lunamill-*.md`. Your own go beside them, and a
-[plugin](../reference/settings/plugins.md#plugins) names one.
+[plugin](../reference/config/plugins.md#plugins) names one.
 
 The skills read your project's rules from its `CLAUDE.md` files, at the
 root and beside the code they govern.
@@ -30,7 +30,7 @@ Every file setup writes in your repository, and what
 
 | What it writes                                                                                | What `lunamill remove` does               |
 | --------------------------------------------------------------------------------------------- | ----------------------------------------- |
-| `.claude/lunamill.yaml`, `.claude/lunamill.lock`, and `.claude/lunamill/`                     | Deletes them                              |
+| `.lunamill/config.yaml`, `.lunamill/config.lock`, and `.lunamill/rules.md`                    | Deletes them                              |
 | `.claude/skills/lunamill-*/` and `.claude/agents/lunamill-*.md`                               | Deletes them                              |
 | Six hooks and one folder under `permissions.additionalDirectories` in `.claude/settings.json` | Removes them, and deletes an emptied file |
 | `attribution` in `.claude/settings.json`, when it had none                                    | Leaves it                                 |
@@ -86,13 +86,13 @@ a machine, never in the cloud:
 
 - **Before a shell command:** blocks a commit on your default branch, a
   push to it, and a force push, and runs
-  [`commands.before-commit`](../reference/settings/commands.md#commandsbefore-commit)
+  [`commands.before-commit`](../reference/config/commands.md#commandsbefore-commit)
   before a commit.
 - **Before posting ticket text:** refuses a bare `<tag>`, which GitHub
   would drop.
 - **When a reviewer starts or stops:** records its cost on the ticket.
 - **Before an unattended build writes under `.claude/`:** approves it,
-  except for the settings files.
+  except for `settings.json` and `settings.local.json`.
 - **When a session starts:** shows unfinished branches and where each
   ticket stands.
 - **Before a file is read, searched, or listed:** refuses Lunamill's

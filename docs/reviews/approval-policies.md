@@ -17,10 +17,10 @@ Use one only where a person could reasonably say "yes, anyway":
 
 | What you want                                       | What to use                                                                                                 |
 | --------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| A check with no exceptions, such as tests that pass | A command in [`commands.gate`](../reference/settings/commands.md#commandsgate)                              |
+| A check with no exceptions, such as tests that pass | A command in [`commands.gate`](../reference/config/commands.md#commandsgate)                                |
 | Advice the session weighs                           | A [plugin](../concepts/plugins.md)                                                                          |
 | Certain people to review certain files              | Your code host's own rule, as [GitHub](../integrations/github.md#what-lunamill-can-and-cannot-do-there) has |
-| Some files never merging by themselves              | [`merge.automatic.deny`](../reference/settings/merge.md#mergeautomatic)                                     |
+| Some files never merging by themselves              | [`merge.automatic.deny`](../reference/config/merge.md#mergeautomatic)                                       |
 | A check that needs a credential, or runs the change | Your own CI                                                                                                 |
 | A person's yes on something a check finds           | An approval policy                                                                                          |
 
@@ -39,7 +39,7 @@ the list of allowed licenses you keep in `allowed.json`, so its pull
 request waits for your yes. Do it on your machine, since a build in the
 cloud can't commit a workflow change.
 
-**1. Write the check,** as `.claude/approval-policies/licenses/check.mts`
+**1. Write the check,** as `.lunamill/approval-policies/licenses/check.mts`
 ([What a check reads and prints](#what-a-check-reads-and-prints)). This
 example is TypeScript, but a check can be in any language:
 
@@ -50,7 +50,7 @@ type Finding = { file: string; title: string; why?: string };
 
 const change: { diff: string } = JSON.parse(readFileSync(0, "utf8"));
 const allowed: string[] = JSON.parse(
-  readFileSync(".claude/approval-policies/licenses/allowed.json", "utf8"),
+  readFileSync(".lunamill/approval-policies/licenses/allowed.json", "utf8"),
 );
 
 const findings: Finding[] = [];
@@ -73,14 +73,14 @@ licenses you allow beside it, as `allowed.json`:
 ["MIT", "Apache-2.0", "BSD-3-Clause", "ISC"]
 ```
 
-**2. Add the policy** to `.claude/lunamill.yaml`, and run
+**2. Add the policy** to `.lunamill/config.yaml`, and run
 `lunamill config check`:
 
 ```yaml
 merge:
   approval-policies:
     - name: licenses # what the pull request's status calls it
-      run: node .claude/approval-policies/licenses/check.mts # the check, from the root
+      run: node .lunamill/approval-policies/licenses/check.mts # the check, from the root
       files: [package-lock.json] # the changed files that set it off
 ```
 
@@ -129,7 +129,7 @@ A broken check exits 1, while a policy that waits exits 0:
 
 ```console
 $ lunamill approval-policies check
-✗ licenses: node .claude/approval-policies/licenses/check.mts failed (exit 1). Fix it, then run: lunamill approval-policies check
+✗ licenses: node .lunamill/approval-policies/licenses/check.mts failed (exit 1). Fix it, then run: lunamill approval-policies check
   TypeError: Cannot read properties of undefined (reading 'split')
       at check.mts:11:30
 ```
@@ -160,7 +160,7 @@ the fix, and the policy checks the change again.
 
 Text in a change can talk an agent out of a finding. So a pull request an
 agent cleared still waits for a person to merge it, whatever
-[`merge.automatic`](../reference/settings/merge.md#mergeautomatic) says.
+[`merge.automatic`](../reference/config/merge.md#mergeautomatic) says.
 
 ### What a check reads and prints
 
@@ -215,17 +215,17 @@ the command found, which keeps its cost off most changes:
 merge:
   approval-policies:
     - name: raw-sql
-      run: node .claude/approval-policies/raw-sql/find.mts # finds SQL built from strings
+      run: node .lunamill/approval-policies/raw-sql/find.mts # finds SQL built from strings
       agent: sql-reader # reads only those lines
       files: ["src/**"]
 ```
 
-## Its settings
+## Its config
 
-### The settings
+### The keys
 
 Each policy under
-[`merge.approval-policies`](../reference/settings/merge.md#mergeapproval-policies)
+[`merge.approval-policies`](../reference/config/merge.md#mergeapproval-policies)
 can check each package of a repository on its own:
 
 ```yaml

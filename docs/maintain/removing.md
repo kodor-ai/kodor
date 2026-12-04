@@ -6,7 +6,7 @@ and pull requests beyond its comments and labels.
 
 ## What it adds
 
-- **In your repository:** its settings, its skills, agents, and rules,
+- **In your repository:** its config, its skills, agents, and rules,
   two workflow files, a line in your agent's instructions, and a few hooks
   ([Claude Code](../integrations/claude-code.md#what-setup-adds) lists
   each file). Nothing is installed there.
@@ -86,10 +86,10 @@ merge with no "Review verdict" required.
 
 ## Undoing one part
 
-Remove the part's key from `.claude/lunamill.yaml`, run `lunamill sync`,
+Remove the part's key from `.lunamill/config.yaml`, run `lunamill sync`,
 and merge. Then delete its secret. To turn off the automated review, for
 example, delete the
-[`pr-review`](../reference/settings/pr-review.md#pr-review) line, sync and
+[`pr-review`](../reference/config/pr-review.md#pr-review) line, sync and
 merge, then delete
 `CLAUDE_CODE_OAUTH_TOKEN` if builds in the cloud don't use it:
 

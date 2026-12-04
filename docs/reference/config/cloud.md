@@ -12,7 +12,7 @@ cloud:
     build: 300
 ```
 
-| Setting         | What it sets                                               | Default                        |
+| Key             | What it sets                                               | Default                        |
 | --------------- | ---------------------------------------------------------- | ------------------------------ |
 | `runner`        | Which [cloud runner](../glossary.md#cloud-runner) runs it  | `github-actions`, the only one |
 | `allowed-hosts` | The hosts a session may reach, besides the npm registry    | None                           |
@@ -20,7 +20,7 @@ cloud:
 
 - **`runner` needs no line.** `github-actions` is the default and the
   only runner built, and `lunamill config check` stops on any other.
-- **These settings do nothing until
+- **These keys do nothing until
   [builds in the cloud](../../cloud/cloud-builds.md#what-it-needs) are set
   up.** What starts a build from the board is
   [`builds`](builds.md#builds).
@@ -51,7 +51,7 @@ cloud:
   `*.com`, and the code host's own hosts:
 
   ```text
-  .claude/lunamill.yaml: cloud.allowed-hosts can't name GitHub: a session in the cloud has no GitHub access
+  .lunamill/config.yaml: cloud.allowed-hosts can't name GitHub: a session in the cloud has no GitHub access
   ```
 
 - **A [preset](../../concepts/presets.md#how-presets-combine)'s hosts and
@@ -68,7 +68,7 @@ cloud:
     build: 300
 ```
 
-| Setting        | The session it limits                                       | Default minutes |
+| Key            | The session it limits                                       | Default minutes |
 | -------------- | ----------------------------------------------------------- | --------------- |
 | `build`        | Building a ticket                                           | `230`           |
 | `conflicts`    | Fixing a pull request's conflicts with the default branch   | `110`           |

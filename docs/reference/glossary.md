@@ -109,7 +109,7 @@ Something a session noticed, listed in its pull request for you to
 
 The commands, such as your tests and linter, that must pass before a
 session calls a task done, under
-[`commands.gate`](settings/commands.md#commandsgate).
+[`commands.gate`](config/commands.md#commandsgate).
 
 ### Guard
 
@@ -123,7 +123,7 @@ A command the coding agent runs at a set moment, on your machine only.
 
 ### Lock
 
-`.claude/lunamill.lock`, the version, presets, and settings in effect,
+`.lunamill/config.lock`, the version, presets, and config in effect,
 which `lunamill sync` writes and every command reads. Commit it; never
 edit it.
 
@@ -147,7 +147,7 @@ session its files.
 
 ### Preset
 
-A folder of settings, with any agents and skills they name, that several
+A folder of config, with any agents and skills it names, that several
 repositories share ([Presets](../concepts/presets.md)).
 
 ### Publish
@@ -172,7 +172,7 @@ One of seven jobs a plugin of yours can take on, such as `reviewer` or
 ### Rules
 
 The process every session follows, whatever the ticket, which
-`lunamill sync` writes into `.claude/lunamill/rules.md`. Your own
+`lunamill sync` writes into `.lunamill/rules.md`. Your own
 instructions for the coding agent, such as `CLAUDE.md`, win over them.
 
 ### Session

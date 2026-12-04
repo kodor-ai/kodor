@@ -34,10 +34,10 @@ review is on, and "Approval policies" when you have a policy.
 
 The merge policy gives every pull request one of two labels, renamed
 under
-[`code-host.labels`](../reference/settings/code-host.md#code-hostlabels):
+[`code-host.labels`](../reference/config/code-host.md#code-hostlabels):
 
 - **`merge-automatic`**: every file is allowed by your
-  [`merge.automatic`](../reference/settings/merge.md#mergeautomatic) settings,
+  [`merge.automatic`](../reference/config/merge.md#mergeautomatic) config,
   and none of the commands listed there held it. It merges itself once every check
   passes: [PRs that merge themselves](../reviews/auto-merge.md).
 - **`merge-manual`**: anything else, including a pull request that an

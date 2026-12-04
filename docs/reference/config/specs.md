@@ -23,7 +23,7 @@ doesn't list it, writing a small private `package.json` first if there is
 none.
 
 To turn it on later, write `specs: openspec` and run `lunamill init`
-again, which keeps your settings. Without the spec tool installed, a
+again, which keeps your config. Without the spec tool installed, a
 build stops at its first spec step and says to run `lunamill init`.
 
 `lunamill specs list` prints the specs your repository keeps. A build

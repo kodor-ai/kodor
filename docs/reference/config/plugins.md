@@ -111,7 +111,7 @@ plugins:
 `resolvers` rebuild a file after a conflict rather than merge it, such as
 a generated API client. When two match one file, the first listed
 rebuilds it. A new resolver is used once merged, since conflicts are
-fixed with your default branch's copy of the settings.
+fixed with your default branch's copy of the config.
 
 ```yaml
 plugins:

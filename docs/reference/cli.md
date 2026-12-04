@@ -14,16 +14,16 @@ or `FORCE_COLOR=1` to keep it through a pipe.
 
 ## Setting up
 
-| Command                       | When you run it                                                                                           |
-| ----------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `lunamill init`               | Once per repository, and again to turn a part on or off. It opens a pull request with what it changed     |
-| `lunamill init --preset NAME` | The same, following the [presets](../concepts/presets.md) you name                                        |
-| `lunamill init --org ADDRESS` | Once, as an organization's owner, to set up all its repositories, such as `https://github.com/acme`       |
-| `lunamill sync`               | After editing `.claude/lunamill.yaml`, to write Lunamill's files from it                                  |
-| `lunamill sync --check`       | To see that Lunamill's files match your settings, as CI does                                              |
-| `lunamill config check`       | To validate your settings, as CI does                                                                     |
-| `lunamill board check`        | After pointing [`tickets.board`](settings/tickets.md#tickets) at your board, to see how Lunamill reads it |
-| `lunamill doctor`             | When something seems off. It checks the settings, files, version, secrets, board, and each tool           |
+| Command                       | When you run it                                                                                         |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `lunamill init`               | Once per repository, and again to turn a part on or off. It opens a pull request with what it changed   |
+| `lunamill init --preset NAME` | The same, following the [presets](../concepts/presets.md) you name                                      |
+| `lunamill init --org ADDRESS` | Once, as an organization's owner, to set up all its repositories, such as `https://github.com/acme`     |
+| `lunamill sync`               | After editing `.lunamill/config.yaml`, to write Lunamill's files from it                                |
+| `lunamill sync --check`       | To see that Lunamill's files match your config, as CI does                                              |
+| `lunamill config check`       | To validate your config, as CI does                                                                     |
+| `lunamill board check`        | After pointing [`tickets.board`](config/tickets.md#tickets) at your board, to see how Lunamill reads it |
+| `lunamill doctor`             | When something seems off. It checks the config, files, version, secrets, board, and each tool           |
 
 `init` asks in the terminal, with tokens in a masked prompt
 ([Where to start](../get-started/where-to-start.md)).
@@ -38,14 +38,14 @@ branch rules for a private repository, its line on requiring
 ["Review verdict"](glossary.md#review-verdict) is marked -.
 
 `board check` prints a row for each [state](glossary.md#state) under
-[`tickets.columns`](settings/tickets.md#ticketscolumns) and each field
-under [`tickets.fields`](settings/tickets.md#ticketsfields), such as
+[`tickets.columns`](config/tickets.md#ticketscolumns) and each field
+under [`tickets.fields`](config/tickets.md#ticketsfields), such as
 `✗ review     In review: no such column on the board`. A ✗ exits 1.
 
 | Mark | Words after the state or field     | What to do                                                        |
 | ---- | ---------------------------------- | ----------------------------------------------------------------- |
 | ✓    | the column's name, or `synced`     | Nothing                                                           |
-| -    | `none, shows in Backlog`, or `off` | Nothing: your settings say `none`                                 |
+| -    | `none, shows in Backlog`, or `off` | Nothing: your config says `none`                                  |
 | ?    | `skipped: no such field`           | Add the field to the board, or set it to `none`                   |
 | ?    | `no state: left alone`             | Name the column under `tickets.columns` if Lunamill should use it |
 | ✗    | `no such column on the board`      | Add the column, or fix its name under `tickets.columns`           |
@@ -66,8 +66,8 @@ that says when.
 
 | Command                   | When you run it                                                                                                                                    |
 | ------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lunamill config get KEY` | To print one setting in effect, such as `tickets.board`                                                                                            |
-| `lunamill config explain` | To see every setting in effect, defaults included                                                                                                  |
+| `lunamill config get KEY` | To print one key in effect, such as `tickets.board`                                                                                                |
+| `lunamill config explain` | To see every key in effect, defaults included                                                                                                      |
 | `lunamill plugins`        | To see each [plugin](glossary.md#plugin) by [role](../concepts/plugins.md#the-roles), or one role's with `plugins ROLE`                            |
 | `lunamill site compare`   | To picture a website before and after a change ([Automated website review](../reviews/website-review.md#lunamill-site))                            |
 | `lunamill site stop`      | To end the sites `site compare --keep` left running for you to click through                                                                       |
@@ -83,16 +83,16 @@ set, and in `~/.cache/lunamill/` otherwise.
 ## Presets
 
 A repository lists each [preset](../concepts/presets.md) it follows under
-[`presets`](settings/presets.md#presets), such as `acme/lunamill-config`.
+[`presets`](config/presets.md#presets), such as `acme/lunamill-config`.
 
-| Command                                  | When you run it                                                                                                                                                                         |
-| ---------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `lunamill preset add NAME [--in FOLDER]` | To follow a preset, or with `--in`, follow it in one folder only. It shows what would change and asks first                                                                             |
-| `lunamill preset remove NAME`            | To stop following one, the same way                                                                                                                                                     |
-| `lunamill preset choices`                | To see where two presets disagree, and choose one                                                                                                                                       |
-| `lunamill preset choose KEY PRESET`      | To record that choice without questions ([Your choices](../concepts/presets.md#your-choices))                                                                                           |
-| `lunamill preset check`                  | In a preset's repository, before merging a change. Fails on a key no repository could use, or a poller `cron` line that differs from [`builds.poll-minutes`](settings/builds.md#builds) |
-| `lunamill preset changes REF`            | To see what the presets' update changed since `REF`, such as `origin/main`                                                                                                              |
+| Command                                  | When you run it                                                                                                                                                                       |
+| ---------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lunamill preset add NAME [--in FOLDER]` | To follow a preset, or with `--in`, follow it in one folder only. It shows what would change and asks first                                                                           |
+| `lunamill preset remove NAME`            | To stop following one, the same way                                                                                                                                                   |
+| `lunamill preset choices`                | To see where two presets disagree, and choose one                                                                                                                                     |
+| `lunamill preset choose KEY PRESET`      | To record that choice without questions ([Your choices](../concepts/presets.md#your-choices))                                                                                         |
+| `lunamill preset check`                  | In a preset's repository, before merging a change. Fails on a key no repository could use, or a poller `cron` line that differs from [`builds.poll-minutes`](config/builds.md#builds) |
+| `lunamill preset changes REF`            | To see what the presets' update changed since `REF`, such as `origin/main`                                                                                                            |
 
 Outside a terminal, `add` and `remove` print what would change and stop,
 unless given `--yes`.
@@ -100,27 +100,27 @@ unless given `--yes`.
 ## Your repository's commands
 
 Skills run these to check and test a change, so no skill names your test
-runner. Each runs what your settings list under
-[`commands`](settings/commands.md#commands) and
-[`specs`](settings/specs.md#specs)
-([Commands for some folders](settings/commands.md#commands-for-some-folders)).
+runner. Each runs what your config lists under
+[`commands`](config/commands.md#commands) and
+[`specs`](config/specs.md#specs)
+([Commands for some folders](config/commands.md#commands-for-some-folders)).
 
-| Command                                       | What it does                                                                                                                                                                                                             |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| `lunamill gate [--dry-run \| --all]`          | Runs the [`commands.gate`](settings/commands.md#commandsgate) commands your branch's change sets off, stopping at the first that fails. `--all` runs every one, changed or not. Exits 1 when one fails or no gate is set |
-| `lunamill test-one FILE [NAME]`               | Runs [`commands.test-one`](settings/commands.md#commandstest-one) on one test file, or one test in it                                                                                                                    |
-| `lunamill end-to-end FILE [--times K]`        | Runs [`commands.end-to-end`](settings/commands.md#commandsend-to-end) on one spec, K times with `--times`                                                                                                                |
-| `lunamill coverage [--dry-run]`               | Runs [`commands.coverage`](settings/commands.md#commandscoverage), then prints each changed line no test covers                                                                                                          |
-| `lunamill relock [--dry-run \| --all]`        | Runs the [`commands.relock`](settings/commands.md#commandsrelock) commands the changed files set off, or every one with `--all`, to rebuild lock files after a conflict                                                  |
-| `lunamill before-cloud-session [--dry-run]`   | Runs [`commands.before-cloud-session`](settings/commands.md#commandsbefore-cloud-session), as a [cloud build](glossary.md#build) does first                                                                              |
-| `lunamill specs list`                         | Prints each spec your [spec tool](glossary.md#spec-tool) keeps, with its file                                                                                                                                            |
-| `lunamill specs new N`                        | Starts ticket N's spec and prints each file to write                                                                                                                                                                     |
-| `lunamill specs check`                        | Runs [`specs.check`](settings/specs.md#specscheck)                                                                                                                                                                       |
-| `lunamill specs finish N`                     | Folds ticket N's spec into your specs, committing nothing                                                                                                                                                                |
-| `lunamill default-branch`                     | Prints your [default branch](glossary.md#default-branch), which nothing assumes is `main`                                                                                                                                |
-| `lunamill approval-policies check [--pull N]` | Runs your [approval policies](../reviews/approval-policies.md) on your branch, or pull request N, and posts nothing                                                                                                      |
+| Command                                       | What it does                                                                                                                                                                                                           |
+| --------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `lunamill gate [--dry-run \| --all]`          | Runs the [`commands.gate`](config/commands.md#commandsgate) commands your branch's change sets off, stopping at the first that fails. `--all` runs every one, changed or not. Exits 1 when one fails or no gate is set |
+| `lunamill test-one FILE [NAME]`               | Runs [`commands.test-one`](config/commands.md#commandstest-one) on one test file, or one test in it                                                                                                                    |
+| `lunamill end-to-end FILE [--times K]`        | Runs [`commands.end-to-end`](config/commands.md#commandsend-to-end) on one spec, K times with `--times`                                                                                                                |
+| `lunamill coverage [--dry-run]`               | Runs [`commands.coverage`](config/commands.md#commandscoverage), then prints each changed line no test covers                                                                                                          |
+| `lunamill relock [--dry-run \| --all]`        | Runs the [`commands.relock`](config/commands.md#commandsrelock) commands the changed files set off, or every one with `--all`, to rebuild lock files after a conflict                                                  |
+| `lunamill before-cloud-session [--dry-run]`   | Runs [`commands.before-cloud-session`](config/commands.md#commandsbefore-cloud-session), as a [cloud build](glossary.md#build) does first                                                                              |
+| `lunamill specs list`                         | Prints each spec your [spec tool](glossary.md#spec-tool) keeps, with its file                                                                                                                                          |
+| `lunamill specs new N`                        | Starts ticket N's spec and prints each file to write                                                                                                                                                                   |
+| `lunamill specs check`                        | Runs [`specs.check`](config/specs.md#specscheck)                                                                                                                                                                       |
+| `lunamill specs finish N`                     | Folds ticket N's spec into your specs, committing nothing                                                                                                                                                              |
+| `lunamill default-branch`                     | Prints your [default branch](glossary.md#default-branch), which nothing assumes is `main`                                                                                                                              |
+| `lunamill approval-policies check [--pull N]` | Runs your [approval policies](../reviews/approval-policies.md) on your branch, or pull request N, and posts nothing                                                                                                    |
 
-With [`specs: none`](settings/specs.md#specs), each `lunamill specs`
+With [`specs: none`](config/specs.md#specs), each `lunamill specs`
 command prints
 `- No spec tool (specs: none): each ticket holds its own spec.` and exits 0. A build runs `new` and `finish` for you. Wherever a command here takes
 `--dry-run`, it lists what would run, and why, without running it.

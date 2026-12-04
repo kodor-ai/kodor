@@ -13,7 +13,7 @@ It works as a product manager, who challenges the ask and brings you only
 your decisions, and a tech lead, who settles what the code and the rules
 can answer. It reads the ticket, related open tickets, the code, your
 `CLAUDE.md` files, and the spec when
-[`specs`](../reference/settings/specs.md#specs) is on.
+[`specs`](../reference/config/specs.md#specs) is on.
 
 **How it asks.** In your session, each decision is a choice with the
 recommended answer first. It asks five questions at most: more means the
@@ -30,7 +30,7 @@ ahead as written. Approving it picks your replies up, or run
 - Decisions, then [Acceptance criteria](../reference/glossary.md#acceptance-criteria), or a Spec for a change
   [your users will see](../concepts/specs.md#a-change-your-users-will-see).
   Each goes in a ticket field of yours instead when
-  [`tickets.fields`](../reference/settings/tickets.md#ticketsfields) names
+  [`tickets.fields`](../reference/config/tickets.md#ticketsfields) names
   one.
 - A blocked-by relationship for each ticket that must be built first.
 - Mockups for a decision about the look, from your

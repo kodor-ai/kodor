@@ -26,7 +26,7 @@ parts are on:
   runs it from the pull request's copy, so it gets no secret.
 
 Each calls a workflow in `lunamill-ai/lunamill` at the version
-`.claude/lunamill.lock` names, so an update changes one line.
+`.lunamill/config.lock` names, so an update changes one line.
 
 #### The jobs
 
@@ -42,31 +42,31 @@ In a pull request's checks, a job shows under its file and group, as in
 
 A job whose part is off is skipped. Times are UTC.
 
-| Job                                       | What it does, and when                                                                                                                                                                                      |
-| ----------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Review                                    | Reviews a pull request once marked ready, and each push after, with [`pr-review`](../reference/settings/pr-review.md#pr-review) on                                                                          |
-| Answer                                    | Answers a review by someone who can write, and failed CI or the automated review on a pull request a cloud build opened                                                                                     |
-| Approve what an approval policy found     | Records your approval when someone who can write adds `policy-override`                                                                                                                                     |
-| Record the verdict                        | Posts the [review verdict](../reference/glossary.md#review-verdict) at each pull request event, and when someone adds `verdict-override`                                                                    |
-| Read the change for the approval policies | Reads what a push changed, for the [approval policies](../reviews/approval-policies.md)                                                                                                                     |
-| Run the approval policies' commands       | Runs each policy's command on that change                                                                                                                                                                   |
-| Run an approval policy's agent            | Runs each policy's agent on it, with tools that only read                                                                                                                                                   |
-| Post the approval policies' status        | Posts "Approval policies"                                                                                                                                                                                   |
-| Classify risk                             | Labels a pull request `merge-automatic` or `merge-manual`, posts "Who merges", and turns auto-merge on for the first, with [`merge.automatic.allow`](../reference/settings/merge.md#mergeautomatic) set     |
-| Enable auto-merge                         | Lets Dependabot's pull requests merge themselves, but never a major version or one that names Lunamill                                                                                                      |
-| Tell the other repositories               | Tells a [ticket's other repositories](../workflow/across-repositories.md) that its pull request opened, merged, or closed                                                                                   |
-| Sync the board                            | Updates the board at Lunamill's commands, pull request events, and 07:00, with [`tickets.board`](../reference/settings/tickets.md#tickets) set                                                              |
-| Open the ticked tickets                   | Opens a ticket for each [follow-up](../reference/glossary.md#follow-up) ticked in a pull request that merged                                                                                                |
-| Lunamill files in step                    | Fails when Lunamill's files differ from what your settings would write, on each pull request and push to the default branch                                                                                 |
-| Require the verdict                       | Makes "Review verdict" required, at the first push after the setup merges, with `pr-review` on                                                                                                              |
-| Build                                     | Builds a ticket, started by the poller, `lunamill build N`, or by hand                                                                                                                                      |
-| Find the conflicts                        | Starts a Conflict run for each pull request that conflicts, at a push to the default branch and 09:00                                                                                                       |
-| Conflict                                  | Resolves one pull request's conflict with the default branch                                                                                                                                                |
-| Find the dependency pull requests         | Starts a Dependency run for each of Dependabot's open pull requests, at 01:00, 13:00, and 19:00                                                                                                             |
-| Dependency                                | Moves one of Dependabot's pull requests along                                                                                                                                                               |
-| Open the updates' pull requests           | Opens a pull request for a new release or a changed preset, at 01:00, 13:00, and 19:00 ([Updating](../maintain/updating.md#what-happens))                                                                   |
-| Start the Ready tickets                   | The [poller](../reference/glossary.md#poller): starts a build for each ticket in Ready, every [`builds.poll-minutes`](../reference/settings/builds.md#builds) minutes, with `builds.trigger: github-action` |
-| Unknown job                               | Fails a run started by hand with a job it doesn't know ([Starting a job by hand](#starting-a-job-by-hand))                                                                                                  |
+| Job                                       | What it does, and when                                                                                                                                                                                    |
+| ----------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Review                                    | Reviews a pull request once marked ready, and each push after, with [`pr-review`](../reference/config/pr-review.md#pr-review) on                                                                          |
+| Answer                                    | Answers a review by someone who can write, and failed CI or the automated review on a pull request a cloud build opened                                                                                   |
+| Approve what an approval policy found     | Records your approval when someone who can write adds `policy-override`                                                                                                                                   |
+| Record the verdict                        | Posts the [review verdict](../reference/glossary.md#review-verdict) at each pull request event, and when someone adds `verdict-override`                                                                  |
+| Read the change for the approval policies | Reads what a push changed, for the [approval policies](../reviews/approval-policies.md)                                                                                                                   |
+| Run the approval policies' commands       | Runs each policy's command on that change                                                                                                                                                                 |
+| Run an approval policy's agent            | Runs each policy's agent on it, with tools that only read                                                                                                                                                 |
+| Post the approval policies' status        | Posts "Approval policies"                                                                                                                                                                                 |
+| Classify risk                             | Labels a pull request `merge-automatic` or `merge-manual`, posts "Who merges", and turns auto-merge on for the first, with [`merge.automatic.allow`](../reference/config/merge.md#mergeautomatic) set     |
+| Enable auto-merge                         | Lets Dependabot's pull requests merge themselves, but never a major version or one that names Lunamill                                                                                                    |
+| Tell the other repositories               | Tells a [ticket's other repositories](../workflow/across-repositories.md) that its pull request opened, merged, or closed                                                                                 |
+| Sync the board                            | Updates the board at Lunamill's commands, pull request events, and 07:00, with [`tickets.board`](../reference/config/tickets.md#tickets) set                                                              |
+| Open the ticked tickets                   | Opens a ticket for each [follow-up](../reference/glossary.md#follow-up) ticked in a pull request that merged                                                                                              |
+| Lunamill files in step                    | Fails when Lunamill's files differ from what your config would write, on each pull request and push to the default branch                                                                                 |
+| Require the verdict                       | Makes "Review verdict" required, at the first push after the setup merges, with `pr-review` on                                                                                                            |
+| Build                                     | Builds a ticket, started by the poller, `lunamill build N`, or by hand                                                                                                                                    |
+| Find the conflicts                        | Starts a Conflict run for each pull request that conflicts, at a push to the default branch and 09:00                                                                                                     |
+| Conflict                                  | Resolves one pull request's conflict with the default branch                                                                                                                                              |
+| Find the dependency pull requests         | Starts a Dependency run for each of Dependabot's open pull requests, at 01:00, 13:00, and 19:00                                                                                                           |
+| Dependency                                | Moves one of Dependabot's pull requests along                                                                                                                                                             |
+| Open the updates' pull requests           | Opens a pull request for a new release or a changed preset, at 01:00, 13:00, and 19:00 ([Updating](../maintain/updating.md#what-happens))                                                                 |
+| Start the Ready tickets                   | The [poller](../reference/glossary.md#poller): starts a build for each ticket in Ready, every [`builds.poll-minutes`](../reference/config/builds.md#builds) minutes, with `builds.trigger: github-action` |
+| Unknown job                               | Fails a run started by hand with a job it doesn't know ([Starting a job by hand](#starting-a-job-by-hand))                                                                                                |
 
 Review, Answer, Build, Conflict, and Dependency use Claude Code, each as
 [three jobs](../security/cloud-runs.md#what-a-cloud-run-is): Prepare,
@@ -105,7 +105,7 @@ Each job installs the version of Lunamill your repository names. Before the
 [session](../reference/glossary.md#session) starts, outside its
 sandbox and with the runner's network, the Session job runs `npm ci` when
 your root has a `package-lock.json`, then
-[`commands.before-cloud-session`](../reference/settings/commands.md#commandsbefore-cloud-session),
+[`commands.before-cloud-session`](../reference/config/commands.md#commandsbefore-cloud-session),
 and then installs Claude Code, on Node from `engines.node` in
 `package.json`, or 22.
 
@@ -166,7 +166,7 @@ can't change it
 ## Limits that come from GitHub
 
 - **A job stops at 6 hours,** so a
-  [`cloud.max-minutes`](../reference/settings/cloud.md#cloudmax-minutes)
+  [`cloud.max-minutes`](../reference/config/cloud.md#cloudmax-minutes)
   value above 350 does nothing.
 - **GitHub limits how many jobs an account runs at once,** so builds beyond
   that wait in line.
@@ -221,7 +221,7 @@ steps without it.
 
 1. Store your Claude token as `CLAUDE_CODE_OAUTH_TOKEN`
    ([Secrets](../security/credentials.md#secrets)).
-2. Write `pr-review: true` in `.claude/lunamill.yaml`, and run
+2. Write `pr-review: true` in `.lunamill/config.yaml`, and run
    `lunamill sync`.
 3. Optionally, write `.github/review-notes.md`: what a reviewer must know
    that your `CLAUDE.md` doesn't say.
@@ -236,5 +236,5 @@ comments and a "Review verdict" status.
    `LUNAMILL_BOARD_TOKEN` with the `workflow` scope.
 
 Then `lunamill build 12` starts one. To start builds from the board, set
-[`builds.trigger`](../reference/settings/builds.md#builds)
+[`builds.trigger`](../reference/config/builds.md#builds)
 ([Builds from the board](../cloud/builds-from-the-board.md)).

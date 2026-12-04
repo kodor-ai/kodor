@@ -23,7 +23,7 @@ import { DOCS_PAGES } from "../src/lib/docs-page.mts";
 const PACKAGE = ".";
 const CLI = "docs/reference/cli.md";
 const CLI_INTERNAL = "docs/reference/cli-internal.md";
-const SETTINGS = "docs/reference/settings";
+const SETTINGS = "docs/reference/config";
 
 /** Every page a reader reads, by its path from the package. */
 const pages = () => [
@@ -245,7 +245,7 @@ export function unlinkedSettings(text: string, entries: string[]): string[] {
       .sort((a, b) => b.length - a.length)[0];
     if (!entry || seen.has(entry)) continue;
     seen.add(entry);
-    const target = `settings/${entry.split(".")[0]}.md#${entry.replaceAll(".", "")}`;
+    const target = `config/${entry.split(".")[0]}.md#${entry.replaceAll(".", "")}`;
     const linked = links.some(
       (l) => l.start < m.index && m.index < l.end && l.target.endsWith(target),
     );
@@ -370,7 +370,7 @@ const FEATURE_SHAPE = [
   "What it needs",
   "Turn it on",
   "How it works",
-  "Its settings",
+  "Its config",
   "When something goes wrong",
   "Integrations",
 ];
@@ -608,13 +608,13 @@ describe("unlinkedSettings", () => {
 
   it("finds a key named without a link to its entry", () => {
     expect(unlinkedSettings("Write `pr-review` there.", entries)).toEqual([
-      "`pr-review` does not link to settings/pr-review.md#pr-review",
+      "`pr-review` does not link to config/pr-review.md#pr-review",
     ]);
   });
 
   it("asks for the link at the first mention only", () => {
     const linked =
-      "[`pr-review`](../reference/settings/pr-review.md#pr-review) turns it on.";
+      "[`pr-review`](../reference/config/pr-review.md#pr-review) turns it on.";
     expect(
       unlinkedSettings(`${linked}\n\nDelete \`pr-review\` later.`, entries),
     ).toEqual([]);
@@ -625,25 +625,25 @@ describe("unlinkedSettings", () => {
 
   it("takes a link whose words wrap around the key", () => {
     const text =
-      "See [the commands under\n`pr-review`](settings/pr-review.md#pr-review).";
+      "See [the commands under\n`pr-review`](config/pr-review.md#pr-review).";
     expect(unlinkedSettings(text, entries)).toEqual([]);
   });
 
   it("finds a link to another key's entry", () => {
     expect(
-      unlinkedSettings("[`pr-review`](settings/tickets.md#tickets)", entries),
+      unlinkedSettings("[`pr-review`](config/tickets.md#tickets)", entries),
     ).toHaveLength(1);
   });
 
   it("sends a path under a key to the longest entry it starts with", () => {
     const text = [
-      "[`tickets.board: 7`](settings/tickets.md#tickets) and",
-      "[`tickets.columns.ready`](settings/tickets.md#ticketscolumns).",
+      "[`tickets.board: 7`](config/tickets.md#tickets) and",
+      "[`tickets.columns.ready`](config/tickets.md#ticketscolumns).",
     ].join("\n");
     expect(unlinkedSettings(text, entries)).toEqual([]);
     expect(
       unlinkedSettings(
-        "[`tickets.columns`](settings/tickets.md#tickets)",
+        "[`tickets.columns`](config/tickets.md#tickets)",
         entries,
       ),
     ).toHaveLength(1);
@@ -786,9 +786,9 @@ describe("brokenLinks", () => {
  * alone or before a `.` or `[`, as a key of a YAML block, or as the old
  * command. */
 export function oldNames(text: string, page = ""): string[] {
-  // A settings page names its own keys without the parent, as `commands.md`
+  // A config page names its own keys without the parent, as `commands.md`
   // names `before-commit` and `merge.md` names `approval-policies`.
-  const parent = /settings\/([^/]+)\.md$/.exec(page)?.[1];
+  const parent = /config\/([^/]+)\.md$/.exec(page)?.[1];
   const escaped = Object.keys(MOVED_KEYS)
     .filter(
       (old) =>
@@ -853,11 +853,76 @@ describe("oldNames", () => {
   it("reads a settings page's own key without its parent", () => {
     const row = "| `approval-policies` | The checks |";
     expect(oldNames(row)).toHaveLength(1);
-    expect(oldNames(row, "docs/reference/settings/merge.md")).toEqual([]);
+    expect(oldNames(row, "docs/reference/config/merge.md")).toEqual([]);
+  });
+});
+
+/** Each line of a page that names one of Lunamill's files where a release
+ * before 0.2.0 kept it. The update page's section on the move names each
+ * one, and its table of what goes wrong may quote a line an older Lunamill
+ * prints. */
+export function oldPaths(text: string, page: string): string[] {
+  const old =
+    /\.claude\/(lunamill\.(yaml|lock|choices\.yaml)|lunamill\/|change-types\.md|approval-policies)/;
+  const quoted = (line: string) =>
+    [...line.matchAll(/`[^`]*`/g)].every(
+      (m) => !old.test(m[0]) || /\b(yet|missing)\b/.test(m[0]),
+    ) && !old.test(line.replace(/`[^`]*`/g, ""));
+  let section = "";
+  return text.split("\n").flatMap((line, i) => {
+    if (line.startsWith("## ")) section = line.slice(3);
+    if (!old.test(line)) return [];
+    const allowed =
+      page === "docs/maintain/updating.md" &&
+      (section === "Lunamill's files moved in 0.2.0" ||
+        (section === "When something goes wrong" && quoted(line)));
+    return allowed ? [] : [`${i + 1}: ${line.trim()}`];
+  });
+}
+
+describe("oldPaths", () => {
+  const MOVED = "## Lunamill's files moved in 0.2.0\n";
+  it("finds an old path on any page", () => {
+    expect(oldPaths("Edit `.claude/lunamill.yaml`.", "docs/x.md")).toHaveLength(
+      1,
+    );
+  });
+  it("finds one the update page's table names outside a quoted message", () => {
+    expect(
+      oldPaths(
+        "## When something goes wrong\n| Edit `.claude/lunamill.yaml` | x |",
+        "docs/maintain/updating.md",
+      ),
+    ).toHaveLength(1);
+  });
+
+  it("lets the update page's section on the move name each old path", () => {
+    expect(
+      oldPaths(
+        `${MOVED}| \`.claude/lunamill.yaml\` | x |`,
+        "docs/maintain/updating.md",
+      ),
+    ).toEqual([]);
+  });
+  it("lets the update page quote what an older Lunamill prints", () => {
+    expect(
+      oldPaths(
+        `${MOVED}Its log says \`no .claude/lunamill.lock on main yet\`.`,
+        "docs/maintain/updating.md",
+      ),
+    ).toEqual([]);
   });
 });
 
 describe("the docs", () => {
+  it("name each of Lunamill's files by its path under .lunamill/", () => {
+    expect(
+      pages().flatMap((page) =>
+        oldPaths(read(page), page).map((line) => `${page}:${line}`),
+      ),
+    ).toEqual([]);
+  });
+
   it("name no setting by its old name", () => {
     expect(
       pages().flatMap((page) =>
@@ -1277,7 +1342,7 @@ describe("the docs, for settings version 2", () => {
   it("tell a new user in the quick start to set commands.gate before the first build", () => {
     const page = read("docs/get-started/quick-start.md");
     const gate = page.indexOf(
-      "[`commands.gate`](../reference/settings/commands.md#commandsgate)",
+      "[`commands.gate`](../reference/config/commands.md#commandsgate)",
     );
     const build = page.search(/^## \d+\. Build it$/m);
 
@@ -1328,11 +1393,9 @@ describe("the docs on spec tools", () => {
       ([question]) => question === "Which spec tool you use",
     );
     expect(row?.[2]).toContain("Choose None");
-    expect(row?.[2]).toContain(
-      "[`specs`](../reference/settings/specs.md#specs)",
-    );
+    expect(row?.[2]).toContain("[`specs`](../reference/config/specs.md#specs)");
     expect(setup.replace(/\s+/g, " ")).toContain(
-      "skips any that a preset or your settings already answer",
+      "skips any that a preset or your config already answers",
     );
   });
 
@@ -1358,10 +1421,10 @@ describe("the docs on an organization's branch names", () => {
       "## Set an organization up, once",
     );
     expect(setup).toContain(
-      "The answer goes in the preset, as [`code-host.branch-name`](../reference/settings/code-host.md#code-host), so a developer setting up a repository is not asked.",
+      "The answer goes in the preset, as [`code-host.branch-name`](../reference/config/code-host.md#code-host), so a developer setting up a repository is not asked.",
     );
     expect(setup).toContain(
-      "Under [`code-host`](../reference/settings/code-host.md#code-host) it holds the pattern builds name their branches by.",
+      "Under [`code-host`](../reference/config/code-host.md#code-host) it holds the pattern builds name their branches by.",
     );
     expect(flatly(settingsPage("code-host"), "# `code-host`")).toContain(
       "in an organization `lunamill init --org` asks for it once and writes it in the preset.",
@@ -1615,7 +1678,7 @@ describe("the docs' sections", () => {
       "docs/reviews/credentials-policy.md": "Credentials approval policy",
       "docs/reviews/auto-merge.md": "PRs that merge themselves",
       "docs/reviews/website-review.md": "Automated website review",
-      "docs/reference/settings/README.md": "Settings",
+      "docs/reference/config/README.md": "Config",
       "docs/integrations/README.md": "Integrations",
     };
     for (const [page, title] of Object.entries(titles))

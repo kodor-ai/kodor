@@ -10,11 +10,11 @@ merge:
       - docs/**
   approval-policies:
     - name: licenses
-      run: node .claude/approval-policies/licenses/check.mjs
+      run: node .lunamill/approval-policies/licenses/check.mjs
       files: [package-lock.json]
 ```
 
-| Setting             | What it sets                                                         | Default                                |
+| Key                 | What it sets                                                         | Default                                |
 | ------------------- | -------------------------------------------------------------------- | -------------------------------------- |
 | `automatic`         | The pull requests that merge themselves                              | None: every pull request waits for you |
 | `approval-policies` | The checks whose findings hold a pull request until someone approves | Lunamill's own `credentials` policy    |
@@ -40,7 +40,7 @@ merge:
       - node scripts/public-api-changed.mjs
 ```
 
-| Setting    | What it sets                                                           |
+| Key        | What it sets                                                           |
 | ---------- | ---------------------------------------------------------------------- |
 | `allow`    | The files a pull request may change and still merge itself             |
 | `deny`     | The files that make a pull request wait for you, whatever `allow` says |
@@ -122,7 +122,7 @@ shows.
 merge:
   approval-policies:
     - name: licenses # what the Approval policies status calls it
-      run: node .claude/approval-policies/licenses/check.mjs # the check, from the root
+      run: node .lunamill/approval-policies/licenses/check.mjs # the check, from the root
       files: [package-lock.json] # the changed files that set it off
     - name: migrations
       agent: rollback-checker # an agent in .claude/agents/ checks it
@@ -131,7 +131,7 @@ merge:
 ```
 
 - **Its keys** are `name`, `run`, `agent`, `in`, `files`, and `off`
-  ([The settings](../../reviews/approval-policies.md#the-settings)).
+  ([The keys](../../reviews/approval-policies.md#the-keys)).
 - **Lunamill adds one policy of its own, `credentials`**
   ([Lunamill's own policy](../../reviews/credentials-policy.md#lunamills-own-policy)).
   To turn it off:

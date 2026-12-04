@@ -1,6 +1,6 @@
 # `presets`
 
-Settings shared by several repositories, each a folder in a repository on
+Config shared by several repositories, each a folder in a repository on
 your code host. Add one with:
 
 ```bash
@@ -8,14 +8,14 @@ lunamill preset add acme/lunamill-config
 ```
 
 It writes the name here, pins the preset to one commit in
-`.claude/lunamill.lock`, and syncs. `lunamill preset remove NAME` undoes
+`.lunamill/config.lock`, and syncs. `lunamill preset remove NAME` undoes
 it. With two or more, a later preset wins over an earlier one, and your
-own settings win over every preset's:
+own config wins over every preset's:
 
 ```yaml
 presets:
   - acme/lunamill-config # what every Acme repository shares
-  - acme/lunamill-config//node # extra settings for its Node repositories
+  - acme/lunamill-config//node # extra config for its Node repositories
 ```
 
 - **Default:** none.

@@ -45,11 +45,11 @@ The review, and the answers to it, are runs of their own
 ([What a cloud run is](../security/cloud-runs.md#what-a-cloud-run-is)).
 
 - **It may run for 230 minutes,** which
-  [`cloud.max-minutes.build`](../reference/settings/cloud.md#cloudmax-minutes)
+  [`cloud.max-minutes.build`](../reference/config/cloud.md#cloudmax-minutes)
   changes. A build that ends with no pull request releases its claim.
 - **Before the session starts,** `npm ci` runs where your repository's
   root has a `package-lock.json`, then the commands under
-  [`commands.before-cloud-session`](../reference/settings/commands.md#commandsbefore-cloud-session),
+  [`commands.before-cloud-session`](../reference/config/commands.md#commandsbefore-cloud-session),
   as your default branch has them.
 - **A ticket with nothing to build to** is stopped with the reason:
 
@@ -74,7 +74,7 @@ an organization, it acts as the organization's app.
 ### What a session can use
 
 - **Hosts.** Its commands reach the npm registry and the hosts under
-  [`cloud.allowed-hosts`](../reference/settings/cloud.md#cloudallowed-hosts), never your
+  [`cloud.allowed-hosts`](../reference/config/cloud.md#cloudallowed-hosts), never your
   code host. Another package manager needs its registry listed:
 
   ```yaml
@@ -99,7 +99,7 @@ an organization, it acts as the organization's app.
   ```
 
 - **No hook runs,** so neither does
-  [`commands.before-commit`](../reference/settings/commands.md#commandsbefore-commit).
+  [`commands.before-commit`](../reference/config/commands.md#commandsbefore-commit).
   Your gate, your CI, and Publish's checks take its place.
 - **It can't attach a picture or add a label,** so a ticket whose look
   you pick is better built on your machine.

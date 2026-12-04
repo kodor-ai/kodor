@@ -1,10 +1,10 @@
-# Settings
+# Config
 
 Everything Lunamill does in your repository is set in one file,
-`.claude/lunamill.yaml`, which
+`.lunamill/config.yaml`, which
 [`lunamill init`](../../get-started/where-to-start.md) writes. Start with
-[the settings most repositories change](#the-settings-most-repositories-change),
-and look up the rest under [Every setting](#every-setting).
+[the keys most repositories change](#the-keys-most-repositories-change),
+and look up the rest under [Every key](#every-key).
 
 ## The shortest file
 
@@ -44,9 +44,9 @@ tickets:
 [`tickets.columns`](tickets.md#ticketscolumns) says what to write for a
 state your board has no column for.
 
-## The settings most repositories change
+## The keys most repositories change
 
-| What you want to set                     | The setting                                                   |
+| What you want to set                     | The key                                                       |
 | ---------------------------------------- | ------------------------------------------------------------- |
 | Your tests, linter, and type check       | [`commands.gate`](commands.md#commandsgate)                   |
 | Quick checks before every commit         | [`commands.before-commit`](commands.md#commandsbefore-commit) |
@@ -63,14 +63,14 @@ lunamill sync
 
 ## How the file works
 
-- **Three settings are required, and a fourth before any build:**
+- **Three keys are required, and a fourth before any build:**
   [`version`](#version), [`repository`](#repository), and
   [`code-host.branch-name`](code-host.md#code-host), then
-  [`commands.gate`](commands.md#commandsgate). Every other setting has a
+  [`commands.gate`](commands.md#commandsgate). Every other key has a
   default.
 - **Every command reads the lock, not this file.** `lunamill sync`
   combines Lunamill's defaults, your [`presets`](presets.md#presets), and
-  this file into `.claude/lunamill.lock`, the
+  this file into `.lunamill/config.lock`, the
   [lock](../glossary.md#lock), which you commit and never edit. After any
   change, `plugins` included, run `lunamill sync`: until you do, every
   command stops and says so, except `lunamill sync`,
@@ -78,29 +78,29 @@ lunamill sync
 - **File patterns are globs:** `*` within one folder, `**` across
   folders, dot files included.
 - **A command is one line of shell,** run with bash from the root.
-- **A setting that chooses a tool names it with `type`.** When `type` is
+- **A key that chooses a tool names it with `type`.** When `type` is
   all the block holds, write the name on the same line: `specs: openspec`.
 - **Your comments are kept** by every update.
 
-`lunamill config explain` prints the settings in effect, each default
+`lunamill config explain` prints the config in effect, each default
 marked `# default`. `lunamill doctor` checks them against your real board
 and secrets.
 
-For your editor to flag a misspelled setting as you type, make this the
+For your editor to flag a misspelled key as you type, make this the
 file's first line:
 
 ```yaml
 # $schema: https://raw.githubusercontent.com/lunamill-ai/lunamill/main/settings.schema.json
 ```
 
-## Every setting
+## Every key
 
 **What your repository is.** Only you know these, and every part of
 Lunamill reads them.
 
 | Key                         | What it sets                                                  |
 | --------------------------- | ------------------------------------------------------------- |
-| [`presets`](presets.md)     | The shared settings this repository follows                   |
+| [`presets`](presets.md)     | The shared config this repository follows                     |
 | [`tickets`](tickets.md)     | The ticket system, the board, its columns, fields, and labels |
 | [`code-host`](code-host.md) | The code host, how a build names its branch, and its labels   |
 | [`specs`](specs.md)         | The spec tool, if any                                         |
@@ -119,7 +119,7 @@ it changes.
 | [`merge`](merge.md)         | The pull requests that merge themselves, and the checks a person approves |
 | [`rules`](rules.md)         | Lunamill's rules, tuned for your repository                               |
 
-[Example settings files](examples.md) shows three whole files.
+[Example config files](examples.md) shows three whole files.
 
 ### `version`
 
@@ -140,7 +140,7 @@ Your repository, as `owner/name`, such as `harbor-goods/storefront`.
   that repository:
 
   ```text
-  ✗ repository: .claude/lunamill.yaml says acme/web, and no remote here is acme/web. origin is dev/web. Add the remote, or change the line and run lunamill sync.
+  ✗ repository: .lunamill/config.yaml says acme/web, and no remote here is acme/web. origin is dev/web. Add the remote, or change the line and run lunamill sync.
   ```
 
 - **After you rename the repository, change this line.** A run in the
@@ -148,5 +148,5 @@ Your repository, as `owner/name`, such as `harbor-goods/storefront`.
   each pull request until you do:
 
   ```text
-  ✗ repository: .claude/lunamill.yaml says acme/web, and this pull request is in acme/website. Change the line and run lunamill sync.
+  ✗ repository: .lunamill/config.yaml says acme/web, and this pull request is in acme/website. Change the line and run lunamill sync.
   ```

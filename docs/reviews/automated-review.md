@@ -36,13 +36,13 @@ pull request with the change
   ([What a run costs](../cloud/cloud-builds.md#what-a-run-costs)). Keep
   pushing to a draft while work goes on.
 
-## Its settings
+## Its config
 
 ```yaml
 pr-review: true # false turns the review off; its status then passes
 ```
 
-`lunamill init` writes [`pr-review`](../reference/settings/pr-review.md#pr-review).
+`lunamill init` writes [`pr-review`](../reference/config/pr-review.md#pr-review).
 After changing it yourself, run `lunamill sync`.
 
 ## When something goes wrong

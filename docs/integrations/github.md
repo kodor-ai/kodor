@@ -117,7 +117,7 @@ its jobs run only where that file exists.
   ([When a pull request waits](../reviews/approval-policies.md#when-a-pull-request-waits)).
 - **A session in the cloud can't reach GitHub,** nor the Composer packages
   it serves. Install those in
-  [`commands.before-cloud-session`](../reference/settings/commands.md#commandsbefore-cloud-session),
+  [`commands.before-cloud-session`](../reference/config/commands.md#commandsbefore-cloud-session),
   which runs before the session, outside its sandbox, with the runner's
   network ([What a job installs](github-actions.md#what-a-job-installs)).
 
@@ -141,10 +141,10 @@ stands alone once the basics are in:
 
 ### The basics
 
-1. Write `.claude/lunamill.yaml`:
+1. Write `.lunamill/config.yaml`:
 
    ```yaml
-   version: 1 # the settings file's format; always 1
+   version: 1 # the config file's format; always 1
    repository: your-name/your-repo # the repository on GitHub
    code-host:
      type: github # the code host
@@ -154,8 +154,8 @@ stands alone once the basics are in:
        - npm test
    ```
 
-   [`commands.gate`](../reference/settings/commands.md#commandsgate) and
-   [`code-host.branch-name`](../reference/settings/code-host.md#code-host)
+   [`commands.gate`](../reference/config/commands.md#commandsgate) and
+   [`code-host.branch-name`](../reference/config/code-host.md#code-host)
    have the rest.
 
 2. Write Lunamill's files and open a pull request:
@@ -171,7 +171,7 @@ stands alone once the basics are in:
 3. Merge it, pull your default branch, and start a new session.
 
 **It worked when** `lunamill doctor` shows `✓ Lunamill's files match the
-settings`. Each other part is its settings, `lunamill sync`, and
+config`. Each other part is its config, `lunamill sync`, and
 its own steps.
 
 ### A public repository
@@ -204,7 +204,7 @@ Then `lunamill doctor` shows the ✓ line under
    ([Secrets](../security/credentials.md#secrets)).
 
 **It worked when** a pull request that touches only those files gets the
-`merge-automatic` label. [`merge.automatic`](../reference/settings/merge.md#mergeautomatic)
+`merge-automatic` label. [`merge.automatic`](../reference/config/merge.md#mergeautomatic)
 has the rest.
 
 ### Signed commits on Lunamill's updates

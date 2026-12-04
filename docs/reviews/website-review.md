@@ -6,13 +6,13 @@ agent, reads the pictures for usability and design.
 
 ## What it needs
 
-The [`site`](../reference/settings/site.md#site) settings, and a browser
+The [`site`](../reference/config/site.md#site) config, and a browser
 for Lunamill to drive, which `npm install -D playwright` installs. Until
-it is installed, `lunamill config check` fails on settings with `site`.
+it is installed, `lunamill config check` fails on a config with `site`.
 
 ## Turn it on
 
-Most sites need two lines in `.claude/lunamill.yaml`:
+Most sites need two lines in `.lunamill/config.yaml`:
 
 ```yaml
 site:
@@ -87,7 +87,7 @@ a `measured:` line.
 It prints `the site did not answer at` the address, then what
 `site.start` printed last. With `(its command exited)`, run that command
 yourself, with `PORT` set. With `in 5 minutes`, check
-[`site.url`](../reference/settings/site.md#site), or raise
+[`site.url`](../reference/config/site.md#site), or raise
 `site.start-minutes`.
 
 ## Integrations

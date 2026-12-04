@@ -10,13 +10,13 @@ build it, before it merges.
 ### Lunamill's own policy
 
 `lunamill sync` writes its script and its agent, and
-`lunamill config explain` shows it among your settings:
+`lunamill config explain` shows it in your config:
 
 ```yaml
 merge:
   approval-policies:
     - name: credentials
-      run: node .claude/approval-policies/credentials/find.mts
+      run: node .lunamill/approval-policies/credentials/find.mts
       agent: lunamill-credentials-reader
       files: ["**"]
 ```
@@ -49,7 +49,7 @@ beyond this repository, within reach of someone who shouldn't have it,
 or a person's approval that can now be skipped.
 
 When it finds nothing, the pull request still waits for a person to
-merge it, never for [`merge.automatic`](../reference/settings/merge.md#mergeautomatic),
+merge it, never for [`merge.automatic`](../reference/config/merge.md#mergeautomatic),
 since text in the change can talk the agent out of a finding.
 
 ### What it costs
@@ -60,11 +60,11 @@ runner, which may bill them in a private repository
 When `find.mts` picks something, the agent takes about a minute on your
 coding agent's token.
 
-## Its settings
+## Its config
 
 ### Turning it off
 
-Set `off: true` on it in `.claude/lunamill.yaml`:
+Set `off: true` on it in `.lunamill/config.yaml`:
 
 ```yaml
 merge:

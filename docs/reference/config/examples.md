@@ -1,6 +1,6 @@
-# Example settings files
+# Example config files
 
-Three whole settings files to start from. The skills, agents, and
+Three whole config files to start from. The skills, agents, and
 scripts they name must exist in your repository for
 `lunamill config check` to pass.
 
