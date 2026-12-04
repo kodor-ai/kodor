@@ -35,7 +35,7 @@ file, and never commit. Use Bash only for `git diff`, `git status`, and
 **Read only what a reader has:** `README.md` and the pages under `docs/`,
 and, for the second read, `.claude/skills/docs-writing/SKILL.md`. Never
 open `src/`, `skills/`, `agents/`, `tests/`, the rest of `.claude/`,
-`.github/`, or `CLAUDE.md`. What a page neither says nor links to, its reader does not
+`.lunamill/`, `.github/`, or `CLAUDE.md`. What a page neither says nor links to, its reader does not
 know, and neither do you.
 
 ## Scope

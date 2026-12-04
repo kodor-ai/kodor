@@ -195,6 +195,8 @@ they are.
   runs from `main`.
 - `.github/workflows/poller.yml`, the workflow an organization's
   `lunamill-poller.yml` calls. No file here calls it.
+- `.lunamill/config.yaml` and `.lunamill/change-types.md`, this
+  repository's config and the kinds of change its trace walks.
 - `.claude/agents/docs-reader.md`, this repository's own reviewer.
 - `.claude/skills/dx-first/`, `.claude/skills/docs-writing/`, and
   `.claude/skills/ticket-order/`, its own skills.

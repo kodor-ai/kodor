@@ -24,7 +24,7 @@ presets:
         trigger: github-action
         poll-minutes: 10
     files: {}
-settings-hash: sha256:9a1129f053359326bd653751e9965b9c0c9843398f729d992e3595c0adbc39e4
+settings-hash: sha256:c23c5bc2ad94fb727e5049f5af0645af120ebd485ff89e123a377f84a1500f29
 npmrc-variables: []
 settings:
   version: 1

@@ -1,5 +1,5 @@
-# Settings for Lunamill in its own repository. Every key is
-# explained under docs/reference/settings/.
+# Lunamill's config in its own repository. Every key is
+# explained under docs/reference/config/.
 version: 1
 repository: lunamill-ai/lunamill
 
