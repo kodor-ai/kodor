@@ -73,7 +73,6 @@ that says when.
 | `lunamill site stop`      | To end the sites `site compare --keep` left running for you to click through                                                                       |
 | `lunamill update`         | To raise Lunamill and each preset to their newest now, leaving the files for you to commit ([Updating](../maintain/updating.md#doing-it-yourself)) |
 | `lunamill remove`         | To take Lunamill out of a repository ([Removing](../maintain/removing.md))                                                                         |
-| `lunamill --version`      | To print the version of the `lunamill` on your machine, whatever the repository's lock names                                                       |
 
 **One command at another version:** put `LUNAMILL_VERSION` before it, such
 as `LUNAMILL_VERSION=0.3.0 lunamill init`, whatever the repository's lock

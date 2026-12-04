@@ -11,9 +11,8 @@ says what your project does, readable without opening a ticket.
 
 ## You need
 
-[Node 22.18 or later](https://nodejs.org/en/download), since OpenSpec is
-installed with npm. Lunamill itself doesn't need Node, and your repository
-can be in any language.
+[Node 22.18 or later](https://nodejs.org/en/download), which Lunamill
+itself doesn't need. Your repository can be in any language.
 
 ## Set it up
 

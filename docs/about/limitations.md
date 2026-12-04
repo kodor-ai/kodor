@@ -6,8 +6,8 @@ comes from one tool is on that tool's page under
 
 ## Everywhere
 
-- **It runs on macOS and Linux,** and on Windows only through WSL. A
-  `lunamill` command that runs on Windows itself is
+- **It runs on macOS and Linux,** and on Windows only through WSL.
+  Running on Windows itself is
   [_Planned_](../developing.md#what-is-built).
 - **Repositories under your personal account get no app.** Builds there act
   with an access token of yours

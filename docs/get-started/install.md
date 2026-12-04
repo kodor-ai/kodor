@@ -132,7 +132,7 @@ Run `lunamill update`, commit what it writes on a branch, and open a pull
 request, then merge it
 ([Doing it yourself](../maintain/updating.md#doing-it-yourself)).
 
-### A session says lunamill is not installed
+### A session says Lunamill is not installed
 
 On a machine without the command, a session's
 [hooks](../reference/glossary.md#hook) stop every shell command and print:

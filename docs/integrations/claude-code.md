@@ -82,8 +82,7 @@ Re-run a failed run from its page on the Actions tab.
 ### Hooks
 
 `sync` adds six [hooks](../reference/glossary.md#hook) to `.claude/settings.json`. They run in a session
-you start, on your machine or one Claude hosts, and never in a
-[cloud run](../reference/glossary.md#cloud-run):
+you start, never in a [cloud run](../reference/glossary.md#cloud-run):
 
 - **Before a shell command:** blocks a commit on your default branch, a
   push to it, and a force push, and runs
@@ -100,19 +99,16 @@ you start, on your machine or one Claude hosts, and never in a
   [credentials file](../security/credentials.md#the-file-on-your-machine).
 
 Each hook runs the `lunamill` command, so on a machine without it they
-block every shell command and say how to install it. A session Claude
-hosts, such as Claude Code on the web, loads your repository's hooks and
-starts without Lunamill. In that environment's settings, put this in the
-**Setup script**
-([Claude's docs](https://code.claude.com/docs/en/cloud-environments)):
+block every shell command and say how to install it. That includes a
+session Claude hosts, such as Claude Code on the web. Put this in its
+environment's **Setup script**
+([Claude's docs](https://code.claude.com/docs/en/cloud-environments)), as
+[Install](../get-started/install.md#sessions-in-your-coding-agents-cloud)
+explains:
 
 ```bash
 curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | LUNAMILL_INSTALL_DIR=/usr/local/bin sh
 ```
-
-The script runs as root, so
-[`LUNAMILL_INSTALL_DIR`](../get-started/install.md#sessions-in-your-coding-agents-cloud)
-can name a folder that is already on the `PATH`.
 
 ## Limits that come from Claude Code
 
