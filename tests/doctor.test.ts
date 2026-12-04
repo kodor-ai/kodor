@@ -82,6 +82,11 @@ function doctor(o: {
   newest?: string | Error;
   /** The repository is lunamill's own, which runs its source. */
   own?: boolean;
+  /** The checkout LUNAMILL_SOURCE names, where it is what runs. */
+  source?: string;
+  /** The release installed on the machine; none unless given, as run from
+   * source. */
+  installed?: string;
   secrets?: Record<string, string>;
   /** When each secret was last stored, by name; 2026-11-16 unless given. */
   stored?: Record<string, string>;
@@ -188,6 +193,7 @@ function doctor(o: {
     }),
     tickets,
   );
+  let asked = 0;
   const d: DoctorDeps = {
     settings: async () => {
       if (o.invalid) throw new SettingsError(o.invalid);
@@ -205,7 +211,10 @@ function doctor(o: {
       return {
         named,
         own: o.own ?? false,
+        source: o.source ?? null,
+        installed: o.installed ?? null,
         newest: async () => {
+          asked++;
           if (o.newest instanceof Error) throw o.newest;
           return o.newest ?? named ?? "0.2.0";
         },
@@ -222,7 +231,7 @@ function doctor(o: {
     env: o.env ?? { XDG_CONFIG_HOME: "/nonexistent" },
     now: () => NOW,
   };
-  return { run: () => main([], d), out, printed, looks };
+  return { run: () => main([], d), out, printed, looks, asked: () => asked };
 }
 
 /** The checks printed under `heading`, without their indent. */
@@ -888,6 +897,60 @@ describe("lunamill doctor", () => {
     });
     await run();
     expect(out[2]).toBe("✓ Lunamill runs from its source here");
+  });
+
+  it("says a newer release than the machine's copy is out, after the repository's line, without failing or asking twice", async () => {
+    const { run, out, asked } = doctor({
+      locked: "0.3.0",
+      newest: "0.3.0",
+      installed: "0.2.0",
+    });
+    expect(await run()).toBe(0);
+    expect(out.slice(2, 4)).toEqual([
+      "✓ Lunamill 0.3.0, the newest release",
+      "? This machine's lunamill is 0.2.0, and 0.3.0 is released. Run: curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh",
+    ]);
+    expect(asked()).toBe(1);
+  });
+
+  it("says the machine's copy is the newest release", async () => {
+    const { run, out } = doctor({ installed: "0.2.0" });
+    await run();
+    expect(out[3]).toBe(
+      "✓ This machine's lunamill is 0.2.0, the newest release",
+    );
+  });
+
+  it("says the newest release could not be read for the machine's copy too, without failing", async () => {
+    const { run, out } = doctor({
+      installed: "0.2.0",
+      newest: new Error("HTTP 503"),
+    });
+    expect(await run()).toBe(0);
+    expect(out[3]).toBe(
+      "? This machine's lunamill is 0.2.0. The newest release could not be read: HTTP 503",
+    );
+  });
+
+  it("says nothing of the machine's copy run from source, and asks for no release", async () => {
+    const { run, out, asked } = doctor({ own: true });
+    await run();
+    expect(out.filter((l) => l.includes("This machine's"))).toEqual([]);
+    expect(asked()).toBe(0);
+  });
+
+  it("says it runs from the source LUNAMILL_SOURCE names, in place of the repository's version", async () => {
+    const { run, out, asked } = doctor({
+      source: "/code/lunamill",
+      locked: "0.2.0",
+      newest: "0.3.0",
+    });
+    expect(await run()).toBe(0);
+    expect(out[2]).toBe(
+      "✓ Lunamill runs from the source in /code/lunamill, by LUNAMILL_SOURCE",
+    );
+    expect(out.filter((l) => l.includes("This machine's"))).toEqual([]);
+    expect(asked()).toBe(0);
   });
 
   it("checks each secret a part that is on reads", async () => {

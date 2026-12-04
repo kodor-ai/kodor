@@ -279,6 +279,9 @@ export type Setup = {
   machine?: Record<string, Record<string, string>>;
   /** What asking lunamill.ai for a key gives, or throws. */
   key?: KeyOutcome | Error;
+  /** The release installed on the machine, and Lunamill's newest release
+   * or why it cannot be read; none unless given, as run from source. */
+  installed?: { version: string; newest: string | Error };
 };
 
 const roots: string[] = [];
@@ -389,6 +392,7 @@ export function init(setup: Setup) {
   const branchAsked: string[] = [];
   /** The name of each key asked of lunamill.ai. */
   const requested: string[] = [];
+  let releasesAsked = 0;
   const runner = memoryRunner({
     secrets: setup.secrets ?? {},
     stored: setup.stored,
@@ -594,6 +598,8 @@ export function init(setup: Setup) {
             factory: async () => ({
               named: "0.2.0",
               own: false,
+              source: null,
+              installed: null,
               newest: async () => "0.2.0",
             }),
             root,
@@ -606,6 +612,15 @@ export function init(setup: Setup) {
         : (setup.checks ?? [{ state: "pass", text: "Every check passed" }]),
     packageName: "@lunamill-ai/lunamill",
     packageVersion: "0.2.0",
+    installed: {
+      version: setup.installed?.version ?? null,
+      newest: async () => {
+        releasesAsked++;
+        const newest = setup.installed?.newest ?? "0.2.0";
+        if (newest instanceof Error) throw newest;
+        return newest;
+      },
+    },
     install: async (argv) => {
       const at = (path: string) =>
         existsSync(join(root, path))
@@ -663,6 +678,7 @@ export function init(setup: Setup) {
     synced: () => synced,
     branchAsked,
     requested,
+    releasesAsked: () => releasesAsked,
     read,
     yaml: () =>
       load(read(".lunamill/config.yaml") ?? "") as Record<string, unknown>,
