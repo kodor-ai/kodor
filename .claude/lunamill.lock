@@ -1,22 +1,44 @@
 # Written by `lunamill sync`: Lunamill's version, the presets, the
 # settings in effect, and the files it wrote. Do not edit.
 version: 0.0.0-development
-presets: []
-settings-hash: sha256:44cca249085eb5161ce80a47573271586761cc81d1dbb39912b771876cd5f53b
+presets:
+  - name: lunamill-ai/lunamill-config
+    commit: c5bf514db9442a772fa38d17d8dabedf2c50d5b2
+    poller: true
+    settings:
+      tickets:
+        type: github
+        board: 1
+        columns:
+          backlog: Backlog
+          refining: In refinement
+          ready: Ready
+          building: In progress
+          review: In review
+          done: Done
+      code-host:
+        type: github
+        branch-name: '{ticket}'
+      pr-review: true
+      builds:
+        trigger: github-action
+        poll-minutes: 10
+    files: {}
+settings-hash: sha256:9a1129f053359326bd653751e9965b9c0c9843398f729d992e3595c0adbc39e4
 npmrc-variables: []
 settings:
   version: 1
   repository: lunamill-ai/lunamill
   tickets:
-    type: github
-    board: 1
+    type: github                                                               # lunamill-ai/lunamill-config
+    board: 1                                                                   # lunamill-ai/lunamill-config
     columns:
-      backlog: Backlog
-      refining: In refinement
-      ready: Ready
-      building: In progress
-      review: In review
-      done: Done
+      backlog: Backlog                                                         # lunamill-ai/lunamill-config
+      refining: In refinement                                                  # lunamill-ai/lunamill-config
+      ready: Ready                                                             # lunamill-ai/lunamill-config
+      building: In progress                                                    # lunamill-ai/lunamill-config
+      review: In review                                                        # lunamill-ai/lunamill-config
+      done: Done                                                               # lunamill-ai/lunamill-config
     fields:
       session: Session                                                         # default
       runs-in: Runs in                                                         # default
@@ -30,8 +52,8 @@ settings:
       spec: spec                                                               # default
       lunamill: lunamill                                                       # default
   code-host:
-    type: github
-    branch-name: "{ticket}"
+    type: github                                                               # lunamill-ai/lunamill-config
+    branch-name: "{ticket}"                                                    # lunamill-ai/lunamill-config
     labels:
       merge-automatic: merge-automatic                                         # default
       merge-manual: merge-manual                                               # default
@@ -55,8 +77,8 @@ settings:
     relock: npm install                                                        # default
   # site: off
   builds:
-    trigger: manual
-    # poll-minutes: only with trigger github-action
+    trigger: github-action                                                     # lunamill-ai/lunamill-config
+    poll-minutes: 10                                                           # lunamill-ai/lunamill-config
     max-per-hour: 20                                                           # default
   cloud:
     runner: github-actions                                                     # default
@@ -86,7 +108,7 @@ settings:
     conflicts:
       resolvers: []                                                            # default
   pr-review:
-    enabled: true
+    enabled: true                                                              # lunamill-ai/lunamill-config
     rounds: 2                                                                  # default
   merge:
     automatic:
