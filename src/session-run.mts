@@ -24,6 +24,8 @@ import {
 import { randomUUID } from "node:crypto";
 import { homedir } from "node:os";
 import { join } from "node:path";
+import { liveDownload, read, readName } from "../bin/carry.js";
+import { cacheRoot, chooseEntry, downloadRelease } from "../bin/launch.js";
 import type { CloudSession, SessionCommand } from "./agent/types.mts";
 import {
   AUTHOR,
@@ -31,6 +33,7 @@ import {
   HANDOFF,
   type RunFile,
 } from "./handoff/index.mts";
+import { packageVersion } from "./lib/package-root.mts";
 import { runsIn, type Run } from "./lib/runs.mts";
 import {
   projectsDir,
@@ -58,6 +61,8 @@ export type SessionDeps = {
   untar(file: string, to: string): void;
   /** Lunamill's own install, which the session's commands run. */
   install: string[];
+  /** `fetchVersion`, for the branch in `work` and the session's `env`. */
+  fetchVersion(work: string, env: Env): Promise<string | null>;
   settings(s: CloudSession): object;
   command(s: CloudSession, file: string): SessionCommand;
   /** Runs the agent to its end, a line to `line` for each it prints. */
@@ -109,6 +114,33 @@ export function sessionEnv(env: Env, run: RunFile, dir: string): Env {
     GIT_CONFIG_NOSYSTEM: "1",
     GIT_TERMINAL_PROMPT: "0",
   };
+}
+
+type Download = { version: string; dir: string; entry: string };
+
+/** Puts the version of Lunamill the branch in `work` names where the
+ * session's commands look for it, when it is neither this copy nor there
+ * already: the sandbox cannot reach the code host to download one. Gives
+ * null, or the line a command there would stop with. */
+export async function fetchVersion(
+  work: string,
+  env: Env,
+  download: (d: Download) => Promise<string | null> = (d) =>
+    downloadRelease(d, liveDownload()),
+): Promise<string | null> {
+  const choice = chooseEntry({
+    cwd: work,
+    name: "@lunamill-ai/lunamill",
+    version: packageVersion(),
+    cache: cacheRoot(env, homedir()),
+    env,
+    command: undefined,
+    exists: existsSync,
+    readName,
+    read,
+  });
+  if ("fault" in choice) return choice.fault;
+  return "download" in choice ? download(choice.download) : null;
 }
 
 /** Copies a file the session left, only if it is an ordinary one: a link
@@ -207,6 +239,16 @@ export async function runSession(d: SessionDeps): Promise<number> {
 
   layOthers(run, d);
 
+  const env = sessionEnv(d.env, run, d.dir);
+  const fault = await d.fetchVersion(at("work"), env);
+  if (fault) {
+    d.out(
+      "The session did not start: the version of Lunamill its branch names could not be fetched.",
+    );
+    d.out(fault);
+    return 1;
+  }
+
   const s: CloudSession = {
     prompt: d.prompt,
     work: at("work"),
@@ -228,7 +270,7 @@ export async function runSession(d: SessionDeps): Promise<number> {
   const code = await d.agent({
     command: d.command(s, file),
     cwd: at("home"),
-    env: sessionEnv(d.env, run, d.dir),
+    env,
     minutes: d.minutes,
     line: (text) => lines.push(text),
   });

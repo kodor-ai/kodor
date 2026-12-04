@@ -19,7 +19,9 @@ import {
 } from "../src/agent/claude-code-session.mts";
 import type { CloudSession } from "../src/agent/types.mts";
 import type { RunFile } from "../src/handoff/index.mts";
+import { packageVersion } from "../src/lib/package-root.mts";
 import {
+  fetchVersion,
   runSession,
   sessionEnv,
   type SessionDeps,
@@ -102,6 +104,7 @@ function world(
     git: (cwd, args) => void git(cwd, ...args),
     untar: (file, to) => void execFileSync("tar", ["-xf", file, "-C", to]),
     install: ["/opt/factory"],
+    fetchVersion: async () => null,
     settings: sandboxSettings,
     command(s, file) {
       started.push(s);
@@ -239,6 +242,96 @@ describe("a session in the cloud", () => {
     const w = world((__, line) => line(printed), { schema: {} });
     expect(await runSession(w.d)).toBe(1);
     expect(existsSync(join(dir, "clean/answer.json"))).toBe(false);
+  });
+});
+
+describe("the version of Lunamill a session's branch names", () => {
+  it("is fetched into the session's cache before the agent starts", async () => {
+    const order: string[] = [];
+    const asked: { work: string; cache: string | undefined }[] = [];
+    const w = world(() => void order.push("agent"), {
+      async fetchVersion(work, env) {
+        order.push("fetch");
+        asked.push({ work, cache: env.XDG_CACHE_HOME });
+        return null;
+      },
+    });
+
+    await runSession(w.d);
+
+    expect(order).toEqual(["fetch", "agent"]);
+    expect(asked).toEqual([
+      { work: join(dir, "work"), cache: join(dir, "cache") },
+    ]);
+  });
+
+  it("stops the run before the agent starts when it cannot be fetched, and says why", async () => {
+    const fault =
+      "✗ This repository names Lunamill 0.2.0, from before Lunamill shipped as one file. Run: lunamill update";
+    let started = false;
+    const w = world(() => void (started = true), {
+      fetchVersion: async () => fault,
+    });
+
+    expect(await runSession(w.d)).toBe(1);
+    expect(started).toBe(false);
+    expect(w.out).toEqual([
+      "The session did not start: the version of Lunamill its branch names could not be fetched.",
+      fault,
+    ]);
+  });
+
+  /** A branch's checkout whose lock names `version`. */
+  function branch(version: string): string {
+    const work = join(dir, "branch");
+    mkdirSync(join(work, ".git"), { recursive: true });
+    mkdirSync(join(work, ".lunamill"));
+    writeFileSync(join(work, ".lunamill/config.lock"), `version: ${version}\n`);
+    return work;
+  }
+  const cache = () => ({ XDG_CACHE_HOME: join(dir, "cache") });
+
+  it("is downloaded to where the session's commands look for it, when it is not this copy's", async () => {
+    const asked: unknown[] = [];
+
+    const fault = await fetchVersion(branch("9.9.9"), cache(), async (d) => {
+      asked.push(d);
+      return null;
+    });
+
+    expect(fault).toBeNull();
+    const at = join(dir, "cache/lunamill/versions/9.9.9");
+    expect(asked).toEqual([
+      { version: "9.9.9", dir: at, entry: join(at, "lunamill") },
+    ]);
+  });
+
+  it("is not downloaded when it is this copy's own", async () => {
+    let asked = false;
+
+    const fault = await fetchVersion(
+      branch(packageVersion()),
+      cache(),
+      async () => {
+        asked = true;
+        return null;
+      },
+    );
+
+    expect(fault).toBeNull();
+    expect(asked).toBe(false);
+  });
+
+  it("is refused when it is no release, with the line a command there would print", async () => {
+    const fault = await fetchVersion(
+      branch("banana"),
+      cache(),
+      async () => null,
+    );
+
+    expect(fault).toBe(
+      "✗ .lunamill/config.lock names Lunamill banana, which is not a release. Run: lunamill update",
+    );
   });
 });
 

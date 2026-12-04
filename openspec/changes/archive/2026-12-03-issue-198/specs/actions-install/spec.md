@@ -38,9 +38,9 @@ Lunamill SHALL behave as this line says: In Lunamill's own repository, the jobs 
 
 ### Requirement: The sandbox's lunamill is the lock's version
 
-Lunamill SHALL behave as this line says: In a session's sandbox, the `lunamill` on the `PATH` is the version the lock names, so no command there downloads a version.
+Lunamill SHALL behave as this line says: In a session's sandbox, the `lunamill` on the `PATH` is the version the default branch's lock names. When the session's branch names another, the run downloads it to the session's cache before the sandbox starts, so no command there downloads a version, and when it cannot, the session does not start and the run prints why.
 
 #### Scenario: The sandbox's lunamill is the lock's version
 
 - **WHEN** a session's sandbox starts
-- **THEN** In a session's sandbox, the `lunamill` on the `PATH` is the version the lock names, so no command there downloads a version.
+- **THEN** In a session's sandbox, the `lunamill` on the `PATH` is the version the default branch's lock names. When the session's branch names another, the run downloads it to the session's cache before the sandbox starts, so no command there downloads a version, and when it cannot, the session does not start and the run prints why.
