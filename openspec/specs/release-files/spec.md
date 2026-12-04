@@ -1,4 +1,10 @@
-## ADDED Requirements
+# release-files Specification
+
+## Purpose
+
+The files each release attaches to its GitHub Release: one `lunamill` for each system and processor, their checksums, and the install script, each checked before anything is published.
+
+## Requirements
 
 ### Requirement: What a release holds
 
@@ -56,9 +62,9 @@ Lunamill SHALL behave as this line says: A file holds every file the package's `
 
 ### Requirement: No release file names the old repository
 
-Lunamill SHALL behave as this line says: No file attached to a release names the repository Lunamill was drawn out of, as `pack-check` checks the packed folder today.
+Lunamill SHALL behave as this line says: No file attached to a release names the repository Lunamill was drawn out of, which `binary-check` checks over the files a single file holds.
 
 #### Scenario: No release file names the old repository
 
 - **WHEN** a release's files are checked
-- **THEN** No file attached to a release names the repository Lunamill was drawn out of, as `pack-check` checks the packed folder today.
+- **THEN** No file attached to a release names the repository Lunamill was drawn out of, which `binary-check` checks over the files a single file holds.

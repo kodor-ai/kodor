@@ -1,13 +1,19 @@
-## ADDED Requirements
+# machine-version Specification
+
+## Purpose
+
+What `lunamill doctor` and `lunamill init` say about the copy of Lunamill installed on the machine, apart from the version a repository names, so a person knows when to run the install again.
+
+## Requirements
 
 ### Requirement: The machine's copy is behind
 
-Lunamill SHALL behave as this line says: When `lunamill doctor` runs from a single file and the newest release is newer than the copy installed on the machine, it prints under `Settings and files`, after the line about the repository's version, `? This machine's lunamill is A, and B is released. Run: curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh`, with A the installed copy's version and B the newest release's.
+Lunamill SHALL behave as this line says: When `lunamill doctor` runs from a single file and the newest release is newer than the copy installed on the machine, it prints under `Config and files`, after the line about the repository's version, `? This machine's lunamill is A, and B is released. Run: curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh`, with A the installed copy's version and B the newest release's.
 
 #### Scenario: The machine's copy is behind
 
 - **WHEN** `lunamill doctor` runs from a single file and the newest release is newer than the copy installed on the machine
-- **THEN** it prints under `Settings and files`, after the line about the repository's version, `? This machine's lunamill is A, and B is released. Run: curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh`, with A the installed copy's version and B the newest release's.
+- **THEN** it prints under `Config and files`, after the line about the repository's version, `? This machine's lunamill is A, and B is released. Run: curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh`, with A the installed copy's version and B the newest release's.
 
 ### Requirement: The machine's copy is the newest
 
