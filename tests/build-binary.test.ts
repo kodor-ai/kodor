@@ -3,13 +3,16 @@ import { createHash } from "node:crypto";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join, relative } from "node:path";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { embeddedFiles, finish } from "../scripts/build-binary.mts";
 import { packageRoot } from "../src/lib/package-root.mts";
 import { axePath } from "../src/site/capture.mts";
 
 describe("embeddedFiles", () => {
-  const files = embeddedFiles("1.2.3");
+  let files: Record<string, string> = {};
+  beforeAll(() => {
+    files = embeddedFiles("1.2.3");
+  });
 
   it("holds the manifest under the version the build was given", () => {
     const manifest = JSON.parse(files["package.json"]!);

@@ -361,10 +361,10 @@ describe("install.sh", () => {
     expect(existsSync(r.dir)).toBe(false);
   });
 
-  it("installs nothing when neither a checksum nor the file's own could be read", async () => {
+  it("takes two empty checksums for no match: one the release does not list, and one the tool could not work out", async () => {
     answers = { SHA256SUMS: { body: `${sha("x")}  install.sh\n` } };
     const r = await install({
-      tools: ["curl", "sha256sum"],
+      tools: [FETCHERS[0]!],
       fake: { sha256sum: "exit 1" },
     });
 
@@ -380,31 +380,37 @@ describe("install.sh", () => {
     );
   });
 
-  it("says what the host answered when a download fails, and leaves the folder as it was", async () => {
-    answers = { "lunamill-linux-x64": { status: 503 } };
-    const r = await install({ holds: "0.2.0", tools: ["curl", SUMMERS[0]!] });
+  it.skipIf(!FETCHERS.includes("curl"))(
+    "says what the host answered when a download fails, and leaves the folder as it was",
+    async () => {
+      answers = { "lunamill-linux-x64": { status: 503 } };
+      const r = await install({ holds: "0.2.0", tools: ["curl", SUMMERS[0]!] });
 
-    expect(r.code).toBe(1);
-    expect(r.stderr).toBe(
-      "✗ Lunamill 0.3.0 could not be downloaded: 127.0.0.1 answered 503. Run the install again.\n",
-    );
-    expect(readdirSync(r.dir)).toEqual(["lunamill"]);
-    expect(r.version()).toBe("0.2.0");
-  });
+      expect(r.code).toBe(1);
+      expect(r.stderr).toBe(
+        "✗ Lunamill 0.3.0 could not be downloaded: 127.0.0.1 answered 503. Run the install again.\n",
+      );
+      expect(readdirSync(r.dir)).toEqual(["lunamill"]);
+      expect(r.version()).toBe("0.2.0");
+    },
+  );
 
-  it("gives the download tool's own reason when no host answered", async () => {
-    const r = await install({
-      tools: ["curl", SUMMERS[0]!],
-      env: { LUNAMILL_DOWNLOAD_URL: "http://127.0.0.1:1/v0.3.0" },
-    });
+  it.skipIf(!FETCHERS.includes("curl"))(
+    "gives the download tool's own reason when no host answered",
+    async () => {
+      const r = await install({
+        tools: ["curl", SUMMERS[0]!],
+        env: { LUNAMILL_DOWNLOAD_URL: "http://127.0.0.1:1/v0.3.0" },
+      });
 
-    expect(r.code).toBe(1);
-    expect(r.stderr).toMatch(
-      /^✗ Lunamill 0\.3\.0 could not be downloaded: [^\n]*connect[^\n]*\. Run the install again\.\n$/i,
-    );
-    expect(r.stderr).not.toContain("answered");
-    expect(existsSync(r.dir)).toBe(false);
-  });
+      expect(r.code).toBe(1);
+      expect(r.stderr).toMatch(
+        /^✗ Lunamill 0\.3\.0 could not be downloaded: [^\n]*connect[^\n]*\. Run the install again\.\n$/i,
+      );
+      expect(r.stderr).not.toContain("answered");
+      expect(existsSync(r.dir)).toBe(false);
+    },
+  );
 
   it("leaves the old one working when a download stops partway", async () => {
     answers = { "lunamill-linux-x64": { stop: true } };

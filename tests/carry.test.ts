@@ -3,7 +3,7 @@
 import { mkdtempSync, rmSync, statSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { carryOut, commandFor, liveDownload, run } from "../bin/carry.js";
 
 const FILE = "/home/sam/.cache/lunamill/versions/0.2.0/lunamill";
@@ -176,24 +176,34 @@ describe("run", () => {
 });
 
 describe("liveDownload", () => {
-  it("hashes with SHA-256 and writes a file that can be run", () => {
-    const dir = mkdtempSync(join(tmpdir(), "lunamill-carry-"));
-    try {
-      const d = liveDownload();
-      expect(d.sha256(new TextEncoder().encode("abc"))).toBe(
-        "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
-      );
-      d.mkdir(join(dir, "a", "b"));
-      d.write(join(dir, "a", "b", "file"), new Uint8Array([1]));
-      d.rename(join(dir, "a", "b", "file"), join(dir, "a", "b", "lunamill"));
-      expect(d.exists(join(dir, "a", "b", "lunamill"))).toBe(true);
-      expect(statSync(join(dir, "a", "b", "lunamill")).mode & 0o111).toBe(
-        0o111,
-      );
-      d.remove(join(dir, "a", "b", "lunamill"));
-      expect(d.exists(join(dir, "a", "b", "lunamill"))).toBe(false);
-    } finally {
-      rmSync(dir, { recursive: true, force: true });
-    }
+  let dir = "";
+  beforeEach(() => {
+    dir = mkdtempSync(join(tmpdir(), "lunamill-carry-"));
+  });
+  afterEach(() => rmSync(dir, { recursive: true, force: true }));
+
+  it("hashes with SHA-256", () => {
+    expect(liveDownload().sha256(new TextEncoder().encode("abc"))).toBe(
+      "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad",
+    );
+  });
+
+  it("writes a file that can be run, in a folder it makes, and moves it into place", () => {
+    const d = liveDownload();
+    d.mkdir(join(dir, "a", "b"));
+    d.write(join(dir, "a", "b", "file"), new Uint8Array([1]));
+    d.rename(join(dir, "a", "b", "file"), join(dir, "a", "b", "lunamill"));
+
+    expect(d.exists(join(dir, "a", "b", "file"))).toBe(false);
+    expect(statSync(join(dir, "a", "b", "lunamill")).mode & 0o111).toBe(0o111);
+  });
+
+  it("removes a file, and does not mind one that is gone", () => {
+    const d = liveDownload();
+    d.write(join(dir, "file"), new Uint8Array([1]));
+    d.remove(join(dir, "file"));
+    d.remove(join(dir, "file"));
+
+    expect(d.exists(join(dir, "file"))).toBe(false);
   });
 });

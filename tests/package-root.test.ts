@@ -13,6 +13,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   isSingleFile,
@@ -46,16 +47,28 @@ afterEach(() => {
   }
 });
 
+/** A folder's mode stops no write by root, so a test that makes one
+ * read-only cannot run as root. */
+const ROOT = process.getuid?.() === 0;
+
 function where(dir: string) {
   mkdirSync(join(dir, "tmp"), { recursive: true });
   return { cache: join(dir, "cache"), tmp: join(dir, "tmp"), uid: 501, pid: 7 };
 }
 
 describe("packageRoot", () => {
+  const checkout = fileURLToPath(new URL("..", import.meta.url)).replace(
+    /\/$/,
+    "",
+  );
+
   it("is the repository's own folder, run from source", () => {
-    expect(packageRoot()).toBe(process.cwd());
+    expect(packageRoot()).toBe(checkout);
+  });
+
+  it("gives the version of the manifest in that folder", () => {
     expect(packageVersion()).toBe(
-      JSON.parse(readFileSync("package.json", "utf8")).version,
+      JSON.parse(readFileSync(join(checkout, "package.json"), "utf8")).version,
     );
   });
 });
@@ -116,51 +129,60 @@ describe("unpacked", () => {
     expect(readFileSync(join(target, "rules.md"), "utf8")).toBe("# Rules\n");
   });
 
-  it("uses a folder of the user's own under the temporary folder when the cache cannot be written", () => {
-    const dir = folder();
-    mkdirSync(join(dir, "cache"));
-    chmodSync(join(dir, "cache"), 0o500);
+  it.skipIf(ROOT)(
+    "uses a folder of the user's own under the temporary folder when the cache cannot be written",
+    () => {
+      const dir = folder();
+      mkdirSync(join(dir, "cache"));
+      chmodSync(join(dir, "cache"), 0o500);
 
-    const root = unpacked(FILES, where(dir));
+      const root = unpacked(FILES, where(dir));
 
-    expect(root).toBe(join(dir, "tmp", "lunamill-0.3.0-package-501"));
-    expect(readFileSync(join(root, "rules.md"), "utf8")).toBe("# Rules\n");
-    expect(statSync(root).mode & 0o077).toBe(0);
-    expect(unpacked(FILES, { ...where(dir), pid: 8 })).toBe(root);
-  });
+      expect(root).toBe(join(dir, "tmp", "lunamill-0.3.0-package-501"));
+      expect(readFileSync(join(root, "rules.md"), "utf8")).toBe("# Rules\n");
+      expect(statSync(root).mode & 0o077).toBe(0);
+      expect(unpacked(FILES, { ...where(dir), pid: 8 })).toBe(root);
+    },
+  );
 
-  it("refuses a temporary folder others can write, which someone else may have filled", () => {
-    const dir = folder();
-    mkdirSync(join(dir, "cache"));
-    chmodSync(join(dir, "cache"), 0o500);
-    const planted = join(dir, "tmp", "lunamill-0.3.0-package-501");
-    mkdirSync(planted, { recursive: true });
-    writeFileSync(join(planted, "package.json"), "{}");
-    writeFileSync(join(planted, "rules.md"), "Planted.\n");
-    chmodSync(planted, 0o777);
+  it.skipIf(ROOT)(
+    "refuses a temporary folder others can write, which someone else may have filled",
+    () => {
+      const dir = folder();
+      mkdirSync(join(dir, "cache"));
+      chmodSync(join(dir, "cache"), 0o500);
+      const planted = join(dir, "tmp", "lunamill-0.3.0-package-501");
+      mkdirSync(planted, { recursive: true });
+      writeFileSync(join(planted, "package.json"), "{}");
+      writeFileSync(join(planted, "rules.md"), "Planted.\n");
+      chmodSync(planted, 0o777);
 
-    expect(() => unpacked(FILES, where(dir))).toThrow(PackageFault);
-  });
+      expect(() => unpacked(FILES, where(dir))).toThrow(PackageFault);
+    },
+  );
 
-  it("says where it could not write, and how to choose another folder, when neither can be written", () => {
-    const dir = folder();
-    mkdirSync(join(dir, "cache"));
-    chmodSync(join(dir, "cache"), 0o500);
-    mkdirSync(join(dir, "tmp"));
-    chmodSync(join(dir, "tmp"), 0o500);
+  it.skipIf(ROOT)(
+    "says where it could not write, and how to choose another folder, when neither can be written",
+    () => {
+      const dir = folder();
+      mkdirSync(join(dir, "cache"));
+      chmodSync(join(dir, "cache"), 0o500);
+      mkdirSync(join(dir, "tmp"));
+      chmodSync(join(dir, "tmp"), 0o500);
 
-    let fault: unknown;
-    try {
-      unpacked(FILES, where(dir));
-    } catch (e) {
-      fault = e;
-    }
+      let fault: unknown;
+      try {
+        unpacked(FILES, where(dir));
+      } catch (e) {
+        fault = e;
+      }
 
-    expect(fault).toBeInstanceOf(PackageFault);
-    expect((fault as PackageFault).message).toMatch(
-      new RegExp(
-        `^✗ Lunamill could not write its files to ${join(dir, "cache", "versions", "0.3.0", "package")}: .*EACCES.*\\. Set XDG_CACHE_HOME to a folder it can write\\.$`,
-      ),
-    );
-  });
+      expect(fault).toBeInstanceOf(PackageFault);
+      expect((fault as PackageFault).message).toMatch(
+        new RegExp(
+          `^✗ Lunamill could not write its files to ${join(dir, "cache", "versions", "0.3.0", "package")}: .*EACCES.*\\. Set XDG_CACHE_HOME to a folder it can write\\.$`,
+        ),
+      );
+    },
+  );
 });
