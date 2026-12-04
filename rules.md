@@ -177,7 +177,7 @@ as on a person's machine, with these differences, and no skill restates
 them.
 
 - **The folder it starts in is the default branch,** with the rules, skills,
-  and settings it follows, and it cannot change it. The branch it works on is
+  and config it follows, and it cannot change it. The branch it works on is
   in `../work`, already checked out. Every command runs there, after
   `cd ../work`, and every change is made there. A file under `.claude/` is
   written by a command, since the file tools refuse it.
@@ -221,7 +221,7 @@ A pull request merges itself only when the merge policy labels it
 `merge-automatic` and every gate passes on its newest commit,
 `Review verdict` included. The agents' own rules always wait for the
 owner. Its `Who merges` status in the checks list says which, and why.
-Where `.claude/lunamill.yaml` lists no file under `merge.automatic.allow`, the
+Where `.lunamill/config.yaml` lists no file under `merge.automatic.allow`, the
 merge policy does not run: no pull request gets either label or a `Who merges`
 status, and every one waits for the owner, so wherever these rules or a
 skill name them, read it as "waits for the owner".
@@ -348,11 +348,11 @@ as the `lunamill guard ticket-text` command describes.
 ## Changing the process
 
 Lunamill's skills, agents, rules, and review instructions under
-`.claude/` and `.github/` are copies, and its two workflow files are
-written from the settings, all by `lunamill sync` from Lunamill's
+`.claude/`, `.lunamill/`, and `.github/` are copies, and its two workflow
+files are written from the config, all by `lunamill sync` from Lunamill's
 package. Change the source in the package, run `lunamill sync`, and commit
 both: the gate and CI fail when a file differs from what `sync` writes
-from its source and the settings.
+from its source and the config.
 
 A rule written for the change in front of its author can be wrong for
 every other kind. Once, the step that adds the `spec` label kept adding
@@ -360,13 +360,13 @@ it to small changes after the table that defines the label stopped, and
 "content is never small" would have sent a typo fix through two reviewer
 agents. So a change to `CLAUDE.md`, this file, a skill, an agent,
 `.github/lunamill-review.md`, `.github/review-notes.md`, a workflow,
-`openspec/config.yaml`, the settings in `.claude/lunamill.yaml`, or the
+`openspec/config.yaml`, the config in `.lunamill/config.yaml`, or the
 code that decides what runs and who merges (Lunamill's own commands,
 and the scripts "Changing the process: this
 repository" in `CLAUDE.md` names)
 that alters what triggers a step, who runs or when,
 is traced with the `lunamill-trace` skill before its pull request is
-marked ready: a fresh agent walks each kind in `.claude/change-types.md`
+marked ready: a fresh agent walks each kind in `.lunamill/change-types.md`
 through the rules as they will stand, and reports a kind that got heavier,
 lighter, or ambiguous, and any two rules that now disagree. Fix what holds
 up. A change to wording alone needs no trace.

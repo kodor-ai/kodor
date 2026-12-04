@@ -50,7 +50,7 @@ reviewer, reads a changed page as that reader.
 - **A feature page** (each page under `docs/reviews/` and `docs/cloud/`,
   and the board and specs pages) takes its `##` headings from this list,
   in this order: What you get; What it needs; Turn it on; How it works;
-  Its settings; When something goes wrong; Integrations. Its own sections
+  Its config; When something goes wrong; Integrations. Its own sections
   are `###` under them.
 - **An integration page** takes its `##` headings from: What Lunamill uses
   it for; You need; Set it up; What setup adds; Tokens and secrets; What
@@ -133,8 +133,8 @@ a `/`.
   its slash command, not only words to say to a session. The one table of
   each coding agent's form is on the Integrations overview.
 - **A setting links to its entry on its page under
-  `docs/reference/settings/` where a page first names it,** such as
-  `reference/settings/tickets.md#ticketsfields`. A test fails on one that
+  `docs/reference/config/` where a page first names it,** such as
+  `reference/config/tickets.md#ticketsfields`. A test fails on one that
   does not.
 - **A page says what is built.** Anything not built carries the _Planned_
   mark where it is used, linked to "What is built" in

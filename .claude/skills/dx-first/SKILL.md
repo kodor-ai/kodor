@@ -6,7 +6,7 @@ description: Draft what a developer types and sees, as command transcripts, file
 # Drafting the developer experience first
 
 A Lunamill user meets a feature as the commands they type, what those
-commands print, the settings and files they read and write, and the docs
+commands print, the config and files they read and write, and the docs
 page that tells them how. This skill drafts all of that before any
 requirement is written, settles it with the owner, and saves it into the
 ticket as `## Proposed docs`, so refinement works backwards from the
@@ -73,7 +73,7 @@ and the two refine it. It has:
   on success and on each way it fails or asks something. Each transcript
   follows "A command's output" in `docs/developing.md`, not the rules for
   a page.
-- **Each file the reader writes or reads,** in full: the settings they
+- **Each file the reader writes or reads,** in full: the config they
   paste, and the files the command writes for them.
 - **A Mermaid diagram of each workflow,** such as a first install, an
   update, or a change made by a second person.
@@ -115,7 +115,7 @@ owner, and once agreed open it:
 - a change a user would see gets its own ticket, with
   `lunamill ticket open`;
 - a finding gets one only when the owner asks for it, as "Follow-ups" in
-  `.claude/lunamill/rules.md` says.
+  `.lunamill/rules.md` says.
 
 The draft marks that work _Planned_, naming the ticket, as "Writing for
 Lunamill" says a page marks anything not built. On #29, private

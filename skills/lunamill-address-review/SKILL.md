@@ -128,7 +128,7 @@ approver's. Match with
 ### A run in the cloud
 
 A run in the cloud answers a pull request once and ends ("A session in the
-cloud" in `.claude/lunamill/rules.md`): what its checks found, the threads
+cloud" in `.lunamill/rules.md`): what its checks found, the threads
 its review left, or a person's review. It merges nothing in. What its push
 leads to starts the next answer, on a pull request a build in the cloud
 opened; on any other, the session that opened it, or the owner, works the
@@ -237,7 +237,7 @@ to see whether it follows a pushback of yours.
 - **A review body.** Handle each point in it the same way, and answer it in
   the end comment (section 4); there is no thread to resolve. "Fix 1" is
   the pull request's first follow-up ("Follow-ups" in
-  `.claude/lunamill/rules.md`), in the list at the end of the body
+  `.lunamill/rules.md`), in the list at the end of the body
   `lunamill pr view N --field body` prints. Fix it, say with which commit,
   and leave the list as it is.
 
@@ -281,7 +281,7 @@ check on the head commit has finished, not only the review:
 lunamill pr state N --wait
 ```
 
-In a local session, `lunamill pr watch N` (see `.claude/lunamill/rules.md`) already
+In a local session, `lunamill pr watch N` (see `.lunamill/rules.md`) already
 wakes the session on a failure and when every check has finished, so this
 wait is not needed.
 
@@ -326,12 +326,12 @@ second try is a flake that will fail someone else.
 
 ## 1b. Coverage report
 
-Coverage is run by `lunamill coverage`, from the settings' `commands.coverage`:
+Coverage is run by `lunamill coverage`, from the config's `commands.coverage`:
 it runs the coverage commands the branch's change sets off, each in its
 folder, and prints each line the branch changed that no test covers.
 
 **Skip this whole section when it prints `- No coverage command`,** a
-coverage service's checks included: the settings name no coverage command,
+coverage service's checks included: the config names no coverage command,
 so there are no lines to judge. A repository that reports to a coverage service sets
 `commands.coverage` to get its verdicts.
 
@@ -358,7 +358,7 @@ lunamill coverage
 ```
 
 which prints each uncovered (`MISS`) or partly covered (`PART`) line in the
-branch's diff. When the settings run coverage by folder, it runs only the
+branch's diff. When the config runs coverage by folder, it runs only the
 folders the change touches, and `Coverage ran: nothing it covers changed.`
 means no line of the change is in a report: there is nothing to judge,
 whatever a coverage service fed by CI's full run says. Otherwise its total
@@ -383,7 +383,7 @@ Each line gets a verdict, as a review finding does:
 "It's only a few lines" is not a reason. Neither is the percentage: the bar
 is whether a regression would go unnoticed, not the number.
 
-**On a small change** ("Small changes" in `.claude/lunamill/rules.md`),
+**On a small change** ("Small changes" in `.lunamill/rules.md`),
 list the uncovered lines with one verdict for them all, **fine as-is: a
 small change**, and ask for no test: the tests the small path gives the
 change, such as the one that reproduces a bug's defect, stand. This is
@@ -438,7 +438,7 @@ a rejection, not a puzzle to work around.
   the real corpus, and the output should be unchanged unless the fix was
   meant to change it.
 - Then run the gate, `lunamill gate`: the commands the
-  settings list under `commands.gate`, such as a formatter, a type or
+  config lists under `commands.gate`, such as a formatter, a type or
   static check, a linter, and the tests. Do not invent a gate, and do not
   skip one.
 
@@ -562,7 +562,7 @@ resolving the escalated threads is theirs too.
 ## 7. Three strikes on one unit
 
 The three-strikes rule, "Stepping back from a rabbit hole" in
-`.claude/lunamill/rules.md`, applies here too: when one
+`.lunamill/rules.md`, applies here too: when one
 function or file has taken three or more rounds of corrective work for the
 same class of defect, stop and write the comparison it asks for before fixing
 again. Add whether the tests are good enough to make a swap verifiable.

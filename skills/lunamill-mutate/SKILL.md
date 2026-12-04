@@ -19,7 +19,7 @@ the **source** (never the test) that removes that behavior:
 - return a constant: `return true`, `return []`, `return null`
 - skip a call: `cleanup()`, `setState(x)`, `focus()`
 
-One mutation per behavior, except where "Small changes" in `.claude/lunamill/rules.md`
+One mutation per behavior, except where "Small changes" in `.lunamill/rules.md`
 says otherwise. A mutation that leaves the code
 not compiling proves nothing; choose another.
 
@@ -64,7 +64,7 @@ for (const [path, old, replacement, test] of MUTATIONS) {
 }
 ```
 
-`lunamill test-one` runs the settings' own command for one test file,
+`lunamill test-one` runs the config's own command for one test file,
 `commands.test-one`, the one for the file's folder where it lists several. For a coverage-instrumented runner, disable coverage
 for speed. For an end-to-end spec, run `lunamill end-to-end` in its place,
 and rebuild before each run if the tests run against a build.

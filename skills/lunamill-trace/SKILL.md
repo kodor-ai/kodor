@@ -14,7 +14,7 @@ ready.
 
 ## 1. Read the kinds of change
 
-The kinds are in `.claude/change-types.md`, one row each with a real
+The kinds are in `.lunamill/change-types.md`, one row each with a real
 example.
 
 **When the file is missing,** start no agent. The pull request is not
@@ -24,10 +24,10 @@ the file, and show its shape there, for the owner to write:
 ```markdown
 # Change types
 
-| Kind                                               | Example                                  |
-| -------------------------------------------------- | ---------------------------------------- |
-| A small bug fix with no change to what a user sees | the guard passing an empty settings file |
-| Docs only                                          | the quick start's install line           |
+| Kind                                               | Example                                |
+| -------------------------------------------------- | -------------------------------------- |
+| A small bug fix with no change to what a user sees | the guard passing an empty config file |
+| Docs only                                          | the quick start's install line         |
 ```
 
 Each kind names a change the repository really gets, and each example is
@@ -55,7 +55,7 @@ unless the pull request says otherwise. Start one
 > `git diff BASE...BRANCH`, then read the rules, skills, and agents as the
 > branch leaves them, starting from `CLAUDE.md` and what it imports.
 >
-> For each kind of change in `.claude/change-types.md`, trace that kind's
+> For each kind of change in `.lunamill/change-types.md`, trace that kind's
 > example through the process as it now stands, from the ticket to the
 > merge: which steps it takes, which reviewers read it, and who merges it.
 > Then do the same on BASE, and compare.

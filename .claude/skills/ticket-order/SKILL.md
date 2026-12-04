@@ -63,7 +63,7 @@ lunamill ticket view M
 
 A ticket waits on another when building it first would break it, or
 would mean redoing work, as "Issues that wait on another" in
-`.claude/lunamill/rules.md` says. Touching the same file is not one: that
+`.lunamill/rules.md` says. Touching the same file is not one: that
 is a merge conflict, and the conflict sweep resolves those. Read the code
 a ticket would change when its text alone does not settle it.
 
@@ -97,7 +97,7 @@ lunamill ticket block N --by M     # or: unblock N --by M
 The reason is one line: "#N waits on #M: reason." or "#N no longer waits
 on #M: reason." When this session opened either ticket, the reason goes
 in that ticket's body, as "Issues that wait on another" in
-`.claude/lunamill/rules.md` asks of whoever opens an issue: under
+`.lunamill/rules.md` asks of whoever opens an issue: under
 `## Decisions` when it has one, and otherwise as a line at the end.
 Otherwise it is a comment on the waiting ticket, and the body is left
 alone, since the owner may already have approved it:

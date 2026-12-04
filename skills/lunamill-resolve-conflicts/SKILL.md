@@ -21,7 +21,7 @@ The default branch's name is what `lunamill default-branch`
 prints. The commands below write it as DEFAULT.
 
 Asked to resolve the conflicts on one pull request N, as every run in the
-cloud is ("A session in the cloud" in `.claude/lunamill/rules.md`), a session
+cloud is ("A session in the cloud" in `.lunamill/rules.md`), a session
 skips the sweep: it checks the stop marker and that the sweep's queue admits the pull
 request, as "A conflict with the default branch" says, and runs that section for N.
 However that section ends, this line then marks where this skill's work
@@ -41,7 +41,7 @@ run in the cloud for each pull request steps 1 to 3 find. A session asked to
 run the whole sweep works them one by one. It finds every pull request that conflicts with
 the default branch and sends each through "A conflict with the default branch" and then its review.
 
-Before it lists the queue, the sweep checks that the settings name a gate:
+Before it lists the queue, the sweep checks that the config names a gate:
 
 ```bash
 lunamill config get commands.gate
@@ -177,11 +177,11 @@ area" in `CLAUDE.md`).
   line on one side and a real change on the other is not a contradiction:
   apply both. In content, that includes sweeps such as the serial
   comma.
-- **`.claude/lunamill.lock`, first:** it is never merged by hand. Resolve
-  `.claude/lunamill.yaml` and `.claude/lunamill.choices.yaml`, take either
+- **`.lunamill/config.lock`, first:** it is never merged by hand. Resolve
+  `.lunamill/config.yaml` and `.lunamill/choices.yaml`, take either
   side's lock, and run `lunamill sync`, which writes it
   from them. Do it before anything else that runs `lunamill`: every command
-  but the sync reads its settings from the lock, and stops while it is
+  but the sync reads its config from the lock, and stops while it is
   conflicted or stale.
 - **A lock file `commands.relock` regenerates:** resolve the manifest
   it is generated from first, then take the default branch's copy of the

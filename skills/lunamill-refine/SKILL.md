@@ -37,7 +37,7 @@ have yet.
 Never remove `spec` once it is there, and never add it back to an issue
 the owner removed it from: both skills act through the owner's GitHub
 account, so a label already decided is the owner's call. See "Spec track"
-in `.claude/lunamill/rules.md`. The `spec` label is used whatever
+in `.lunamill/rules.md`. The `spec` label is used whatever
 `lunamill config get specs` prints: a spec tool only keeps
 a copy of the Spec in the repository, and the issue holds it either way.
 
@@ -137,7 +137,7 @@ assumption, or "n/a", never silently skipped.
 - **Guardrails.** The guardrails `CLAUDE.md` and the files it imports set
   on what the change may say or do.
 - **On a website only,** which is when
-  `lunamill config get site` prints the site's settings
+  `lunamill config get site` prints the site's config
   and not an error:
   - **Voice.** Copy that speaks for the owner, such as a promise or a
     thank-you, surfaced for sign-off.
@@ -158,7 +158,7 @@ assumption, or "n/a", never silently skipped.
 - **Owner-only steps.** Creating an account, a form, or a key. Say plainly
   that the build waits on it, and ask for the value it produces.
 - **Track.** Would a user see new or altered behavior, in a change
-  that is not small ("Small changes" in `.claude/lunamill/rules.md`)? If so,
+  that is not small ("Small changes" in `.lunamill/rules.md`)? If so,
   and the issue has no `spec` label and never had one
   (`lunamill ticket label N --was-removed spec` prints
   `no`), add it now with `lunamill ticket label N --add spec` and say so. Small changes, copy,
@@ -282,7 +282,7 @@ track.
   the owner has given it, and anything else the build cannot start without.
   The build order, in both directions: which open issue this one waits on,
   and which open issue waits on this one. Each must meet the blocking test
-  in "Issues that wait on another" in `.claude/lunamill/rules.md`; touching the same file
+  in "Issues that wait on another" in `.lunamill/rules.md`; touching the same file
   does not.
 
 **Tasks**, for §5, in this shape, which a spec tool's tasks file takes as
@@ -312,7 +312,7 @@ decision in them.
 
 **A change to the look gets a mockup; an invisible change gets none.**
 A small change gets none either; how it shows its choices is "Small
-changes" in `.claude/lunamill/rules.md`.
+changes" in `.lunamill/rules.md`.
 When a Decision changes what a user sees, invoke the mockups skill,
 the one `lunamill plugins mockups` prints, with the
 Skill tool to make the mockup, rather than working from memory of it,
@@ -404,7 +404,7 @@ change the draft and write it again.
 
 Record each build order from step 2's Dependencies as a blocked-by
 relationship when the body is written, with the commands in "Issues that
-wait on another" in `.claude/lunamill/rules.md`, and put the reason under this issue's
+wait on another" in `.lunamill/rules.md`, and put the reason under this issue's
 Decisions. When this issue waits on M, record it with N = this issue.
 When another open issue B waits on this one, record it on B, with N = B
 and M = this issue, and leave B's body alone: the owner may already have
@@ -479,7 +479,7 @@ the look changes: no "## For the builder".
 ## 5. Check it reads as buildable
 
 Skip this step for a small change ("Small changes" in
-`.claude/lunamill/rules.md`), and for content `CLAUDE.md` gives its own path by
+`.lunamill/rules.md`), and for content `CLAUDE.md` gives its own path by
 what changed in it.
 
 Otherwise run the `lunamill-ticket-readiness` agent on the issue, naming the
