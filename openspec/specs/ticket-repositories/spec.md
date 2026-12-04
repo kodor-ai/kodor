@@ -26,11 +26,11 @@ Lunamill SHALL behave as this line says: When it runs on a ticket with no such s
 
 ### Requirement: A repository set up
 
-Lunamill SHALL behave as this line says: When a repository's default branch has a `.claude/lunamill.lock` whose `settings.tickets.fields` has a `repositories` key, its line is `✓ acme/api   set up`, the names padded to one width.
+Lunamill SHALL behave as this line says: When a repository's default branch has a `.lunamill/config.lock` whose `settings.tickets.fields` has a `repositories` key, its line is `✓ acme/api   set up`, the names padded to one width.
 
 #### Scenario: A repository set up
 
-- **WHEN** a repository's default branch has a `.claude/lunamill.lock` whose `settings.tickets.fields` has a `repositories` key
+- **WHEN** a repository's default branch has a `.lunamill/config.lock` whose `settings.tickets.fields` has a `repositories` key
 - **THEN** its line is `✓ acme/api   set up`, the names padded to one width.
 
 ### Requirement: A repository not set up

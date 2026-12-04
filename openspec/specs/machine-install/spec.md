@@ -8,11 +8,11 @@ The one install of Lunamill on a machine: how the `lunamill` command runs the ve
 
 ### Requirement: The version a repository names
 
-Lunamill SHALL behave as this line says: When `lunamill` runs in a repository whose `.claude/lunamill.lock` names a version, it runs that version: its own code when that is the one installed on the machine, and otherwise a copy under `~/.cache/lunamill/`.
+Lunamill SHALL behave as this line says: When `lunamill` runs in a repository whose `.lunamill/config.lock` names a version, it runs that version: its own code when that is the one installed on the machine, and otherwise a copy under `~/.cache/lunamill/`.
 
 #### Scenario: The version a repository names
 
-- **WHEN** `lunamill` runs in a repository whose `.claude/lunamill.lock` names a version
+- **WHEN** `lunamill` runs in a repository whose `.lunamill/config.lock` names a version
 - **THEN** it runs that version: its own code when that is the one installed on the machine, and otherwise a copy under `~/.cache/lunamill/`.
 
 ### Requirement: Downloading a version
@@ -62,11 +62,11 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 
 ### Requirement: A version is downloaded once
 
-Lunamill SHALL behave as this line says: When a repository's `.claude/lunamill.lock` names a version not downloaded yet, `lunamill` downloads `@lunamill-ai/lunamill` at that version into `$XDG_CACHE_HOME/lunamill/`, or `~/.cache/lunamill/` when it is not set, and prints `Downloading Lunamill VERSION, which this repository names. This happens once.`
+Lunamill SHALL behave as this line says: When a repository's `.lunamill/config.lock` names a version not downloaded yet, `lunamill` downloads `@lunamill-ai/lunamill` at that version into `$XDG_CACHE_HOME/lunamill/`, or `~/.cache/lunamill/` when it is not set, and prints `Downloading Lunamill VERSION, which this repository names. This happens once.`
 
 #### Scenario: A version is downloaded once
 
-- **WHEN** a repository's `.claude/lunamill.lock` names a version not downloaded yet
+- **WHEN** a repository's `.lunamill/config.lock` names a version not downloaded yet
 - **THEN** `lunamill` downloads `@lunamill-ai/lunamill` at that version into `$XDG_CACHE_HOME/lunamill/`, or `~/.cache/lunamill/` when it is not set, and prints `Downloading Lunamill VERSION, which this repository names. This happens once.`
 
 ### Requirement: LUNAMILL_VERSION runs a release
@@ -86,3 +86,12 @@ Lunamill SHALL behave as this line says: When a session's hook runs on a machine
 
 - **WHEN** a session's hook runs on a machine without `lunamill`
 - **THEN** it prints `lunamill is not installed on this machine. Install it once: npm install -g @lunamill-ai/lunamill`.
+
+### Requirement: The launcher reads the old lock
+
+Lunamill SHALL behave as this line says: When `lunamill` runs in a repository with no `.lunamill/config.lock`, it runs the version `.claude/lunamill.lock` names, as it runs the one `.lunamill/config.lock` names, and its fault for a version that is not a release names the file it read: `✗ FILE names Lunamill VERSION, which is not a release. Run: lunamill update`.
+
+#### Scenario: The launcher reads the old lock
+
+- **WHEN** `lunamill` runs in a repository with no `.lunamill/config.lock`
+- **THEN** It runs the version `.claude/lunamill.lock` names, as it runs the one `.lunamill/config.lock` names, and its fault for a version that is not a release names the file it read: `✗ FILE names Lunamill VERSION, which is not a release. Run: lunamill update`.

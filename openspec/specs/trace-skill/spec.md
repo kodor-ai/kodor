@@ -17,12 +17,12 @@ Lunamill SHALL behave as this line says: When `lunamill sync` runs, it writes `.
 
 ### Requirement: The trace starts one fresh agent
 
-Lunamill SHALL behave as this line says: When the skill runs on a branch, it starts one fresh agent, giving it only the branch, its base, and `.claude/change-types.md`, to trace each kind of change in that file through the rules, skills, and agents as the branch leaves them.
+Lunamill SHALL behave as this line says: When the skill runs on a branch, it starts one fresh agent, giving it only the branch, its base, and `.lunamill/change-types.md`, to trace each kind of change in that file through the rules, skills, and agents as the branch leaves them.
 
 #### Scenario: The trace starts one fresh agent
 
 - **WHEN** the skill runs on a branch
-- **THEN** it starts one fresh agent, giving it only the branch, its base, and `.claude/change-types.md`, to trace each kind of change in that file through the rules, skills, and agents as the branch leaves them.
+- **THEN** it starts one fresh agent, giving it only the branch, its base, and `.lunamill/change-types.md`, to trace each kind of change in that file through the rules, skills, and agents as the branch leaves them.
 
 ### Requirement: The trace report
 
@@ -44,11 +44,11 @@ Lunamill SHALL behave as this line says: When the branch has an open pull reques
 
 ### Requirement: No change-types file
 
-Lunamill SHALL behave as this line says: When `.claude/change-types.md` is missing, it starts no agent, says so, and shows the file's shape: a table of kinds, each with a real example.
+Lunamill SHALL behave as this line says: When `.lunamill/change-types.md` is missing, it starts no agent, says so, and shows the file's shape: a table of kinds, each with a real example.
 
 #### Scenario: No change-types file
 
-- **WHEN** `.claude/change-types.md` is missing
+- **WHEN** `.lunamill/change-types.md` is missing
 - **THEN** it starts no agent, says so, and shows the file's shape: a table of kinds, each with a real example.
 
 ### Requirement: The rules call the trace
