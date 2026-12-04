@@ -151,15 +151,17 @@ jobs:
 
       # npm's CDN caches the full metadata `npm view` reads, the version list
       # `npm install` reads, and the tarball apart, and each can lag the
-      # others by minutes. The image's install needs the last two, so the
-      # list is asked for with the Accept header npm install sends.
+      # others by minutes. The image's install needs the last two, so each is
+      # asked for at the URL, and the list with the Accept header, npm
+      # install uses: `%2f` in the list's, `/` in the tarball's.
       - name: Wait for the version on npm
         run: |
-          url=https://registry.npmjs.org/@lunamill-ai/lunamill
+          list=https://registry.npmjs.org/@lunamill-ai%2flunamill
+          tarball="https://registry.npmjs.org/@lunamill-ai/lunamill/-/lunamill-$VERSION.tgz"
           accept='application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*'
           for _ in $(seq 1 90); do
-            case "$(curl -fs -H "Accept: $accept" "$url")" in
-              *"\"$VERSION\":"*) curl -fs -o /dev/null "$url/-/lunamill-$VERSION.tgz" && exit 0 ;;
+            case "$(curl -fs -H "Accept: $accept" "$list")" in
+              *"\"$VERSION\":"*) curl -fs -o /dev/null "$tarball" && exit 0 ;;
             esac
             sleep 10
           done

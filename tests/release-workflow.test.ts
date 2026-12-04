@@ -253,8 +253,9 @@ describe("the poller's image", () => {
   });
 
   describe("waits until npm serves what npm install reads", () => {
-    const metadata = "https://registry.npmjs.org/@lunamill-ai/lunamill";
-    const tarball = `${metadata}/-/lunamill-0.2.0.tgz`;
+    const metadata = "https://registry.npmjs.org/@lunamill-ai%2flunamill";
+    const tarball =
+      "https://registry.npmjs.org/@lunamill-ai/lunamill/-/lunamill-0.2.0.tgz";
 
     /** Runs the wait with npm's registry serving the version list without
      * 0.2.0 for the first `listedAfter` requests for it, and failing the
