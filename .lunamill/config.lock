@@ -1,5 +1,5 @@
 # Written by `lunamill sync`: Lunamill's version, the presets, the
-# settings in effect, and the files it wrote. Do not edit.
+# config in effect, and the files it wrote. Do not edit.
 version: 0.0.0-development
 presets:
   - name: lunamill-ai/lunamill-config
@@ -117,7 +117,7 @@ settings:
       commands: []                                                             # default
     approval-policies:
       - name: credentials                                                      # default
-        run: node .claude/approval-policies/credentials/find.mts               # default
+        run: node .lunamill/approval-policies/credentials/find.mts             # default
         agent: lunamill-credentials-reader                                     # default
         files:                                                                 # default
           - "**"                                                               # default
@@ -135,8 +135,8 @@ files:
   - .claude/agents/lunamill-credentials-reader.md
   - .claude/agents/lunamill-test-reviewer.md
   - .claude/agents/lunamill-ticket-readiness.md
-  - .claude/approval-policies/credentials/find.mts
-  - .claude/lunamill/rules.md
+  - .lunamill/approval-policies/credentials/find.mts
+  - .lunamill/rules.md
   - .github/lunamill-review.md
   - .github/workflows/lunamill.yml
   - .github/workflows/lunamill-review.yml

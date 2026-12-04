@@ -1,4 +1,4 @@
-@.claude/lunamill/rules.md
+@.lunamill/rules.md
 
 This repository is Lunamill itself: the npm package
 `@lunamill-ai/lunamill`, its docs, and its tests. It also uses Lunamill on itself, so the skills, agents, rules, and workflows under
