@@ -861,7 +861,7 @@ describe("oldNames", () => {
  * before 0.2.0 kept it. The update page's section on the move names each
  * one, and its table of what goes wrong may quote a line an older Lunamill
  * prints. */
-export function oldPaths(text: string, page: string): string[] {
+function oldPaths(text: string, page: string): string[] {
   const old =
     /\.claude\/(lunamill\.(yaml|lock|choices\.yaml)|lunamill\/|change-types\.md|approval-policies)/;
   const quoted = (line: string) =>

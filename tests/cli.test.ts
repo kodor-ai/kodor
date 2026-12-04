@@ -559,7 +559,12 @@ describe("a checkout an earlier release set up, under .claude/", () => {
       expect(r.stderr.trim()).toBe(MOVED);
       expect(r.stdout).toBe("");
       expect(r.status).toBe(1);
-      expect(readdirSync(repo).sort()).toEqual([".claude", ".git"]);
+      expect(
+        readdirSync(repo, { recursive: true, encoding: "utf8" }).sort(),
+      ).toEqual([".claude", ".claude/lunamill.yaml", ".git"]);
+      expect(readFileSync(join(repo, ".claude/lunamill.yaml"), "utf8")).toBe(
+        "version: 1\nrepository: acme/web\n",
+      );
     },
   );
 });

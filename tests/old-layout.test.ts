@@ -125,6 +125,13 @@ describe("the sync's move", () => {
     expect(existsSync(join(root, ".claude/lunamill"))).toBe(false);
   });
 
+  it("keeps .claude/lunamill/ while it holds a file of the repository's own", () => {
+    const root = repo({ ...OLD, ".claude/lunamill/notes.md": "ours\n" });
+    moveOldLayout(root);
+    expect(read(root, ".claude/lunamill/notes.md")).toBe("ours\n");
+    expect(read(root, ".lunamill/rules.md")).toBe("# Lunamill's rules\n");
+  });
+
   it("moves nothing where both layouts are there", () => {
     const root = repo({ ...OLD, ".lunamill/config.yaml": "version: 1\n" });
     expect(moveOldLayout(root)).toEqual([]);
