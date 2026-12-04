@@ -1184,6 +1184,7 @@ export function githubCodeHost(o: {
     address: (n) => `https://github.com/${o.repository}/pull/${n}`,
     remote: (repository) => ({
       url: `https://github.com/${repository}.git`,
+      ssh: `git@github.com:${repository}.git`,
       host: "github.com",
     }),
     gitToken: () => o.token?.() ?? null,
