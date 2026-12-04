@@ -1,20 +1,15 @@
 # The Release button: run by hand on main, from the Actions tab, with the
 # part of the version to raise. It raises the highest vX.Y.Z tag by that
-# part, runs the whole CI on main's commit, publishes that version to npm,
-# then the poller's image of it to GitHub's container registry, and last
-# tags the commit and creates its GitHub Release. Nothing is committed:
-# package.json on main keeps a placeholder version, and the run writes the
-# real one into its own copy before publishing.
+# part, runs the whole CI on main's commit, builds that version as a single
+# file for each system and processor, checks each on a runner of its own
+# kind, pushes the poller's image of it to GitHub's container registry, and
+# last tags the commit and creates its GitHub Release with the files.
+# Nothing is committed: package.json on main keeps a placeholder version,
+# and the build writes the real one into the files.
 #
-# A run that stops partway has made no tag. Re-running its failed jobs
-# finishes it on the same commit and version, since a re-run keeps the jobs
-# that passed and their outputs.
-#
-# It publishes as this repository's trusted publisher, set on the package's
-# page on npmjs.com for this file's name, so no token is stored. Where that
-# is not set up, the NPM_TOKEN secret is used instead: a granular token that
-# may publish this one package. No provenance is attached, since npm gives
-# it only to a public repository.
+# A run that stops partway has made no tag and no release. Re-running its
+# failed jobs finishes it on the same commit and version, since a re-run
+# keeps the jobs that passed, their outputs, and the files they built.
 name: Release
 
 on:
@@ -77,31 +72,18 @@ jobs:
           echo "version=$version" >> "$GITHUB_OUTPUT"
           echo "previous=$previous" >> "$GITHUB_OUTPUT"
 
-      # npm already has it only when an earlier run published it and then
-      # stopped, and that run is the one to finish, on its own commit.
-      - name: Check npm does not have the version
-        id: unpublished
-        env:
-          VERSION: ${{ steps.next.outputs.version }}
-        run: |
-          if curl -fs -o /dev/null "https://registry.npmjs.org/@lunamill-ai%2flunamill/$VERSION"; then
-            echo "npm already has $VERSION. Re-run the failed jobs of the run that published it. Nothing was published."
-            exit 1
-          fi
-
   ci:
     name: CI on main's commit
     needs: version
     uses: ./.github/workflows/ci.yml
 
-  publish:
-    name: Publish to npm
+  # Bun builds every target from either system; the macOS files are built
+  # where codesign is, since macOS on arm64 runs no file without a signature.
+  build-linux:
+    name: Build the Linux files
     needs: [version, ci]
     runs-on: ubuntu-latest
     timeout-minutes: 15
-    permissions:
-      contents: read
-      id-token: write
     env:
       VERSION: ${{ needs.version.outputs.version }}
     steps:
@@ -112,34 +94,168 @@ jobs:
         uses: actions/setup-node@v7
         with:
           node-version: 22
-          registry-url: https://registry.npmjs.org
+          cache: npm
 
-      # Trusted publishing needs npm 11.5.1 or later; Node 22 ships npm 10.
-      - name: Update npm
-        run: npm install -g npm@11
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
 
       - name: Install dependencies
         run: npm ci
 
-      - name: Set the version in this copy
-        run: npm version "$VERSION" --no-git-tag-version
+      - name: Build
+        run: node scripts/build-binary.mts --version "$VERSION" --targets linux-x64,linux-arm64
 
-      - name: Publish
-        id: publish
+      - name: Hand the files on
+        uses: actions/upload-artifact@v6
+        with:
+          name: built-linux
+          path: build/lunamill-linux-*
+          if-no-files-found: error
+          retention-days: 7
+
+  build-macos:
+    name: Build and sign the macOS files
+    needs: [version, ci]
+    runs-on: macos-latest
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
+        with:
+          bun-version-file: .bun-version
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Build
+        run: node scripts/build-binary.mts --version "$VERSION" --targets darwin-arm64,darwin-x64
+
+      - name: Sign
         run: |
-          if curl -fs -o /dev/null "https://registry.npmjs.org/@lunamill-ai%2flunamill/$VERSION"; then
-            echo "npm already has $VERSION, so it was not published again."
-            exit 0
-          fi
-          npm publish --access public
-        env:
-          NODE_AUTH_TOKEN: ${{ secrets.NPM_TOKEN }}
+          for file in build/lunamill-darwin-*; do
+            codesign --force --sign - "$file"
+          done
+
+      - name: Hand the files on
+        uses: actions/upload-artifact@v6
+        with:
+          name: built-macos
+          path: build/lunamill-darwin-*
+          if-no-files-found: error
+          retention-days: 7
+
+  # The checksums are of the files as they ship, so after signing.
+  collect:
+    name: Write the checksums and the install script
+    needs: [version, build-linux, build-macos]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - name: Take the built files
+        uses: actions/download-artifact@v7
+        with:
+          pattern: built-*
+          path: build
+          merge-multiple: true
+
+      - name: Write SHA256SUMS and install.sh
+        run: node scripts/build-binary.mts --finish --version "$VERSION"
+
+      - name: Hand the release's files on
+        uses: actions/upload-artifact@v6
+        with:
+          name: release-files
+          path: |
+            build/lunamill-darwin-arm64
+            build/lunamill-darwin-x64
+            build/lunamill-linux-arm64
+            build/lunamill-linux-x64
+            build/SHA256SUMS
+            build/install.sh
+          if-no-files-found: error
+          retention-days: 7
+
+  # Each file runs where a person would run it, installed by the script a
+  # person would install it with, before anything is published.
+  check:
+    name: Check ${{ matrix.target }} on its own system
+    needs: [version, collect]
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - runner: ubuntu-latest
+            target: linux-x64
+          - runner: ubuntu-24.04-arm
+            target: linux-arm64
+          - runner: macos-latest
+            target: darwin-arm64
+          - runner: macos-15-intel
+            target: darwin-x64
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 15
+    env:
+      VERSION: ${{ needs.version.outputs.version }}
+      TARGET: ${{ matrix.target }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Take the release's files
+        uses: actions/download-artifact@v7
+        with:
+          name: release-files
+          path: build
+
+      - name: Check the signature
+        if: runner.os == 'macOS'
+        run: codesign --verify "build/lunamill-$TARGET"
+
+      # The script picks this runner's file by itself, and checks it
+      # against SHA256SUMS: one for another system would not run below.
+      - name: Install it with the release's install script
+        run: LUNAMILL_DOWNLOAD_URL="file://$PWD/build" LUNAMILL_INSTALL_DIR="$RUNNER_TEMP/bin" sh build/install.sh
+
+      - name: Run it in an empty repository
+        run: node tests/binary-check.mts --file "$RUNNER_TEMP/bin/lunamill" --version "$VERSION"
 
   image:
     name: Publish the poller's image
-    needs: [version, publish]
+    needs: [version, check]
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 15
     permissions:
       contents: read
       packages: write
@@ -149,24 +265,11 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      # npm's CDN caches the full metadata `npm view` reads, the version list
-      # `npm install` reads, and the tarball apart, and each can lag the
-      # others by minutes. The image's install needs the last two, so each is
-      # asked for at the URL, and the list with the Accept header, npm
-      # install uses: `%2f` in the list's, `/` in the tarball's.
-      - name: Wait for the version on npm
-        run: |
-          list=https://registry.npmjs.org/@lunamill-ai%2flunamill
-          tarball="https://registry.npmjs.org/@lunamill-ai/lunamill/-/lunamill-$VERSION.tgz"
-          accept='application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*'
-          for _ in $(seq 1 90); do
-            case "$(curl -fs -H "Accept: $accept" "$list")" in
-              *"\"$VERSION\":"*) curl -fs -o /dev/null "$tarball" && exit 0 ;;
-            esac
-            sleep 10
-          done
-          echo "npm did not serve $VERSION within fifteen minutes. No image was published."
-          exit 1
+      - name: Take the release's files
+        uses: actions/download-artifact@v7
+        with:
+          name: release-files
+          path: build
 
       - name: Log in to GitHub's container registry
         env:
@@ -175,7 +278,7 @@ jobs:
 
       - name: Build and push
         run: |
-          docker build -f poller.Dockerfile --build-arg VERSION="$VERSION" \
+          docker build -f poller.Dockerfile \
             -t "ghcr.io/lunamill-ai/lunamill-poller:$VERSION" \
             -t "ghcr.io/lunamill-ai/lunamill-poller:latest" .
           docker push "ghcr.io/lunamill-ai/lunamill-poller:$VERSION"
@@ -185,7 +288,7 @@ jobs:
     name: Tag and create the GitHub Release
     needs: [version, image]
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 10
     permissions:
       contents: write
     env:
@@ -194,7 +297,14 @@ jobs:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
       GH_REPO: ${{ github.repository }}
     steps:
+      - name: Take the release's files
+        uses: actions/download-artifact@v7
+        with:
+          name: release-files
+          path: build
+
       # The earlier versions have tags but no GitHub Release, so the notes
       # are given their start rather than left to GitHub.
       - name: Tag and release
-        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes --notes-start-tag "v$PREVIOUS"
+        id: release
+        run: gh release create "v$VERSION" --target "$GITHUB_SHA" --title "v$VERSION" --generate-notes --notes-start-tag "v$PREVIOUS" build/*
