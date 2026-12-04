@@ -24,7 +24,7 @@ describe("embeddedFiles", () => {
     );
   });
 
-  it("holds something of every entry the manifest's files lists, but the Node launcher and the code compiled for Node", () => {
+  it("holds something of every entry the manifest's files lists, but the Node launcher", () => {
     const manifest = JSON.parse(readFileSync("package.json", "utf8"));
     const missing = (manifest.files as string[]).filter(
       (entry) =>
@@ -32,7 +32,7 @@ describe("embeddedFiles", () => {
           (path) => path === entry || path.startsWith(`${entry}/`),
         ),
     );
-    expect(missing).toEqual(["bin", "dist"]);
+    expect(missing).toEqual(["bin"]);
   });
 
   it("holds axe-core's script where a single file's site compare reads it", () => {

@@ -32,9 +32,9 @@ export const TARGETS = [
   "linux-arm64",
   "linux-x64",
 ];
-/** The entries of `files` in package.json a single file has no use for:
- * the Node launcher, and the code compiled for Node. */
-const NOT_EMBEDDED = ["bin", "dist"];
+/** The entry of `files` in package.json a single file has no use for: the
+ * launcher that runs a checkout's source under Node. */
+const NOT_EMBEDDED = ["bin"];
 
 function fail(message: string): never {
   console.error(`✗ ${message}`);

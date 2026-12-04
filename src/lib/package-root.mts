@@ -1,8 +1,8 @@
 // Where Lunamill's own files are: its `package.json`, and the skills,
-// agents, rules, and docs `lunamill sync` copies. Run from source, or from
-// `dist/`, they are in the folder above. A single file, built by
-// `scripts/build-binary.mts`, holds them, and writes them once into the
-// cache, so the rest of the code reads them as files either way.
+// agents, rules, and docs `lunamill sync` copies. Run from source, they are
+// in the folder above. A single file, built by `scripts/build-binary.mts`,
+// holds them, and writes them once into the cache, so the rest of the code
+// reads them as files either way.
 import {
   existsSync,
   lstatSync,
