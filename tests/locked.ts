@@ -21,9 +21,9 @@ export function lockFor(settings: string): string {
   ].join("\n");
 }
 
-/** `.claude/lunamill.yaml` in `repo` with these settings, and its lock. */
+/** `.lunamill/config.yaml` in `repo` with these settings, and its lock. */
 export function writeSettings(repo: string, settings: string) {
-  mkdirSync(join(repo, ".claude"), { recursive: true });
-  writeFileSync(join(repo, ".claude/lunamill.yaml"), settings);
-  writeFileSync(join(repo, ".claude/lunamill.lock"), lockFor(settings));
+  mkdirSync(join(repo, ".lunamill"), { recursive: true });
+  writeFileSync(join(repo, ".lunamill/config.yaml"), settings);
+  writeFileSync(join(repo, ".lunamill/config.lock"), lockFor(settings));
 }

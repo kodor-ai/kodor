@@ -8,7 +8,8 @@
 //      its `package.json` carrying this package's name. So a git worktree
 //      runs its own copy.
 //   2. The version that repository names, in `version:` of its
-//      `.claude/lunamill.lock`, or LUNAMILL_VERSION when that is set: this
+//      `.lunamill/config.lock`, or of `.claude/lunamill.lock`, where
+//      releases before 0.2.0 kept it, or LUNAMILL_VERSION when that is set: this
 //      copy when it is that version, and otherwise the copy of it in the
 //      cache, which the caller downloads the first time.
 //   3. Itself, where no version is named: a repository not set up yet,
@@ -52,13 +53,13 @@ export function chooseEntry(deps) {
   const beside = join(here, "src", "cli.mts");
   const self = { run: exists(beside) ? beside : join(here, "dist", "cli.mjs") };
 
-  const wanted =
-    deps.env.LUNAMILL_VERSION ||
-    (deps.command === "update" || !root ? null : lockVersion(root, deps.read));
+  const locked =
+    deps.command === "update" || !root ? null : lockVersion(root, deps.read);
+  const wanted = deps.env.LUNAMILL_VERSION || locked?.version;
   if (!wanted || wanted === deps.version) return self;
   if (!RELEASE.test(wanted))
     return {
-      fault: `✗ .claude/lunamill.lock names Lunamill ${wanted}, which is not a release. Run: lunamill update`,
+      fault: `✗ ${locked?.file ?? "LUNAMILL_VERSION"} names Lunamill ${wanted}, which is not a release. Run: lunamill update`,
     };
 
   const dir = join(deps.cache, "versions", wanted);
@@ -74,12 +75,17 @@ export function chooseEntry(deps) {
     : { download: { version: wanted, dir, entry } };
 }
 
-/** The version a repository's lock names, or null when it has no lock or
- * the lock names none. Read with a pattern, since the launcher loads no
- * package to parse YAML with. */
+/** The version a repository's lock names, and the lock, or null when it
+ * has no lock or the lock names none. Read with a pattern, since the
+ * launcher loads no package to parse YAML with. */
 function lockVersion(root, read) {
-  const text = read(join(root, ".claude", "lunamill.lock"));
-  return text?.match(/^version: *(\S+) *$/m)?.[1] ?? null;
+  for (const file of [".lunamill/config.lock", ".claude/lunamill.lock"]) {
+    const text = read(join(root, file));
+    if (text === null) continue;
+    const version = text.match(/^version: *(\S+) *$/m)?.[1];
+    return version ? { file, version } : null;
+  }
+  return null;
 }
 
 /** Where lunamill keeps what it downloads: each version of itself, and

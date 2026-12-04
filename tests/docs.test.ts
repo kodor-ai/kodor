@@ -576,7 +576,7 @@ describe("mistaggedTranscripts", () => {
     const page = [
       "```console",
       "$ lunamill sync",
-      "wrote .claude/lunamill.lock",
+      "wrote .lunamill/config.lock",
       "```",
       "",
       "```text",
@@ -839,7 +839,7 @@ describe("oldNames", () => {
 
   it.each([
     "Run `lunamill approval-policies check`.",
-    "It is in `.claude/approval-policies/licenses`.",
+    "It is in `.lunamill/approval-policies/licenses`.",
     "See [PRs that merge themselves](../reviews/auto-merge.md).",
     "Store `LUNAMILL_AUTOMERGE_TOKEN`.",
     "Then `gate`, `before-commit`, and `relock`.",

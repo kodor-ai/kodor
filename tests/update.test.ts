@@ -113,7 +113,7 @@ function update(o: Setup = {}) {
       return {
         code: o.syncCode ?? 0,
         lines: o.synced ?? [
-          "wrote .claude/lunamill.lock",
+          "wrote .lunamill/config.lock",
           "wrote a",
           "deleted b",
         ],
@@ -213,7 +213,7 @@ describe("lunamill update, by hand", () => {
   });
 
   it("counts one file as one, and names no deletion when there was none", async () => {
-    const u = update({ synced: ["wrote .claude/lunamill.lock"] });
+    const u = update({ synced: ["wrote .lunamill/config.lock"] });
     await u.run();
     expect(u.out.at(-1)).toBe(
       "✓ Wrote 1 file. Commit them on a branch and open a pull request.",
@@ -301,7 +301,7 @@ describe("lunamill update, by hand", () => {
     const u = update({ settings: false });
     expect(await u.run()).toBe(1);
     expect(u.out).toEqual([
-      ".claude/lunamill.yaml is missing. Run: lunamill init",
+      ".lunamill/config.yaml is missing. Run: lunamill init",
     ]);
   });
 
@@ -343,7 +343,7 @@ describe("lunamill update --pull-requests", () => {
         "foo/presets//bar",
       ],
       status:
-        " M .claude/lunamill.lock\n M .claude/skills/lunamill-build/SKILL.md\n?? .github/workflows/lunamill.yml\n D .github/workflows/lunamill-check.yml\n",
+        " M .lunamill/config.lock\n M .claude/skills/lunamill-build/SKILL.md\n?? .github/workflows/lunamill.yml\n D .github/workflows/lunamill-check.yml\n",
     });
     expect(await u.run(PR)).toBe(0);
     expect(u.out).toEqual([
@@ -424,7 +424,7 @@ describe("lunamill update --pull-requests", () => {
 
   it("prints the line that names the repository, and opens nothing, when no remote is the settings' repository", async () => {
     const line =
-      "✗ repository: .claude/lunamill.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.";
+      "✗ repository: .lunamill/config.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.";
     const u = update({ remote: new NoRemote(line) });
 
     expect(await u.run(PR)).toBe(1);
@@ -435,7 +435,7 @@ describe("lunamill update --pull-requests", () => {
   it("describes Lunamill's by its versions, each file the sync changed but the lock, and the release's notes", async () => {
     const u = update({
       status:
-        " M .claude/lunamill.lock\n M .claude/skills/lunamill-build/SKILL.md\n?? .github/workflows/lunamill.yml\n D .github/workflows/lunamill-check.yml\n",
+        " M .lunamill/config.lock\n M .claude/skills/lunamill-build/SKILL.md\n?? .github/workflows/lunamill.yml\n D .github/workflows/lunamill-check.yml\n",
     });
     await u.run(PR);
     expect(u.bodies).toEqual([
@@ -587,7 +587,7 @@ describe("lunamill update, where an organization's poller is", () => {
 
   it.each<[string[], "repository" | "poller" | null]>([
     [
-      [".claude/lunamill.yaml", ".github/workflows/lunamill-poller.yml"],
+      [".lunamill/config.yaml", ".github/workflows/lunamill-poller.yml"],
       "repository",
     ],
     [[".github/workflows/lunamill-poller.yml"], "poller"],
@@ -754,7 +754,7 @@ describe("the settings lunamill update reads", () => {
 
   it("reads the settings file as it is now, edited since the last sync", async () => {
     withSettings(`version: 1\nrepository: o/r\n${CODE_HOST_YAML}\n`);
-    appendFileSync(join(repo, ".claude/lunamill.yaml"), "pr-review: true\n");
+    appendFileSync(join(repo, ".lunamill/config.yaml"), "pr-review: true\n");
     const said: string[] = [];
     const settings = await settingsNow(repo, into(said));
     expect(said).toEqual([]);
@@ -777,8 +777,8 @@ describe("the settings lunamill update reads", () => {
     const said: string[] = [];
     expect(await settingsNow(repo, into(said))).toBeNull();
     expect(said.join("\n").split("\n")).toEqual([
-      ".claude/lunamill.yaml: auto-merge: moved to merge.automatic",
-      ".claude/lunamill.yaml: commands.build-setup: moved to commands.before-cloud-session",
+      ".lunamill/config.yaml: auto-merge: moved to merge.automatic",
+      ".lunamill/config.yaml: commands.build-setup: moved to commands.before-cloud-session",
     ]);
   });
 });

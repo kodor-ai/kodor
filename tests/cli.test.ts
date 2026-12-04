@@ -314,9 +314,9 @@ describe("the launcher", () => {
   function repository(version: string) {
     const repo = join(dir, "repo");
     mkdirSync(join(repo, ".git"), { recursive: true });
-    mkdirSync(join(repo, ".claude"));
+    mkdirSync(join(repo, ".lunamill"));
     writeFileSync(
-      join(repo, ".claude/lunamill.lock"),
+      join(repo, ".lunamill/config.lock"),
       `version: ${version}\npresets: []\n`,
     );
     return repo;
@@ -367,7 +367,7 @@ describe("the launcher", () => {
     expect(r.status).toBe(1);
     expect(r.stdout).toBe("");
     expect(r.stderr.trim()).toBe(
-      "✗ .claude/lunamill.lock names Lunamill banana, which is not a release. Run: lunamill update",
+      "✗ .lunamill/config.lock names Lunamill banana, which is not a release. Run: lunamill update",
     );
   });
 
@@ -387,8 +387,8 @@ describe("the launcher", () => {
     const at = repository("banana");
     const lines = (version: string) => {
       writeFileSync(
-        join(at, ".claude/lunamill.lock"),
-        readFileSync(join(at, ".claude/lunamill.lock"), "utf8").replace(
+        join(at, ".lunamill/config.lock"),
+        readFileSync(join(at, ".lunamill/config.lock"), "utf8").replace(
           /banana|9\.9\.9/,
           version,
         ),
@@ -410,7 +410,7 @@ describe("the launcher", () => {
     };
 
     expect(lines("banana")).toEqual([
-      "{bad:✗} .claude/lunamill.lock names Lunamill banana, which is not a release. Run: lunamill update",
+      "{bad:✗} .lunamill/config.lock names Lunamill banana, which is not a release. Run: lunamill update",
     ]);
     expect(lines("9.9.9")).toEqual([
       "{skip:Downloading Lunamill 9.9.9, which this repository names. This happens once.}",
@@ -516,14 +516,14 @@ describe("the commands that ask questions", () => {
     (command) => {
       const cwd = mkdtempSync(join(tmpdir(), "no-terminal-"));
       try {
-        writeFileSync(join(cwd, "CLAUDE.md"), "@.claude/lunamill/rules.md\n");
+        writeFileSync(join(cwd, "CLAUDE.md"), "@.lunamill/rules.md\n");
         const r = factory([command], { cwd, input: "" });
         expect(r.status).toBe(1);
         expect(r.stdout).toBe(
           `lunamill ${command} asks its questions in a terminal: run it in one.\n`,
         );
         expect(readFileSync(join(cwd, "CLAUDE.md"), "utf8")).toBe(
-          "@.claude/lunamill/rules.md\n",
+          "@.lunamill/rules.md\n",
         );
       } finally {
         rmSync(cwd, { recursive: true, force: true });

@@ -189,7 +189,7 @@ export type SuggestDeps = {
 };
 
 const AGAIN_OR_WRITE =
-  "write tickets.columns in .claude/lunamill.yaml yourself.";
+  "write tickets.columns in .lunamill/config.yaml yourself.";
 
 /** The board's columns, as init's first line about them says. */
 export const boardLine = (board: number, columns: readonly string[]) =>

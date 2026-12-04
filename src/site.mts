@@ -484,7 +484,7 @@ async function compare(argv: string[], out: say.Out): Promise<number> {
   const root = repoRoot();
   const settings = await loadSettings();
   if (settings.sites.length === 0)
-    throw new SiteError(".claude/lunamill.yaml: site: not written");
+    throw new SiteError(".lunamill/config.yaml: site: not written");
   const keepRunning = argv.includes("--keep");
   const given = givenUrls(argv);
   const git = gitIn(root);

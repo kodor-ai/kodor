@@ -15,7 +15,7 @@ import { dirname, join } from "node:path";
 import {
   parseSettings,
   repoRoot,
-  SETTINGS_FILE,
+  CONFIG_FILE,
   type Settings,
 } from "./config.mts";
 import { hasCommand, noTerminal } from "./lib/has-command.mts";
@@ -28,6 +28,7 @@ import type {
   Unconfigured,
 } from "./setup.mts";
 import { LOCK } from "./sync.mts";
+import { RULES_FILE } from "./lib/layout.mts";
 import { CHOICES_FILE } from "./preset.mts";
 import { builtOf, inUse, keptBy, TOOLS, type Registry } from "./tools.mts";
 import { PROPERTY } from "./init-org.mts";
@@ -106,10 +107,10 @@ function factoryFiles(root: string): string[] {
           .map((f) => `${dir}/${f}`)
       : [];
   return [
-    SETTINGS_FILE,
+    CONFIG_FILE,
     LOCK,
     CHOICES_FILE,
-    ".claude/lunamill",
+    RULES_FILE,
     ...named(".claude/skills", /^lunamill-/),
     ...named(".claude/agents", /^lunamill-.*\.md$/),
     ...named(".github/workflows", /^lunamill(-.*)?\.yml$/),
@@ -124,7 +125,7 @@ export async function main(_argv: string[], d: RemoveDeps): Promise<number> {
   const first = (r: Record<string, unknown>) => Object.keys(r)[0]!;
   let settings: Settings | null = null;
   let unread: string | null = null;
-  const path = join(d.root, SETTINGS_FILE);
+  const path = join(d.root, CONFIG_FILE);
   if (!existsSync(path)) unread = "there is none";
   else
     try {
@@ -174,7 +175,7 @@ export async function main(_argv: string[], d: RemoveDeps): Promise<number> {
   if (unread !== null)
     d.out(
       say.text(
-        `Could not read ${SETTINGS_FILE}: ${unread}. Naming what ${listed(tools.map((t) => t.label))} leave behind.`,
+        `Could not read ${CONFIG_FILE}: ${unread}. Naming what ${listed(tools.map((t) => t.label))} leave behind.`,
       ),
     );
 

@@ -2,14 +2,11 @@
 // rule lives that a file nothing covers runs every command.
 import { hasPaths, type Command } from "../config.mts";
 import { matchesAny } from "./glob.mts";
+import { CHOICES_FILE, CONFIG_FILE, LOCK_FILE } from "./layout.mts";
 import { runsOf, setsOff, type Run } from "./paths.mts";
 
 /** The settings files: a change to one can add or change any command. */
-export const SETTINGS_PATHS = [
-  ".claude/lunamill.yaml",
-  ".claude/lunamill.lock",
-  ".claude/lunamill.choices.yaml",
-];
+export const SETTINGS_PATHS = [CONFIG_FILE, LOCK_FILE, CHOICES_FILE];
 
 /** Why every command runs, when they all do. */
 export type Everything =

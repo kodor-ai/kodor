@@ -1,5 +1,5 @@
 // Presets: folders of settings, agents, and skills, each in a repository
-// on the code host, that several repositories share. `.claude/lunamill.yaml`
+// on the code host, that several repositories share. `.lunamill/config.yaml`
 // names them under `presets`, and the lock pins each to one commit, with
 // its settings and a hash of each file it ships. `lunamill sync` combines
 // Lunamill's defaults, each preset in the order listed, and the
@@ -18,7 +18,7 @@ import {
   readYaml,
   ROLE_SHAPE,
   ROLES,
-  SETTINGS_FILE,
+  CONFIG_FILE,
   SETTINGS_KEYS,
   SettingsError,
   UnknownKeyError,
@@ -26,12 +26,13 @@ import {
 } from "./config.mts";
 import { BUILT } from "./tool-names.mts";
 import { NPMRC, refusal } from "./npmrc.mts";
+import { APPROVAL_POLICIES, CHOICES_FILE, LOCK_FILE } from "./lib/layout.mts";
+import { newPathOf } from "./lib/old-layout.mts";
 
 export const PRESET_FILE = "lunamill-preset.yaml";
-export const CHOICES_FILE = ".claude/lunamill.choices.yaml";
-export const LOCK_FILE = ".claude/lunamill.lock";
+export { CHOICES_FILE, LOCK_FILE } from "./lib/layout.mts";
 /** The layer name of the repository's own settings. */
-export const OWN = SETTINGS_FILE;
+export const OWN = CONFIG_FILE;
 export const SYNC = "lunamill sync";
 
 type Obj = Record<string, unknown>;
@@ -115,7 +116,7 @@ export const shippedFrom = (to: string) => to.replace(/^\.claude\//, "");
 /** Whether a path is one a preset's file is written to: an agent's file,
  * or a file in a skill's or an approval policy's folder. */
 export const isShippedPath = (path: string) =>
-  /^\.claude\/(agents\/[^/]+\.md|(skills|approval-policies)\/[^/]+\/.+)$/.test(
+  /^(\.claude\/(agents\/[^/]+\.md|skills\/[^/]+\/.+)|\.lunamill\/approval-policies\/[^/]+\/.+)$/.test(
     path,
   ) && !path.split("/").includes("..");
 
@@ -193,11 +194,15 @@ export function shipped(dir: string): [string, string][] {
       `.claude/agents/${f}`,
       join(dir, "agents", f),
     ]);
-  const folders = (sub: string) =>
+  const folders = (sub: string, to: string) =>
     walk(join(dir, sub))
       .filter((f) => f.includes("/"))
-      .map((f): [string, string] => [`.claude/${sub}/${f}`, join(dir, sub, f)]);
-  return [...agents, ...folders("skills"), ...folders("approval-policies")];
+      .map((f): [string, string] => [`${to}/${f}`, join(dir, sub, f)]);
+  return [
+    ...agents,
+    ...folders("skills", ".claude/skills"),
+    ...folders("approval-policies", APPROVAL_POLICIES),
+  ];
 }
 
 /** How many agents and skills a preset ships, as `preset check` says it. */
@@ -238,7 +243,7 @@ export type PresetFault = {
 
 /** Everything wrong with a preset's settings by themselves: what only a
  * preset is refused for, then the first fault of the rules it shares with
- * `.claude/lunamill.yaml`. */
+ * `.lunamill/config.yaml`. */
 export function presetFaults(raw: unknown): PresetFault[] {
   const faults: PresetFault[] = [];
   if (!isObj(raw)) return sharedFault(raw);
@@ -274,7 +279,7 @@ export function presetFaults(raw: unknown): PresetFault[] {
       list.forEach((item, i) => {
         if (!isObj(item) || !("off" in item)) return;
         faults.push({
-          text: `${path}[${i}]: off: only .claude/lunamill.yaml can leave a plugin out`,
+          text: `${path}[${i}]: off: only .lunamill/config.yaml can leave a plugin out`,
           kind: "off",
         });
         item.off = true;
@@ -330,7 +335,7 @@ function get(raw: unknown, path: string): unknown {
 
 // ---------------------------------------------------------------- Combining
 
-/** One layer's settings: a preset's, or `.claude/lunamill.yaml`'s. */
+/** One layer's settings: a preset's, or `.lunamill/config.yaml`'s. */
 /** One layer of the settings: a preset, or the repository's own. A preset
  * for some folders has them, and its place in `presets`. */
 export type Layer = {
@@ -430,7 +435,7 @@ export type Combine = {
 };
 
 /** The layers combined, the later over the earlier, with
- * `.claude/lunamill.yaml` last. */
+ * `.lunamill/config.yaml` last. */
 export function combine(c: Combine): Resolution {
   const r: Resolution = {
     raw: {},
@@ -814,7 +819,7 @@ function addForFolders(
 }
 
 /** The mark `lunamill config explain` gives a value from `source`, or null
- * for none: a value only `.claude/lunamill.yaml` sets has none. */
+ * for none: a value only `.lunamill/config.yaml` sets has none. */
 export function markText(source: Source | undefined): string | null {
   if (!source) return "default";
   if (source.from === "") return null;
@@ -911,7 +916,7 @@ export function readLock(text: string, load: (t: string) => unknown): Lock {
             settings: isObj(p.settings) ? p.settings : {},
             files: Object.fromEntries(
               Object.entries(isObj(p.files) ? p.files : {}).map(([k, v]) => [
-                k,
+                newPathOf(k),
                 String(v),
               ]),
             ),
@@ -925,7 +930,9 @@ export function readLock(text: string, load: (t: string) => unknown): Lock {
     overridden: isObj(d.overridden)
       ? (d.overridden as Record<string, Replaced[]>)
       : {},
-    files: Array.isArray(d.files) ? d.files.map(String) : [],
+    files: Array.isArray(d.files)
+      ? d.files.map((f) => newPathOf(String(f)))
+      : [],
   };
 }
 
@@ -1066,8 +1073,8 @@ export function staleReason(d: StaleDeps): string | null {
   if (lock.hash !== settingsHash(d.own, d.choices)) {
     const changed = d.changed();
     const choicesOnly =
-      changed.includes(CHOICES_FILE) && !changed.includes(SETTINGS_FILE);
-    return staleMessages.changed(choicesOnly ? CHOICES_FILE : SETTINGS_FILE);
+      changed.includes(CHOICES_FILE) && !changed.includes(CONFIG_FILE);
+    return staleMessages.changed(choicesOnly ? CHOICES_FILE : CONFIG_FILE);
   }
   const names = d.npmrcNames ?? [];
   const refused = names.map(refusal).find((r) => r !== null);

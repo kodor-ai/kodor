@@ -31,10 +31,10 @@ describe("lunamill init, the plan's rows", () => {
     const r = quick({
       syncs: [
         ".claude/skills/lunamill-build/SKILL.md",
-        ".claude/lunamill/rules.md",
+        ".lunamill/rules.md",
         ".github/workflows/lunamill.yml",
         ".github/workflows/lunamill-review.yml",
-        ".claude/lunamill.lock",
+        ".lunamill/config.lock",
       ],
       answers: {
         checkbox: [["auto-merge"]],
@@ -46,7 +46,7 @@ describe("lunamill init, the plan's rows", () => {
     await r.run();
     const at = r.out.indexOf("This is everything setup will do:");
     expect(r.out.slice(at + 1, at + 7)).toEqual([
-      "  settings      Write .claude/lunamill.yaml and .claude/lunamill.lock",
+      "  settings      Write .lunamill/config.yaml and .lunamill/config.lock",
       "  files         Copy Lunamill's skills, agents, rules, and guards",
       "  workflows     Write .github/workflows/lunamill.yml and lunamill-review.yml",
       "  secrets       LUNAMILL_AUTOMERGE_TOKEN",
@@ -68,7 +68,7 @@ describe("lunamill init, the plan's rows", () => {
       fileRows(
         [
           "package.json",
-          ".claude/lunamill.choices.yaml",
+          ".lunamill/choices.yaml",
           ".gitignore",
           ".claude/agents/acme.md",
         ],
@@ -77,7 +77,7 @@ describe("lunamill init, the plan's rows", () => {
     ).toEqual([
       [
         "settings",
-        "Write .claude/lunamill.choices.yaml, package.json, and .gitignore",
+        "Write .lunamill/choices.yaml, package.json, and .gitignore",
       ],
       [
         "files",
@@ -98,7 +98,7 @@ describe("lunamill init, the plan's rows", () => {
     expect(planOf(r.out)).toEqual([]);
     expect(r.out).toContain("Nothing to commit: the files already match.");
     expect(commands(r.git)).not.toContain("switch");
-    expect(r.read(".claude/lunamill.yaml")).toBe(`${GATED}specs: none\n`);
+    expect(r.read(".lunamill/config.yaml")).toBe(`${GATED}specs: none\n`);
   });
 });
 
@@ -157,7 +157,7 @@ describe("lunamill init, the gate", () => {
       "    four",
       "    five",
       "    src/cart.test.ts: 2 tests failed",
-      "Fix it, or change commands.gate in .claude/lunamill.yaml, then run lunamill init again. Nothing is committed.",
+      "Fix it, or change commands.gate in .lunamill/config.yaml, then run lunamill init again. Nothing is committed.",
     ]);
     expect(commands(r.git)).not.toContain("commit");
     expect(commands(r.git)).not.toContain("switch");
@@ -252,7 +252,7 @@ describe("lunamill init, the branch and its commit", () => {
     const syncs = [
       ".claude/skills/lunamill-build/SKILL.md",
       ".github/workflows/lunamill.yml",
-      ".claude/lunamill.lock",
+      ".lunamill/config.lock",
     ];
     const r = quick({
       syncs,
@@ -263,7 +263,7 @@ describe("lunamill init, the branch and its commit", () => {
     const asked = ran(r, "status");
     expect(asked.slice(asked.indexOf("--") + 1).sort()).toEqual(
       [
-        ".claude/lunamill.yaml",
+        ".lunamill/config.yaml",
         "package.json",
         ".gitignore",
         // What the spec tool's install writes.
@@ -305,7 +305,7 @@ describe("lunamill init, the branch and its commit", () => {
     expect(pull.body).toBe(
       [
         "```text",
-        "settings      Write .claude/lunamill.yaml",
+        "settings      Write .lunamill/config.yaml",
         "files         Copy Lunamill's skills, agents, rules, and guards",
         "pull request  Push the branch set-up-lunamill and open a pull request",
         "```",
@@ -320,7 +320,7 @@ describe("lunamill init, the branch and its commit", () => {
     expect(r.git).toContainEqual([
       "cat-file",
       "-e",
-      "base000:.claude/lunamill.yaml",
+      "base000:.lunamill/config.yaml",
     ]);
     expect((await r.host.codeHost.get(1)).title).toBe(
       "Change Lunamill's settings",
@@ -380,7 +380,7 @@ describe("lunamill init, its closing lines", () => {
     expect(r.out).toContain(OPENED_FIRST);
     expect(ending(r.out)).toEqual([
       "Merge it to finish. Left to do:",
-      "  1. Add the commands that check a change, under commands.gate in .claude/lunamill.yaml",
+      "  1. Add the commands that check a change, under commands.gate in .lunamill/config.yaml",
       "",
       ...after("main"),
       "",
@@ -608,7 +608,7 @@ describe("lunamill init, a step that fails after the files are written", () => {
     const at = r.out.indexOf("Nothing to commit: the files already match.");
     expect(r.out.slice(at + 1, at + 3)).toEqual([
       "Left to do:",
-      "  1. Add the commands that check a change, under commands.gate in .claude/lunamill.yaml",
+      "  1. Add the commands that check a change, under commands.gate in .lunamill/config.yaml",
     ]);
   });
 

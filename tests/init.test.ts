@@ -173,7 +173,7 @@ describe("lunamill init, a first run with every part", () => {
     await r.run();
     const left = r.out.slice(r.out.indexOf("Merge it to finish. Left to do:"));
     expect(left.slice(2, 4)).toEqual([
-      "  2. Add the commands that check a change, under commands.gate in .claude/lunamill.yaml",
+      "  2. Add the commands that check a change, under commands.gate in .lunamill/config.yaml",
       "",
     ]);
   });
@@ -224,7 +224,7 @@ describe("lunamill init, a first run with every part", () => {
       r.out.findIndex((l) => l.startsWith("This is everything")),
     );
     const text = plan.join("\n");
-    expect(text).toContain(".claude/lunamill.yaml");
+    expect(text).toContain(".lunamill/config.yaml");
     expect(text).not.toContain("package.json");
     expect(text).toContain("Copy Lunamill's skills, agents, rules, and guards");
     expect(text).toContain("LUNAMILL_BOARD_TOKEN");
@@ -248,7 +248,7 @@ describe("lunamill init, told not to go ahead", () => {
       },
     });
     expect(await r.run()).toBe(0);
-    expect(r.read(".claude/lunamill.yaml")).toBeNull();
+    expect(r.read(".lunamill/config.yaml")).toBeNull();
     expect(r.synced()).toBe(0);
     expect(r.runner.secrets.size).toBe(0);
     expect(r.tickets.boards).toEqual([]);
@@ -281,7 +281,7 @@ describe("lunamill init, the default branch the sync writes", () => {
     expect(r.out.at(-1)).toBe(
       "Could not tell the default branch. Run: git remote set-head origin --auto",
     );
-    expect(r.read(".claude/lunamill.yaml")).toBeNull();
+    expect(r.read(".lunamill/config.yaml")).toBeNull();
     expect(r.synced()).toBe(0);
   });
 });
@@ -347,7 +347,7 @@ describe("lunamill init, run again", () => {
       answers: { checkbox: [["board", "auto-merge"]], confirm: [false, true] },
     });
   const GATE_STEP =
-    "Add the commands that check a change, under commands.gate in .claude/lunamill.yaml";
+    "Add the commands that check a change, under commands.gate in .lunamill/config.yaml";
 
   it("leaves the gate's commands to add when the settings have none", async () => {
     const r = rerun(SETTINGS);
@@ -376,7 +376,7 @@ describe("lunamill init, run again", () => {
       answers: { checkbox: [["board"]], confirm: [false, true] },
     });
     await r.run();
-    const text = r.read(".claude/lunamill.yaml")!;
+    const text = r.read(".lunamill/config.yaml")!;
     expect(text).toContain("# Our settings.");
     expect(text).toContain("board: 3 # the roadmap");
     expect(text).toContain("npm run lint");
@@ -488,7 +488,7 @@ describe("lunamill init, run again", () => {
     async (_, block) => {
       const r = reviewBlock(block, true);
       expect(await r.run()).toBe(0);
-      expect(r.read(".claude/lunamill.yaml")).toContain(
+      expect(r.read(".lunamill/config.yaml")).toContain(
         "pr-review:\n  enabled: true\n  rounds: 3\n",
       );
     },
@@ -612,7 +612,7 @@ describe("lunamill init, the access token", () => {
       "Nothing changed.",
     ]);
     expect(r.asked).toEqual([]);
-    expect(r.read(".claude/lunamill.yaml")).toBeNull();
+    expect(r.read(".lunamill/config.yaml")).toBeNull();
     expect(r.runner.secrets.size).toBe(0);
     expect(r.tickets.boards[0].columns).toEqual(["Todo"]);
   });
@@ -1050,7 +1050,7 @@ describe("lunamill init, word for word", () => {
         "? input: Which command checks a change here, such as npm test? (leave empty to add it later)",
         "",
         "This is everything setup will do:",
-        "  settings      Write .claude/lunamill.yaml",
+        "  settings      Write .lunamill/config.yaml",
         "  files         Copy Lunamill's skills, agents, rules, and guards",
         "  create        board "site" under acme, linked to the repository, with Lunamill's columns and fields",
         "  secrets       CLAUDE_CODE_OAUTH_TOKEN, LUNAMILL_BOARD_TOKEN, LUNAMILL_AUTOMERGE_TOKEN, LUNAMILL_SIGNING_KEY",
@@ -1081,7 +1081,7 @@ describe("lunamill init, word for word", () => {
              LUNAMILL_REPOSITORY=acme/site
              LUNAMILL_BOARD_TOKEN=the access token you just made
            It reads the rest from your settings once this pull request merges.",
-        "  2. Add the commands that check a change, under commands.gate in .claude/lunamill.yaml",
+        "  2. Add the commands that check a change, under commands.gate in .lunamill/config.yaml",
         "",
         "After it merges:",
         "  1. Come back to main and bring it up to date:",
@@ -1137,7 +1137,7 @@ describe("lunamill init, word for word", () => {
         "  Tickets        GitHub Issues",
         "  Coding agent   Claude Code",
         "  Cloud builds   GitHub Actions",
-        "  Settings       .claude/lunamill.yaml",
+        "  Settings       .lunamill/config.yaml",
         "  Board          3, from your settings",
         "  This machine   no GitHub token for cloud runs",
         "",
@@ -1160,7 +1160,7 @@ describe("lunamill init, word for word", () => {
              LUNAMILL_REPOSITORY=acme/site
              LUNAMILL_BOARD_TOKEN=the access token you just made
            It reads the rest from your settings once this pull request merges.",
-        "  2. Add the commands that check a change, under commands.gate in .claude/lunamill.yaml",
+        "  2. Add the commands that check a change, under commands.gate in .lunamill/config.yaml",
         "",
         "After it merges, come back to main and bring it up to date: git switch main && git pull",
         "",
@@ -1216,7 +1216,7 @@ describe("lunamill init, a tool's own setup", () => {
       type: "fake",
       site: "https://tickets.example",
     });
-    expect(r.out).toContain("  settings      Write .claude/lunamill.yaml");
+    expect(r.out).toContain("  settings      Write .lunamill/config.yaml");
   });
 
   it("does not ask again for a value already in the settings", async () => {
@@ -1331,7 +1331,7 @@ describe("lunamill init, the branch name", () => {
   it("writes the pattern it offers, quoted, in a code-host block", async () => {
     const r = quick();
     await r.run();
-    expect(r.read(".claude/lunamill.yaml")).toContain(
+    expect(r.read(".lunamill/config.yaml")).toContain(
       'code-host:\n  type: github\n  branch-name: "{ticket}"\n',
     );
   });
@@ -1345,7 +1345,7 @@ describe("lunamill init, the branch name", () => {
       },
     });
     await r.run();
-    expect(r.read(".claude/lunamill.yaml")).toContain(
+    expect(r.read(".lunamill/config.yaml")).toContain(
       'code-host:\n  type: github\n  branch-name: "feature/{user}/{ticket}"\n',
     );
   });
@@ -1406,7 +1406,7 @@ describe("lunamill init, the branch name", () => {
         "version: 1\nrepository: acme/site\ncode-host:\n  # ours\n  type: github\n",
     });
     expect(await r.run()).toBe(0);
-    expect(r.read(".claude/lunamill.yaml")).toContain(
+    expect(r.read(".lunamill/config.yaml")).toContain(
       'code-host:\n  # ours\n  type: github\n  branch-name: "{ticket}"\n',
     );
   });
@@ -1674,7 +1674,7 @@ describe("lunamill init, where it cannot start", () => {
       const r = init({ remote, answers: {} });
       expect(await r.run()).toBe(1);
       expect(r.asked).toEqual([]);
-      expect(r.read(".claude/lunamill.yaml")).toBeNull();
+      expect(r.read(".lunamill/config.yaml")).toBeNull();
     },
   );
 });
@@ -1806,7 +1806,7 @@ describe("lunamill init, the column step", () => {
   it("on Yes writes all six states, and adds only the fields", async () => {
     const r = shop({ select: ["yes"] });
     await r.run();
-    expect(r.read(".claude/lunamill.yaml")).toContain(
+    expect(r.read(".lunamill/config.yaml")).toContain(
       [
         "tickets:",
         "  board: 3",
@@ -1988,7 +1988,7 @@ describe("lunamill init, the column step", () => {
       expect(at).toBeGreaterThan(-1);
       expect(r.out[at + 1]).toBe("Choose the column for each state yourself.");
       expect(r.out.join("\n")).not.toMatch(
-        /write tickets\.columns in \.claude\/lunamill\.yaml yourself|Nothing changed/,
+        /write tickets\.columns in \.lunamill\/config\.yaml yourself|Nothing changed/,
       );
       expect(
         r.asked.filter((q) => q.startsWith("select: Which column shows")),
@@ -2557,7 +2557,7 @@ describe("a re-run where the settings are not valid", () => {
   it("prints the line config check prints, naming the file once", async () => {
     const r = await rerun("pr-review:", "  rounds: zero");
     expect(r.out).toEqual([
-      ".claude/lunamill.yaml: pr-review.rounds: must be a whole number above zero",
+      ".lunamill/config.yaml: pr-review.rounds: must be a whole number above zero",
       "Fix it, then run init again.",
     ]);
     expect(r.code).toBe(1);
@@ -2567,7 +2567,7 @@ describe("a re-run where the settings are not valid", () => {
   it("says so of a file that is not YAML before it looks at anything else", async () => {
     const r = await rerun("repository: acme/other: x");
     expect(r.out).toEqual([
-      '.claude/lunamill.yaml: line 3: repository: acme/other: x needs quotes around the name, such as repository: "acme/other: x"',
+      '.lunamill/config.yaml: line 3: repository: acme/other: x needs quotes around the name, such as repository: "acme/other: x"',
       "Fix it, then run init again.",
     ]);
     expect(r.code).toBe(1);
@@ -2754,7 +2754,7 @@ describe("the tokens .npmrc reads", () => {
       "",
       ".npmrc reads ${HOME} to sign in, and the runner sets HOME for itself. Rename it in .npmrc, then run: lunamill sync",
     ]);
-    expect(r.read(".claude/lunamill.yaml")).toBeNull();
+    expect(r.read(".lunamill/config.yaml")).toBeNull();
   });
 
   it("stops when the Dependabot secrets can't be listed", async () => {
@@ -2928,7 +2928,7 @@ describe("lunamill init, the field step", () => {
   it("Yes writes all four Lunamill fields, none for the description", async () => {
     const r = fielded({ select: ["yes"] });
     expect(await r.run()).toBe(0);
-    expect(r.read(".claude/lunamill.yaml")).toBe(
+    expect(r.read(".lunamill/config.yaml")).toBe(
       FOUR(
         "none",
         "Acceptance criteria",
@@ -2944,13 +2944,13 @@ describe("lunamill init, the field step", () => {
       select: ["yes"],
     });
     expect(await r.run()).toBe(0);
-    expect(r.read(".claude/lunamill.yaml")).toContain("# ours");
+    expect(r.read(".lunamill/config.yaml")).toContain("# ours");
   });
 
   it("No keeps everything in the description, writing all four as none", async () => {
     const r = fielded({ select: ["no"] });
     expect(await r.run()).toBe(0);
-    expect(r.read(".claude/lunamill.yaml")).toBe(
+    expect(r.read(".lunamill/config.yaml")).toBe(
       FOUR("none", "none", "none", "none"),
     );
   });
@@ -2980,7 +2980,7 @@ describe("lunamill init, the field step", () => {
       fallback: "__description__",
     });
     expect(r.out).toContain("  Decisions             Customer");
-    expect(r.read(".claude/lunamill.yaml")).toBe(
+    expect(r.read(".lunamill/config.yaml")).toBe(
       FOUR(
         "Customer",
         "Acceptance criteria",
@@ -3080,7 +3080,7 @@ describe("lunamill init, the field step", () => {
     const r = byHand(BY_HAND);
     expect(await r.run()).toBe(0);
     expect(r.asked).toContain("confirm: Go ahead?");
-    expect(r.read(".claude/lunamill.yaml")).toBe(
+    expect(r.read(".lunamill/config.yaml")).toBe(
       FOUR(
         "none",
         "Acceptance criteria",
@@ -3094,7 +3094,7 @@ describe("lunamill init, the field step", () => {
     const r = byHand(BY_HAND);
     await r.run();
     expect(r.out.join("\n")).not.toMatch(
-      /write tickets\.fields in \.claude\/lunamill\.yaml yourself|Nothing changed/,
+      /write tickets\.fields in \.lunamill\/config\.yaml yourself|Nothing changed/,
     );
   });
 
@@ -3181,7 +3181,7 @@ describe("lunamill init, the field step", () => {
       "? select: Where does For the builder go?",
     ]);
     expect(r.selects[4]!.fallback).toBe("__description__");
-    expect(r.read(".claude/lunamill.yaml")).toBe(
+    expect(r.read(".lunamill/config.yaml")).toBe(
       FOUR("Design notes", "none", "none", "Customer"),
     );
   });
@@ -3251,7 +3251,7 @@ describe("lunamill init, the field step", () => {
       "Could not read acme/site's ticket fields: Server Error (HTTP 500)",
       "Nothing changed.",
     ]);
-    expect(r.read(".claude/lunamill.yaml")).toBeNull();
+    expect(r.read(".lunamill/config.yaml")).toBeNull();
   });
 
   it("names the agent and the ticket system by their registered labels", async () => {
@@ -3471,7 +3471,7 @@ describe("lunamill init, a credential kept on the machine", () => {
       ]);
       expect(stored(r.env)).toMatchObject({ values: GOOD_PAIR });
       expect(r.runner.secrets.get(FAKE_TOKEN)).toBe("ci");
-      expect(r.read(".claude/lunamill.yaml")).toBe(SET_UP);
+      expect(r.read(".lunamill/config.yaml")).toBe(SET_UP);
       expect(r.synced()).toBe(0);
     });
 

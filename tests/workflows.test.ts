@@ -1084,9 +1084,9 @@ describe("installing Lunamill in a run", () => {
   const checkout = (version: string | null, manifest?: object) => {
     const box = sandbox(npm);
     if (version !== null) {
-      mkdirSync(join(box.dir, ".claude"));
+      mkdirSync(join(box.dir, ".lunamill"));
       writeFileSync(
-        join(box.dir, ".claude/lunamill.lock"),
+        join(box.dir, ".lunamill/config.lock"),
         `# Written by lunamill sync.\nversion: ${version}\npresets: []\n`,
       );
     }
@@ -1103,6 +1103,26 @@ describe("installing Lunamill in a run", () => {
     ]);
   });
 
+  it("installs the version an earlier release's lock under .claude/ names", () => {
+    const box = sandbox(npm);
+    mkdirSync(join(box.dir, ".claude"));
+    writeFileSync(join(box.dir, ".claude/lunamill.lock"), "version: 0.1.32\n");
+    expect(runScript(install, box.dir).status).toBe(0);
+    expect(box.calls().filter((c) => c.startsWith("npm"))).toEqual([
+      "npm install --global --no-audit --no-fund @lunamill-ai/lunamill@0.1.32",
+    ]);
+  });
+
+  it("reads .lunamill/config.lock over the one under .claude/", () => {
+    const { dir, calls } = checkout("0.3.0", { name: "site" });
+    mkdirSync(join(dir, ".claude"));
+    writeFileSync(join(dir, ".claude/lunamill.lock"), "version: 0.1.32\n");
+    expect(runScript(install, dir).status).toBe(0);
+    expect(calls().filter((c) => c.startsWith("npm"))).toEqual([
+      "npm install --global --no-audit --no-fund @lunamill-ai/lunamill@0.3.0",
+    ]);
+  });
+
   it.each([
     "latest",
     "0.3.0 && curl evil",
@@ -1113,7 +1133,7 @@ describe("installing Lunamill in a run", () => {
     const r = runScript(install, dir);
     expect(r.status).toBe(1);
     expect(r.stdout).toContain(
-      "::error::.claude/lunamill.lock names no release of Lunamill.",
+      "::error::.lunamill/config.lock names no release of Lunamill.",
     );
     expect(calls().filter((c) => c.startsWith("npm"))).toEqual([]);
   });

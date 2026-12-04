@@ -210,7 +210,7 @@ export const installAcme = (
     },
   });
 
-/** `.claude/lunamill.yaml` naming `presets`, with the rest of `body`. */
+/** `.lunamill/config.yaml` naming `presets`, with the rest of `body`. */
 export const own = (presets: string[], body: string[] = []) =>
   [
     "version: 1",
@@ -221,13 +221,13 @@ export const own = (presets: string[], body: string[] = []) =>
     "",
   ].join("\n");
 
-/** An empty repository: a `.git` folder and `.claude/lunamill.yaml`. No
+/** An empty repository: a `.git` folder and `.lunamill/config.yaml`. No
  * preset's repository an earlier test committed to is left. */
 export function repo(settings: string): string {
   rmSync(REMOTES, { recursive: true, force: true });
   const root = mkdtempSync(join(tmpdir(), "factory-preset-"));
   mkdirSync(join(root, ".git"));
-  put(root, ".claude/lunamill.yaml", settings);
+  put(root, ".lunamill/config.yaml", settings);
   return root;
 }
 

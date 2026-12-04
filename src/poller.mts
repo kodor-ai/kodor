@@ -31,7 +31,7 @@ import {
   MAX_PER_HOUR,
   parseSettings,
   presetEntriesOf,
-  SETTINGS_FILE,
+  CONFIG_FILE,
   SettingsError,
   type Settings,
 } from "./config.mts";
@@ -68,6 +68,7 @@ import {
 } from "./tickets/types.mts";
 import { linkPulls, ownLinks } from "./lib/pull-tickets.mts";
 import * as say from "./lib/output.mts";
+import { oldPathOf, readEitherAsync } from "./lib/old-layout.mts";
 
 /** The image each release publishes the hosted poller as. */
 export const POLLER_IMAGE = "ghcr.io/lunamill-ai/lunamill-poller";
@@ -294,17 +295,20 @@ async function triggerInEffect(
   repository: string,
 ): Promise<string | null> {
   try {
-    const text = await file(repository, SETTINGS_FILE);
-    if (text === null) return null;
+    const read = (path: string) => file(repository, path);
+    const found = await readEitherAsync(read, CONFIG_FILE);
+    if (found === null) return null;
     const { load } = await import("js-yaml");
-    const own = load(text) as {
+    const own = load(found.text) as {
       builds?: { trigger?: unknown };
       presets?: unknown;
     } | null;
     const trigger = own?.builds?.trigger;
     if (typeof trigger === "string") return trigger;
     const P = await import("./preset.mts");
-    const lockText = await file(repository, P.LOCK_FILE);
+    const lockText = await read(
+      found.path === CONFIG_FILE ? P.LOCK_FILE : oldPathOf(P.LOCK_FILE),
+    );
     if (lockText === null) return null;
     const lock = P.readLock(lockText, load);
     const pinned = new Set(lock.presets.map((p) => p.name));
@@ -492,7 +496,7 @@ export function onceSettings(s: Settings): OnceSettings {
  * the settings, the board's owner is the repository's, and only the token
  * comes from the environment. 1 when it read nothing or could not read. */
 export async function once(s: OnceSettings, d: Deps): Promise<number> {
-  const env = onceEnv(s, d, SETTINGS_FILE);
+  const env = onceEnv(s, d, CONFIG_FILE);
   if (env === null) return 1;
   const state: State = { failuresInARow: 0, lastHeartbeat: d.now() };
   await tick(
@@ -562,11 +566,12 @@ export async function hostedSettings(
   text: string,
   branch: string,
   own: string,
+  file?: string,
 ): Promise<{ settings: OnceSettings } | { reason: string }> {
   const { load } = await import("js-yaml");
   const P = await import("./preset.mts");
   const fault = (words: string, written: string) =>
-    `${P.LOCK_FILE} on ${branch}: ${words}${
+    `${file ?? P.LOCK_FILE} on ${branch}: ${words}${
       written && written !== own
         ? ` (written by Lunamill ${written}, and this poller is ${own}: run ${POLLER_IMAGE}:${written})`
         : ""
@@ -592,7 +597,7 @@ export async function hostedSettings(
   } catch (e) {
     if (!(e instanceof SettingsError)) throw e;
     return {
-      reason: fault(e.message.replace(`${SETTINGS_FILE}: `, ""), lock.version),
+      reason: fault(e.message.replace(`${CONFIG_FILE}: `, ""), lock.version),
     };
   }
   if (s.builds.trigger !== "own-server")
@@ -651,20 +656,28 @@ export async function hosted(d: Deps, state: State): Promise<void> {
       );
   }
   const { LOCK_FILE } = await import("./preset.mts");
-  let text: string | null;
+  let found: { path: string; text: string } | null;
   try {
-    text = await file(d.repository, LOCK_FILE);
+    found = await readEitherAsync(
+      (path) => file(d.repository, path),
+      LOCK_FILE,
+    );
   } catch (error) {
     state.failuresInARow += 1;
     d.log(`read failed (${state.failuresInARow} in a row): ${String(error)}`);
     return;
   }
   const read =
-    text === null
+    found === null
       ? {
           reason: `no ${LOCK_FILE} on ${branch} yet. Merge the pull request that sets Lunamill up.`,
         }
-      : await hostedSettings(text, branch, d.version ?? ownVersion());
+      : await hostedSettings(
+          found.text,
+          branch,
+          d.version ?? ownVersion(),
+          found.path,
+        );
   if ("reason" in read) {
     // A pass that goes on to poll leaves the count to `tick`, which resets
     // it only once the board reads.
@@ -681,7 +694,7 @@ export async function hosted(d: Deps, state: State): Promise<void> {
   }
   state.reason = null;
   const s = read.settings;
-  const line = `settings from ${LOCK_FILE} on ${branch}: board ${s.board}, ready column "${s.ready}", label "${s.lunamill}", ${s.maxPerHour ?? FIRE_LIMIT} builds an hour`;
+  const line = `config from ${found!.path} on ${branch}: board ${s.board}, ready column "${s.ready}", label "${s.lunamill}", ${s.maxPerHour ?? FIRE_LIMIT} builds an hour`;
   if (line !== state.settingsLine) d.log(line);
   state.settingsLine = line;
   await tick(

@@ -31,6 +31,7 @@ import {
   type Pinned,
 } from "./preset.mts";
 import { POLLER_FILE } from "./workflow-files.mts";
+import { isOldLayout, oldPathOf } from "./lib/old-layout.mts";
 
 export type GitResult = { status: number; stdout: string; stderr: string };
 
@@ -282,7 +283,7 @@ export function shippedText(
     const file = join(
       fetchCommit(d, repo, pin.commit),
       folder,
-      path.replace(/^\.claude\//, ""),
+      path.replace(/^\.(claude|lunamill)\//, ""),
     );
     const text = existsSync(file) ? readFileSync(file, "utf8") : null;
     return text !== null && fileHash(text) === pin.files[path] ? text : null;
@@ -374,7 +375,8 @@ export async function movePins(
   d: FetchDeps,
 ): Promise<Pinned[]> {
   const { load, dump } = await import("js-yaml");
-  const at = join(root, LOCK_FILE);
+  // An update moves the pins before the sync that moves an old layout.
+  const at = join(root, isOldLayout(root) ? oldPathOf(LOCK_FILE) : LOCK_FILE);
   const text = existsSync(at) ? readFileSync(at, "utf8") : null;
   const moved = moves.map(({ name, commit }) => pinAt(d, name, commit, load));
   const pins = pinsOf(text, load);

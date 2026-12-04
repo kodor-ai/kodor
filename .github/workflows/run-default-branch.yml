@@ -82,9 +82,11 @@ jobs:
             npm ci --ignore-scripts
             npm link
           else
-            version="$(sed -n 's/^version: *//p' .claude/lunamill.lock | head -n 1)"
+            lock=.lunamill/config.lock
+            [ -f "$lock" ] || lock=.claude/lunamill.lock
+            version="$(sed -n 's/^version: *//p' "$lock" | head -n 1)"
             if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+$ ]]; then
-              echo "::error::.claude/lunamill.lock names no release of Lunamill. Run lunamill sync, and commit what it writes."
+              echo "::error::.lunamill/config.lock names no release of Lunamill. Run lunamill sync, and commit what it writes."
               exit 1
             fi
             npm install --global --no-audit --no-fund "@lunamill-ai/lunamill@$version"

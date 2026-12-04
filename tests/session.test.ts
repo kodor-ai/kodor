@@ -208,8 +208,8 @@ describe("lunamill session repositories, as the workflow's step runs it", () => 
     const dir = mkdtempSync(join(tmpdir(), "lunamill-session-"));
     mkdirSync(join(dir, ".git"));
     if (lock !== null) {
-      mkdirSync(join(dir, ".claude"));
-      writeFileSync(join(dir, ".claude/lunamill.lock"), lock);
+      mkdirSync(join(dir, ".lunamill"));
+      writeFileSync(join(dir, ".lunamill/config.lock"), lock);
     }
     const r = spawnSync("node", [CLI, "session", "repositories"], {
       cwd: dir,

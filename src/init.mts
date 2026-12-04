@@ -47,7 +47,7 @@ import {
   resolveFiles,
   POLL_MINUTES,
   repoRoot,
-  SETTINGS_FILE,
+  CONFIG_FILE,
   SettingsError,
   type Settings,
 } from "./config.mts";
@@ -918,7 +918,7 @@ export function fileRows(
   ships: string | null,
 ): [string, string][] {
   const SETTINGS = [
-    SETTINGS_FILE,
+    CONFIG_FILE,
     LOCK_FILE,
     CHOICES_FILE,
     "package.json",
@@ -963,7 +963,7 @@ export async function runGate(
       d.out(say.verbatim(`    ${line}`));
     d.out(
       say.text(
-        `Fix it, or change commands.gate in ${SETTINGS_FILE}, then run lunamill init again. Nothing is committed.`,
+        `Fix it, or change commands.gate in ${CONFIG_FILE}, then run lunamill init again. Nothing is committed.`,
       ),
     );
     return false;
@@ -1195,10 +1195,10 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
     d.out(say.text(USAGE));
     return 2;
   }
-  const settingsText = read(SETTINGS_FILE);
+  const settingsText = read(CONFIG_FILE);
   if (settingsText !== null) {
     try {
-      readYaml(settingsText, SETTINGS_FILE, load);
+      readYaml(settingsText, CONFIG_FILE, load);
     } catch (e) {
       return notValid(d, message(e));
     }
@@ -1498,7 +1498,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   );
   row("Cloud builds", shown("runner"));
   if (npmrc.names.length) row(NPMRC, `reads ${npmrc.names.join(", ")}`);
-  row("Settings", settingsText === null ? "none yet" : SETTINGS_FILE);
+  row("Settings", settingsText === null ? "none yet" : CONFIG_FILE);
   if (!choosing)
     row(
       "Board",
@@ -2446,7 +2446,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   // The plan.
   const newText = String(doc);
   const writes = [
-    ...(newText !== settingsText ? [SETTINGS_FILE] : []),
+    ...(newText !== settingsText ? [CONFIG_FILE] : []),
     ...(files.lock !== null && files.lock !== read(LOCK_FILE)
       ? [LOCK_FILE]
       : []),
@@ -2614,7 +2614,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
       `${ignore ?? ""}${ignore && !ignore.endsWith("\n") ? "\n" : ""}node_modules/\n`,
     );
   }
-  write(SETTINGS_FILE, String(doc));
+  write(CONFIG_FILE, String(doc));
   if (followed.added.length) {
     if (files.lock !== null) write(LOCK_FILE, files.lock);
     if (files.choices !== null) write(CHOICES_FILE, files.choices);
@@ -2913,7 +2913,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
 
   // The pull request, and what is left for you.
   const title =
-    d.git(["cat-file", "-e", `${checkout.sha}:${SETTINGS_FILE}`]).status === 0
+    d.git(["cat-file", "-e", `${checkout.sha}:${CONFIG_FILE}`]).status === 0
       ? CHANGE
       : SET_UP;
   if (afterGate !== printed) gap();
@@ -2968,7 +2968,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   // Without a gate `lunamill gate` fails, and a build cannot finish.
   if (!gate.length)
     left.push(
-      `Add the commands that check a change, under commands.gate in ${SETTINGS_FILE}`,
+      `Add the commands that check a change, under commands.gate in ${CONFIG_FILE}`,
     );
   // The first run on the default branch requires the verdict, with the
   // organization's app or a person's build token. With neither, an admin
@@ -3095,7 +3095,7 @@ export function presetSource(
     add: async (name, files, io) => {
       const { add } = await import("./preset-commands.mts");
       const next: Record<string, string | null> = {
-        [SETTINGS_FILE]: files.settings,
+        [CONFIG_FILE]: files.settings,
         [CHOICES_FILE]: files.choices,
         [LOCK_FILE]: files.lock,
       };
@@ -3152,7 +3152,7 @@ export function presetSource(
       flush();
       return code === 0
         ? {
-            settings: next[SETTINGS_FILE]!,
+            settings: next[CONFIG_FILE]!,
             choices: next[CHOICES_FILE]!,
             lock: next[LOCK_FILE]!,
           }

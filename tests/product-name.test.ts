@@ -140,7 +140,7 @@ describe("the product's name", () => {
       lowercaseNames(
         [
           "Run lunamill init, then lunamill sync --check.",
-          "It reads `.claude/lunamill.yaml` and the label `lunamill`.",
+          "It reads `.lunamill/config.yaml` and the label `lunamill`.",
           'The skill /lunamill-build, from lunamill.ai, on lunamill-ai/lunamill, labeled "lunamill".',
           "```bash\nlunamill doctor\n```",
         ].join("\n"),

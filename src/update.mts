@@ -18,7 +18,7 @@ import { execFileSync, spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { CodeHost } from "./code-host/types.mts";
-import { SETTINGS_FILE, type Settings } from "./config.mts";
+import { CONFIG_FILE, type Settings } from "./config.mts";
 import {
   branchDeps,
   needDefaultBranch,
@@ -29,6 +29,8 @@ import { PresetError } from "./preset.mts";
 import type { PinMove } from "./preset-fetch.mts";
 import { POLLER_FILE } from "./workflow-files.mts";
 import * as say from "./lib/output.mts";
+import { LOCK_FILE } from "./lib/layout.mts";
+import { isOldLayout, OLD_CONFIG_FILE, oldPathOf } from "./lib/old-layout.mts";
 
 /** One preset as the lock pins it. */
 export type PresetPin = {
@@ -193,7 +195,7 @@ function changed(status: string): string[] {
     .split("\n")
     .filter((line) => line.trim() !== "")
     .map((line) => ({ mark: line.slice(0, 2), path: line.slice(3) }))
-    .filter(({ path }) => path !== ".claude/lunamill.lock")
+    .filter(({ path }) => path !== LOCK_FILE && path !== oldPathOf(LOCK_FILE))
     .map(
       ({ mark, path }) =>
         `- ${path}, ${mark.includes("D") ? "deleted" : mark.includes("?") || mark.includes("A") ? "new" : "rewritten"}`,
@@ -338,7 +340,7 @@ async function asPullRequests(d: UpdateDeps): Promise<number> {
 
 export async function main(argv: string[], d: UpdateDeps): Promise<number> {
   if (!d.hasSettings()) {
-    d.out(say.text(".claude/lunamill.yaml is missing. Run: lunamill init"));
+    d.out(say.text(`${CONFIG_FILE} is missing. Run: lunamill init`));
     return 1;
   }
   try {
@@ -363,7 +365,7 @@ export async function main(argv: string[], d: UpdateDeps): Promise<number> {
 export function checkoutKind(
   has: (path: string) => boolean,
 ): "repository" | "poller" | null {
-  if (has(SETTINGS_FILE)) return "repository";
+  if (has(CONFIG_FILE) || has(OLD_CONFIG_FILE)) return "repository";
   return has(POLLER_FILE) ? "poller" : null;
 }
 
@@ -442,11 +444,12 @@ export class NoRelease extends Error {}
 export async function settingsNow(
   root: string,
   err: say.Out,
+  old = false,
 ): Promise<Settings | null> {
   const { filesDeps, loadSettings, SettingsError } =
     await import("./config.mts");
   try {
-    return await loadSettings(filesDeps(root));
+    return await loadSettings(filesDeps(root, process.env, old));
   } catch (e) {
     if (!(e instanceof SettingsError)) throw e;
     err(say.text(e.message));
@@ -465,7 +468,7 @@ export async function run(argv: string[]): Promise<number> {
   const has = (path: string) => existsSync(join(root, path));
   const kind = checkoutKind(has);
   if (kind === null) {
-    out(say.text(".claude/lunamill.yaml is missing. Run: lunamill init"));
+    out(say.text(`${CONFIG_FILE} is missing. Run: lunamill init`));
     return 1;
   }
   const manifest = JSON.parse(
@@ -518,11 +521,15 @@ export async function run(argv: string[]): Promise<number> {
       write: (text) => writeFileSync(join(root, POLLER_FILE), text),
     });
   }
-  const settings = await settingsNow(root, err);
+  // Before 0.2.0 the files were under .claude/, and the sync this runs at
+  // the newest version moves them.
+  const old = isOldLayout(root);
+  const settings = await settingsNow(root, err, old);
   if (!settings) return 1;
   const host = openCodeHost(settings.repository, settings.codeHost.type);
+  const lock = old ? oldPathOf(LOCK) : LOCK;
   const lockText = () =>
-    has(LOCK) ? readFileSync(join(root, LOCK), "utf8") : null;
+    has(lock) ? readFileSync(join(root, lock), "utf8") : null;
   const { load } = await import("js-yaml");
   const { lockedVersion, parseName, pinsOf } = await import("./preset.mts");
   const lockVersion = () => lockedVersion(lockText()) ?? manifest.version;
@@ -532,7 +539,7 @@ export async function run(argv: string[]): Promise<number> {
   const fetch = fetchDeps(settings.repository, settings.codeHost.type);
   return main(argv, {
     ...reach(host),
-    hasSettings: () => has(SETTINGS_FILE),
+    hasSettings: () => checkoutKind(has) === "repository",
     own: launcherPath(PACKAGE, root) === "bin/lunamill.js",
     version: lockVersion,
     presets: {

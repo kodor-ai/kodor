@@ -37,7 +37,7 @@ async function sync(argv: string[] = []) {
   return { code, out, err };
 }
 
-const LOCK = ".claude/lunamill.lock";
+const LOCK = ".lunamill/config.lock";
 const JFROG = "https://acme.jfrog.io/artifactory/api/npm/npm/";
 const NPMRC = `@acme:registry=${JFROG}\n//acme.jfrog.io/artifactory/api/npm/npm/:_authToken=\${NPM_TOKEN}\n`;
 

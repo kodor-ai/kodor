@@ -172,9 +172,9 @@ export async function run(): Promise<number> {
       });
     },
     stale: async () => {
-      const { defaultDeps, SETTINGS_FILE, staleOf } =
+      const { defaultDeps, CONFIG_FILE, staleOf } =
         await import("./config.mts");
-      if (!existsSync(join(dir, SETTINGS_FILE))) return null;
+      if (!existsSync(join(dir, CONFIG_FILE))) return null;
       return staleOf(defaultDeps(dir));
     },
     // What each ticket's board card says, and who is working on it. The

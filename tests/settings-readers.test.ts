@@ -35,7 +35,7 @@ import {
 import { into } from "./printed";
 import { CODE_HOST_YAML } from "./settings-fixture";
 
-const OWN = ".claude/lunamill.yaml";
+const OWN = ".lunamill/config.yaml";
 const PRESET = "lunamill-preset.yaml";
 
 let root = "";
@@ -320,7 +320,7 @@ it("lunamill config check reads no settings from the old settings file", async (
   const r = deps(root);
   expect(await config(["check"], r.d)).toBe(1);
   expect(r.err).toEqual([
-    expect.stringMatching(/^\.claude\/lunamill\.yaml: ENOENT: /),
+    expect.stringMatching(/^\.lunamill\/config\.yaml: ENOENT: /),
   ]);
 });
 
@@ -330,6 +330,6 @@ it("lunamill config check names the settings file when there is none to read", a
   const r = deps(root);
   expect(await config(["check"], r.d)).toBe(1);
   expect(r.err).toEqual([
-    expect.stringMatching(/^\.claude\/lunamill\.yaml: ENOENT: /),
+    expect.stringMatching(/^\.lunamill\/config\.yaml: ENOENT: /),
   ]);
 });

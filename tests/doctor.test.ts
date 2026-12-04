@@ -848,11 +848,11 @@ describe("lunamill doctor", () => {
   it("fails with the line that names the repository, under one mark, when no remote is the settings' repository", async () => {
     const { run, out } = doctor({
       noDefaultBranch:
-        "✗ repository: .claude/lunamill.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.",
+        "✗ repository: .lunamill/config.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.",
     });
     expect(await run()).toBe(1);
     expect(out[1]).toBe(
-      "✗ Lunamill's files match the settings: repository: .claude/lunamill.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.",
+      "✗ Lunamill's files match the settings: repository: .lunamill/config.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.",
     );
   });
 

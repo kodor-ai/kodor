@@ -112,7 +112,7 @@ function extra(secrets: string[]): string[] {
 }
 
 const HEADER = [
-  "# Written by `lunamill sync`. Do not edit: change .claude/lunamill.yaml and",
+  "# Written by `lunamill sync`. Do not edit: change .lunamill/config.yaml and",
   "# run it again.",
 ];
 

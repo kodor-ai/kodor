@@ -421,7 +421,7 @@ describe("running the checks", () => {
     const r = repository(false);
     put(
       r.checkout,
-      ".claude/approval-policies/credentials/find.mts",
+      ".lunamill/approval-policies/credentials/find.mts",
       readFileSync("approval-policies/credentials/find.mts", "utf8"),
     );
     const { in: _, ...credentials } = LUNAMILL_POLICY;

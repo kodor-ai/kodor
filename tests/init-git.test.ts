@@ -239,7 +239,7 @@ describe("a fork's parent chosen, which is no remote yet", () => {
 
 describe("the setup's commit, against the real git", () => {
   const PATHS = [
-    ".claude/lunamill.yaml",
+    ".lunamill/config.yaml",
     ".claude/skills/lunamill-build/SKILL.md",
     ".github/workflows/old.yml",
     ".claude/never-written.md",
@@ -270,7 +270,7 @@ describe("the setup's commit, against the real git", () => {
     git(root, "commit", "--quiet", "--message", "Earlier work");
     git(root, "push", "--quiet", "origin", "HEAD:main");
     rmSync(join(root, ".github/workflows/old.yml"));
-    put(".claude/lunamill.yaml", "version: 1\n");
+    put(".lunamill/config.yaml", "version: 1\n");
     put(".claude/skills/lunamill-build/SKILL.md", "build\n");
     put("staged.md", "staged, and changed\n");
     git(root, "add", "staged.md");
@@ -287,9 +287,9 @@ describe("the setup's commit, against the real git", () => {
     expect(
       git(root, "show", "--name-status", "--format=", "HEAD").split("\n"),
     ).toEqual([
-      "A\t.claude/lunamill.yaml",
       "A\t.claude/skills/lunamill-build/SKILL.md",
       "D\t.github/workflows/old.yml",
+      "A\t.lunamill/config.yaml",
     ]);
   });
 
@@ -343,7 +343,7 @@ describe("the setup's commit, against the real git", () => {
 describe("the files the sync writes, against the real sync and the real git", () => {
   const ADDRESS = "git@github.com:acme/web.git";
   const STALE = ".github/workflows/lunamill-poller.yml";
-  const RULES = ".claude/lunamill/rules.md";
+  const RULES = ".lunamill/rules.md";
   const settings = (review: boolean) =>
     [
       "version: 1",
@@ -352,14 +352,14 @@ describe("the files the sync writes, against the real sync and the real git", ()
       "specs: none",
       "commands:",
       "  gate:",
-      "    - test -f .claude/lunamill.lock",
+      "    - test -f .lunamill/config.lock",
       ...(review ? ["pr-review: true"] : []),
       "",
     ].join("\n");
   const files = (text: string): Files => ({
     settings: text,
     choices: null,
-    lock: read(".claude/lunamill.lock"),
+    lock: read(".lunamill/config.lock"),
   });
   const read = (path: string) =>
     existsSync(join(root, path))
@@ -397,12 +397,12 @@ describe("the files the sync writes, against the real sync and the real git", ()
     // A repository set up by an earlier release, as its default branch
     // has it: the review on, a workflow lunamill no longer writes, which
     // the lock lists, and a rule file someone edited by hand.
-    put(".claude/lunamill.yaml", settings(true));
+    put(".lunamill/config.yaml", settings(true));
     expect(await d.sync(), printed.join("\n")).toBe(0);
     put(STALE, "on: schedule\n");
     put(
-      ".claude/lunamill.lock",
-      `${read(".claude/lunamill.lock")}  - ${STALE}\n`,
+      ".lunamill/config.lock",
+      `${read(".lunamill/config.lock")}  - ${STALE}\n`,
     );
     put(RULES, "# Edited by hand\n");
     git(root, "add", "--all");
@@ -434,12 +434,12 @@ describe("the files the sync writes, against the real sync and the real git", ()
   it("names the paths for the settings as they will read, not as the file on disk has them", async () => {
     const next = settings(false);
     const paths = await d.syncChanges(files(next), async () => "main");
-    put(".claude/lunamill.yaml", next);
+    put(".lunamill/config.yaml", next);
     expect(await d.sync(), printed.join("\n")).toBe(0);
     expect(
       changed()
         .map((c) => c.path)
-        .filter((path) => path !== ".claude/lunamill.yaml")
+        .filter((path) => path !== ".lunamill/config.yaml")
         .sort(),
     ).toEqual([...paths].sort());
     expect(paths).toContain(".github/workflows/lunamill.yml");
@@ -481,8 +481,8 @@ describe("the files the sync writes, against the real sync and the real git", ()
       .sort();
     expect(committed).toEqual(
       [
-        "M\t.claude/lunamill.yaml",
-        "M\t.claude/lunamill.lock",
+        "M\t.lunamill/config.yaml",
+        "M\t.lunamill/config.lock",
         `M\t${RULES}`,
         `D\t${STALE}`,
         "M\t.github/workflows/lunamill.yml",

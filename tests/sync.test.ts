@@ -75,7 +75,7 @@ const FULL = {
 };
 
 const NO_REMOTE =
-  "✗ repository: .claude/lunamill.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.";
+  "✗ repository: .lunamill/config.yaml says o/r, and no remote here is o/r. Add the remote, or change the line and run lunamill sync.";
 
 /** A sync of the made-up package into the repository, whose default branch
  * is `branch`, or cannot be told when that is null, for the reason the
@@ -172,9 +172,9 @@ describe("lunamill sync", () => {
 
     expect(read(".claude/skills/lunamill-build/SKILL.md")).toBe("work\n");
     expect(read(".claude/agents/lunamill-reader.md")).toBe("reader\n");
-    expect(read(".claude/lunamill/rules.md")).toBe("rules\n");
+    expect(read(".lunamill/rules.md")).toBe("rules\n");
     expect(read(".github/lunamill-review.md")).toBe("review\n");
-    expect(read("CLAUDE.md")).toBe("@.claude/lunamill/rules.md\n");
+    expect(read("CLAUDE.md")).toBe("@.lunamill/rules.md\n");
 
     const hooks = JSON.parse(read(".claude/settings.json")!).hooks;
     expect(Object.keys(hooks)).toEqual([
@@ -208,7 +208,7 @@ describe("lunamill sync", () => {
       }),
     ]);
 
-    const lock = read(".claude/lunamill.lock")!;
+    const lock = read(".lunamill/config.lock")!;
     expect(lock).toContain("version: 1.2.3");
     expect(lock).toContain("  - .claude/skills/lunamill-build/SKILL.md");
   });
@@ -227,7 +227,7 @@ describe("lunamill sync", () => {
     expect(r.out).toContain(`wrote ${REVIEW_FILE}`);
     expect(Object.keys(factoryFile().jobs)).toEqual(["lunamill"]);
     expect(Object.keys(reviewFile().jobs)).toEqual(["review"]);
-    const lock = read(".claude/lunamill.lock")!;
+    const lock = read(".lunamill/config.lock")!;
     expect(lock).toContain(`  - ${LUNAMILL_FILE}`);
     expect(lock).toContain(`  - ${REVIEW_FILE}`);
   });
@@ -235,7 +235,7 @@ describe("lunamill sync", () => {
   it("writes nothing else under .github/ but the review's instructions", async () => {
     await sync([], settings());
 
-    const { files } = parse(read(".claude/lunamill.lock")!) as {
+    const { files } = parse(read(".lunamill/config.lock")!) as {
       files: string[];
     };
     expect(files.filter((path) => path.startsWith(".github/"))).toEqual([
@@ -268,30 +268,30 @@ describe("lunamill sync", () => {
   it("writes the design skill, and locks it, only where there is a site", async () => {
     expect((await sync([], settings())).code).toBe(0);
     expect(read(DESIGN)).toBeNull();
-    expect(read(".claude/lunamill.lock")).not.toContain(DESIGN);
+    expect(read(".lunamill/config.lock")).not.toContain(DESIGN);
 
     expect((await sync([], settings(SITE))).code).toBe(0);
     expect(read(DESIGN)).toBe("design\n");
-    expect(read(".claude/lunamill.lock")).toContain(`  - ${DESIGN}`);
+    expect(read(".lunamill/config.lock")).toContain(`  - ${DESIGN}`);
   });
 
   it("writes the UI reviewer, and locks it, only where there is a site", async () => {
     expect((await sync([], settings())).code).toBe(0);
     expect(read(UI)).toBeNull();
-    expect(read(".claude/lunamill.lock")).not.toContain(UI);
+    expect(read(".lunamill/config.lock")).not.toContain(UI);
 
     expect((await sync([], settings(SITE))).code).toBe(0);
     expect(read(UI)).toBe("ui\n");
-    expect(read(".claude/lunamill.lock")).toContain(`  - ${UI}`);
+    expect(read(".lunamill/config.lock")).toContain(`  - ${UI}`);
   });
 
   it("writes the credentials policy's rule and reader only while the policy is on", async () => {
-    const RULE = ".claude/approval-policies/credentials/find.mts";
+    const RULE = ".lunamill/approval-policies/credentials/find.mts";
     const READER = ".claude/agents/lunamill-credentials-reader.md";
     const { merge: _, ...on } = settings();
     expect((await sync([], on)).code).toBe(0);
     expect([read(RULE), read(READER)]).toEqual(["find\n", "credentials\n"]);
-    expect(read(".claude/lunamill.lock")).toContain(`  - ${RULE}`);
+    expect(read(".lunamill/config.lock")).toContain(`  - ${RULE}`);
 
     expect((await sync([], settings())).code).toBe(0);
     expect([read(RULE), read(READER)]).toEqual([null, null]);
@@ -300,11 +300,11 @@ describe("lunamill sync", () => {
   it("writes the end-to-end reviewer, and locks it, only where commands.end-to-end is set", async () => {
     expect((await sync([], settings())).code).toBe(0);
     expect(read(E2E)).toBeNull();
-    expect(read(".claude/lunamill.lock")).not.toContain(E2E);
+    expect(read(".lunamill/config.lock")).not.toContain(E2E);
 
     expect((await sync([], settings(END_TO_END))).code).toBe(0);
     expect(read(E2E)).toBe("e2e\n");
-    expect(read(".claude/lunamill.lock")).toContain(`  - ${E2E}`);
+    expect(read(".lunamill/config.lock")).toContain(`  - ${E2E}`);
   });
 
   it("removes the end-to-end reviewer when commands.end-to-end is taken out, and the check then passes", async () => {
@@ -346,7 +346,7 @@ describe("lunamill sync", () => {
     put(root, DEPENDABOT, "version: 1\n");
     expect((await sync([], settings())).code).toBe(0);
     expect(read(DEPS)).toBe("deps\n");
-    expect(read(".claude/lunamill.lock")).toContain(`  - ${DEPS}`);
+    expect(read(".lunamill/config.lock")).toContain(`  - ${DEPS}`);
     expect(partsIn()).toEqual(["dependabot"]);
   });
 
@@ -391,7 +391,7 @@ describe("lunamill sync", () => {
       for (const path of locked) put(root, path, "copied\n");
       put(
         root,
-        ".claude/lunamill.lock",
+        ".lunamill/config.lock",
         ["version: 1.0.0", "files:", ...locked.map((p) => `  - ${p}`), ""].join(
           "\n",
         ),
@@ -489,7 +489,7 @@ describe("lunamill sync", () => {
     await sync();
 
     expect(read("CLAUDE.md")).toBe(
-      "# Ours\n\nSome rules.\n\n@.claude/lunamill/rules.md\n",
+      "# Ours\n\nSome rules.\n\n@.lunamill/rules.md\n",
     );
   });
 
@@ -655,11 +655,11 @@ describe("Lunamill's core", () => {
     const trace = (
       await plan(PACKAGE, root, await resolved(settings()), "main")
     ).write.get(".claude/skills/lunamill-trace/SKILL.md");
-    expect(trace).toContain(".claude/change-types.md");
+    expect(trace).toContain(".lunamill/change-types.md");
     expect(trace).toContain("lunamill pr comment");
     expect(
       (await plan(PACKAGE, root, await resolved(settings()), "main")).write.get(
-        ".claude/lunamill/rules.md",
+        ".lunamill/rules.md",
       ),
     ).toContain("`lunamill-trace` skill");
   });
@@ -677,8 +677,8 @@ describe("lunamill sync: settings with an old name", () => {
 
     expect(r.code).toBe(1);
     expect(r.err.join("\n").split("\n")).toEqual([
-      ".claude/lunamill.yaml: session-minutes: moved to cloud.max-minutes",
-      ".claude/lunamill.yaml: rules.review-rounds: moved to pr-review.rounds",
+      ".lunamill/config.yaml: session-minutes: moved to cloud.max-minutes",
+      ".lunamill/config.yaml: rules.review-rounds: moved to pr-review.rounds",
     ]);
     expect(readdirSync(root)).toEqual([]);
   });
@@ -730,7 +730,7 @@ describe("lunamill sync: the numbers the rules use", () => {
     "rounds**. When the third review arrives:",
     "",
   ].join("\n");
-  const RULES_COPY = ".claude/lunamill/rules.md";
+  const RULES_COPY = ".lunamill/rules.md";
   const REVIEW_COPY = ".claude/skills/lunamill-address-review/SKILL.md";
   beforeEach(() => {
     put(pkg, "rules.md", RULES);
@@ -878,17 +878,17 @@ describe("lunamill sync: the default branch in the push trigger", () => {
 describe("lunamill sync --check", () => {
   it("exits 1 naming the copy that differs by one character, and writes nothing", async () => {
     await sync();
-    put(root, ".claude/lunamill/rules.md", "rulez\n");
+    put(root, ".lunamill/rules.md", "rulez\n");
 
     const r = await sync(["--check"]);
 
     expect(r.code).toBe(1);
     expect(r.err).toEqual([
       "✗ 1 of Lunamill's files doesn't match the settings:",
-      "  .claude/lunamill/rules.md",
+      "  .lunamill/rules.md",
       "Run lunamill sync and commit what it writes.",
     ]);
-    expect(read(".claude/lunamill/rules.md")).toBe("rulez\n");
+    expect(read(".lunamill/rules.md")).toBe("rulez\n");
   });
 
   it("says the files match when the check passes", async () => {
@@ -956,7 +956,7 @@ describe("lunamill sync --check", () => {
       "✗ 3 of Lunamill's files don't match the settings:",
       `  ${LUNAMILL_FILE}`,
       `  ${REVIEW_FILE}`,
-      "  .claude/lunamill.lock",
+      "  .lunamill/config.lock",
       "Run lunamill sync and commit what it writes.",
     ]);
   });
@@ -1382,7 +1382,7 @@ describe("the approval policies part", () => {
 
 describe("lunamill sync --check: the repository line", () => {
   const STALE =
-    "✗ repository: .claude/lunamill.yaml says o/r, and this pull request is in o/renamed. Change the line and run lunamill sync.";
+    "✗ repository: .lunamill/config.yaml says o/r, and this pull request is in o/renamed. Change the line and run lunamill sync.";
 
   it("fails on a pull request in a repository of another name, before anything else is asked", async () => {
     const r = await sync(["--check"], settings(FULL), null, {

@@ -18,8 +18,7 @@ describe("lunamill guard permission", () => {
   it.each([
     [".claude/skills/write-posts/SKILL.md"],
     [`${DIR}/.claude/agents/ui-reviewer.md`],
-    [".claude/lunamill.yaml"],
-    [".claude/change-types.md"],
+    [".claude/agents/lunamill-ui-reviewer.md"],
   ])("approves a write to %s in an unattended run", (file) => {
     expect(permission(edit(file), UNATTENDED)).toBe(ALLOW);
     expect(permission(edit(file, "Write"), UNATTENDED)).toBe(ALLOW);
@@ -36,15 +35,18 @@ describe("lunamill guard permission", () => {
     ["/etc/passwd"],
     [`${DIR}/.claude-other/x.md`],
     [".claude"],
+    [".lunamill/config.yaml"],
   ])("does not approve a write to %s", (file) => {
     expect(permission(edit(file), UNATTENDED)).toBeNull();
   });
 
   it("says nothing without LUNAMILL_UNATTENDED=1", () => {
     const env = { CLAUDE_PROJECT_DIR: DIR };
-    expect(permission(edit(".claude/lunamill.yaml"), env)).toBeNull();
     expect(
-      permission(edit(".claude/lunamill.yaml"), {
+      permission(edit(".claude/agents/lunamill-ui-reviewer.md"), env),
+    ).toBeNull();
+    expect(
+      permission(edit(".claude/agents/lunamill-ui-reviewer.md"), {
         ...env,
         LUNAMILL_UNATTENDED: "0",
       }),
@@ -56,7 +58,7 @@ describe("lunamill guard permission", () => {
       permission(
         {
           tool_name: "Bash",
-          tool_input: { file_path: ".claude/lunamill.yaml" },
+          tool_input: { file_path: ".claude/agents/lunamill-ui-reviewer.md" },
         },
         UNATTENDED,
       ),
@@ -67,7 +69,7 @@ describe("lunamill guard permission", () => {
   it("judges a relative path from the hook's cwd when no project directory is set", () => {
     expect(
       permission(
-        { ...edit(".claude/lunamill.yaml"), cwd: DIR },
+        { ...edit(".claude/agents/lunamill-ui-reviewer.md"), cwd: DIR },
         { LUNAMILL_UNATTENDED: "1" },
       ),
     ).toBe(ALLOW);

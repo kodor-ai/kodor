@@ -50,7 +50,7 @@ describe("lunamill init, a repository line in the settings", () => {
     const r = quick({ settings: SETTINGS, remotes: [FORK[0]!] });
     expect(await r.run()).toBe(1);
     expect(r.out).toEqual([
-      "✗ repository: .claude/lunamill.yaml says acme/web, and no remote here is acme/web. origin is dev/web. Add the remote, or change the line and run lunamill sync.",
+      "✗ repository: .lunamill/config.yaml says acme/web, and no remote here is acme/web. origin is dev/web. Add the remote, or change the line and run lunamill sync.",
     ]);
     expect(r.asked).toEqual([]);
   });
@@ -273,7 +273,7 @@ describe("lunamill init, a repository chosen that is no remote yet", () => {
       "✗ Could not add the remote upstream: error: remote upstream already exists.",
       "Nothing changed.",
     ]);
-    expect(r.read(".claude/lunamill.yaml")).toBeNull();
+    expect(r.read(".lunamill/config.yaml")).toBeNull();
     expect(r.tickets.boards).toEqual([]);
     expect(r.synced()).toBe(0);
   });
@@ -329,7 +329,7 @@ describe("lunamill init, a checkout that cannot hold the setup's commit", () => 
       "Nothing changed.",
     ]);
     expect(r.asked).toEqual([]);
-    expect(r.read(".claude/lunamill.yaml")).toBeNull();
+    expect(r.read(".lunamill/config.yaml")).toBeNull();
   });
 
   it("stops the same way on the default branch itself, when it is ahead", async () => {

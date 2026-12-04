@@ -91,7 +91,7 @@ try {
   );
   const factory = join(prefix, "bin", "lunamill");
   const repo = join(dir, "scratch");
-  mkdirSync(join(repo, ".claude"), { recursive: true });
+  mkdirSync(join(repo, ".lunamill"), { recursive: true });
   run("git", ["init", "-q"], repo);
   // The remote the settings name, and its default branch, as a clone has
   // them: the sync reads the default branch from that remote.
@@ -105,7 +105,7 @@ try {
     ["symbolic-ref", "refs/remotes/origin/HEAD", "refs/remotes/origin/main"],
     repo,
   );
-  writeFileSync(join(repo, ".claude/lunamill.yaml"), SETTINGS);
+  writeFileSync(join(repo, ".lunamill/config.yaml"), SETTINGS);
 
   for (const args of [
     ["sync"],

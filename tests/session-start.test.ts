@@ -232,7 +232,7 @@ describe("the session-start hook", () => {
 
   it("prints why the lock is stale, and the session starts", async () => {
     const message =
-      ".claude/lunamill.yaml changed since the last sync. Run: lunamill sync";
+      ".lunamill/config.yaml changed since the last sync. Run: lunamill sync";
     const { status, text } = await hook(onDevelop, message);
     expect(status).toBe(0);
     expect(text).toContain(message);
@@ -285,7 +285,7 @@ describe("the session-start hook", () => {
 
     expect(status).toBe(0);
     expect(text).toContain(
-      "✗ repository: .claude/lunamill.yaml says acme/site, and no remote here is acme/site. origin is acme/web. Add the remote, or change the line and run lunamill sync.",
+      "✗ repository: .lunamill/config.yaml says acme/site, and no remote here is acme/site. origin is acme/web. Add the remote, or change the line and run lunamill sync.",
     );
     expect(text).not.toContain("Local branches with work");
   });
