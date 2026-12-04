@@ -613,7 +613,7 @@ describe("what is wrong with a lock's pins beside the base lock's", () => {
       expect(
         pinFaults(fetching(), [{ ...pins[0]!, ...change }], pins, load),
       ).toEqual([
-        `.lunamill/config.lock: the settings or files recorded for ${ACME} changed, and its commit did not. Restore the lock from the default branch, then run: lunamill sync`,
+        `.lunamill/config.lock: the config or files recorded for ${ACME} changed, and its commit did not. Restore the lock from the default branch, then run: lunamill sync`,
       ]);
     },
   );

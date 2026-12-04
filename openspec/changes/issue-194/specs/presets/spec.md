@@ -197,3 +197,12 @@ Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
 
 - **WHEN** a preset has `approval-policies/NAME/` beside `lunamill-preset.yaml`
 - **THEN** `lunamill sync` copies it to `.lunamill/approval-policies/NAME/`, as it copies `agents/`.
+
+### Requirement: The summary's heading
+
+Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
+
+#### Scenario: The summary's heading
+
+- **WHEN** `lunamill preset add` prints its summary
+- **THEN** Its summary is headed `NAME at COMMIT, from MONTH DAY, would change this config here:`, from the commit's committer date in UTC, as `November 20`, or `November 20, 2025` when it is not this year.

@@ -302,7 +302,7 @@ export async function checkCommit(
     settings = await loadSettings(defaultDeps(top));
   } catch (e) {
     err(lastLines(e instanceof Error ? e.message : String(e)).join("\n"));
-    return "the gate failed: Lunamill's settings could not be read. Fix the error above, then commit.";
+    return "the gate failed: Lunamill's config could not be read. Fix the error above, then commit.";
   }
   const git = gitIn(top);
   const change = commitChange(git);

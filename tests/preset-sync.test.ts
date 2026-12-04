@@ -45,8 +45,12 @@ let root = "";
 afterEach(() => rmSync(root, { recursive: true, force: true }));
 
 /** One sync, recording each call it makes to git for a preset. `base` is
- * the lock at the commit `--against` names. */
-async function sync(argv: string[] = [], base: string | null = null) {
+ * the lock at the commit `--against` names, at `basePath` there. */
+async function sync(
+  argv: string[] = [],
+  base: string | null = null,
+  basePath = LOCK,
+) {
   const out: string[] = [];
   const err: string[] = [];
   const git: string[][] = [];
@@ -63,7 +67,7 @@ async function sync(argv: string[] = [], base: string | null = null) {
     out: into(out),
     err: into(err),
     fetch: (s) => ({ ...fetching(s.repository), git: recording }),
-    show: (ref, path) => (ref === "BASE" && path === LOCK ? base : null),
+    show: (ref, path) => (ref === "BASE" && path === basePath ? base : null),
   });
   return { code, out, err, git };
 }
@@ -410,7 +414,7 @@ describe("the agents and skills lunamill sync copies from presets", () => {
 });
 
 describe("lunamill sync --check with presets", () => {
-  const MATCH = "✓ Lunamill's files match the settings.";
+  const MATCH = "✓ Lunamill's files match the config.";
 
   it("passes with no repository to read while each copy is what the lock records", async () => {
     acme();
@@ -433,7 +437,7 @@ describe("lunamill sync --check with presets", () => {
       const r = await sync(["--check"]);
       expect(r.code).toBe(1);
       expect(r.err).toEqual([
-        "✗ 1 of Lunamill's files doesn't match the settings:",
+        "✗ 1 of Lunamill's files doesn't match the config:",
         `  ${DEPS}`,
         "Run lunamill sync and commit what it writes.",
       ]);
@@ -457,7 +461,7 @@ describe("lunamill sync --check with presets", () => {
 });
 
 describe("lunamill sync --check --against the base branch's commit", () => {
-  const MATCH = "✓ Lunamill's files match the settings.";
+  const MATCH = "✓ Lunamill's files match the config.";
   const AGAINST = ["--check", "--against", "BASE"];
   /** The lock on the base branch, then both pins moved to a newer commit
    * in the working tree, synced. */
@@ -506,6 +510,14 @@ describe("lunamill sync --check --against the base branch's commit", () => {
     expect(
       r.git.filter((args) => args[0] === "fetch").map((args) => args.at(-1)),
     ).toEqual([other]);
+  });
+
+  it("reads the base commit's lock under .claude/, where an earlier release kept it", async () => {
+    acme();
+    await sync();
+    unreachable();
+    const r = await sync(AGAINST, read(root, LOCK), ".claude/lunamill.lock");
+    expect(r).toEqual({ code: 0, out: [MATCH], err: [], git: [] });
   });
 
   it("takes every pin as new when the base commit has no lock", async () => {
@@ -626,7 +638,7 @@ describe("lunamill sync --check --against the base branch's commit", () => {
       const r = await sync(AGAINST, base);
       expect(r.code).toBe(1);
       expect(r.err).toEqual([
-        `✗ .lunamill/config.lock: the settings or files recorded for ${NODE} changed, and its commit did not. Restore the lock from the default branch, then run: lunamill sync`,
+        `✗ .lunamill/config.lock: the config or files recorded for ${NODE} changed, and its commit did not. Restore the lock from the default branch, then run: lunamill sync`,
       ]);
       expect(r.git).toEqual([]);
     },

@@ -860,7 +860,7 @@ describe("the poller you host", () => {
   it.each([
     [
       { LUNAMILL_LABEL: "lunamill" },
-      "LUNAMILL_LABEL is no longer read: the settings on trunk are. Take it out of the poller's environment.",
+      "LUNAMILL_LABEL is no longer read: the config on trunk is. Take it out of the poller's environment.",
     ],
     [
       {
@@ -869,7 +869,7 @@ describe("the poller you host", () => {
         LUNAMILL_READY_COLUMN: "Ready",
         LUNAMILL_BOARD_NUMBER: " ",
       },
-      "LUNAMILL_BOARD_OWNER, LUNAMILL_READY_COLUMN, LUNAMILL_MAX_PER_HOUR are no longer read: the settings on trunk are. Take them out of the poller's environment.",
+      "LUNAMILL_BOARD_OWNER, LUNAMILL_READY_COLUMN, LUNAMILL_MAX_PER_HOUR are no longer read: the config on trunk is. Take them out of the poller's environment.",
     ],
   ])(
     "names the variables it no longer reads, once, before the settings",

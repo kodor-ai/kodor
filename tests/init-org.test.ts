@@ -145,7 +145,7 @@ const STEP_2 = [
 ];
 /** Where the preset is edited, and where the docs give the steps. */
 const ADDRESSES = [
-  "The settings every repository shares are yours to edit:",
+  "The config every repository shares are yours to edit:",
   "     https://github.com/acme/lunamill-config/blob/HEAD/lunamill-preset.yaml",
   "The steps in full:",
   "     https://github.com/lunamill-ai/lunamill/blob/v0.4.0/docs/get-started/organization.md#what-each-developer-does-next",
@@ -653,7 +653,7 @@ function printsNoSecret(out: string[]) {
 
 /** What is printed before the branch question, and the question. */
 const BRANCH_LINES = [
-  "Every repository that follows the preset names its branches this way, unless its own settings say otherwise.",
+  "Every repository that follows the preset names its branches this way, unless its own config says otherwise.",
   "{user} is the developer's account in a build on their machine, and the app's name in a build in the cloud.",
 ];
 const BRANCH_QUESTION =
@@ -981,7 +981,7 @@ describe("lunamill init --org, a first run", () => {
       "       {copy:lunamill init}",
       "     It asks them for no token, and opens the pull request that sets the repository up.",
       "",
-      "The settings every repository shares are yours to edit:",
+      "The config every repository shares are yours to edit:",
       "     {copy:https://github.com/acme/lunamill-config/blob/HEAD/lunamill-preset.yaml}",
       "The steps in full:",
       "     {copy:https://github.com/lunamill-ai/lunamill/blob/v0.4.0/docs/get-started/organization.md#what-each-developer-does-next}",

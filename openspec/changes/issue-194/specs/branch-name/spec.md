@@ -62,3 +62,12 @@ Lunamill SHALL behave as this line says: When the pattern, with its placeholders
 
 - **WHEN** the pattern, with its placeholders filled, breaks any of git's rules for a branch name (`git check-ref-format --branch`)
 - **THEN** `lunamill config check` exits 1 and prints `.lunamill/config.yaml: code-host.branch-name: PATTERN can't be a git branch name: REASON`, with PATTERN as written and REASON the first that applies, in this order: `it has a space`, `it has a control character`, `it has X` for X the first of `..`, `//`, `@{`, `~`, `^`, `:`, `?`, `*`, `[`, or `\`; `it starts with -` or `it starts with /`; `it ends with /`, `it ends with .lock`, or `it ends with .`; or `a part starts with .` or `a part ends with .lock`, for a part between slashes.
+
+### Requirement: A valid pattern
+
+Lunamill SHALL behave as this line says: When the pattern has `{ticket}`, only known placeholders, and passes line 8, `lunamill config check` passes as it does today, printing `✓ The config is valid.`.
+
+#### Scenario: A valid pattern
+
+- **WHEN** the pattern has `{ticket}`, only known placeholders, and passes line 8
+- **THEN** `lunamill config check` passes as it does today, printing `✓ The config is valid.`.

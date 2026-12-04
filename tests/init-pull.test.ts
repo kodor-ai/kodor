@@ -111,7 +111,7 @@ describe("lunamill init, the gate", () => {
     expect(r.out.slice(at - 1, at + 3)).toEqual([
       "",
       "✓ npm run check passes here.",
-      '✓ Opened acme/site#1, "Change Lunamill\'s settings".',
+      '✓ Opened acme/site#1, "Change Lunamill\'s config".',
       "Merge it to finish. Nothing else is left to do.",
     ]);
   });
@@ -323,10 +323,10 @@ describe("lunamill init, the branch and its commit", () => {
       "base000:.lunamill/config.yaml",
     ]);
     expect((await r.host.codeHost.get(1)).title).toBe(
-      "Change Lunamill's settings",
+      "Change Lunamill's config",
     );
     expect(r.out).toContain(
-      '✓ Opened acme/site#1, "Change Lunamill\'s settings".',
+      '✓ Opened acme/site#1, "Change Lunamill\'s config".',
     );
   });
 
@@ -627,7 +627,7 @@ describe("lunamill init, a step that fails after the files are written", () => {
       base: "main",
       branch: "set-up-lunamill",
       paths: ["a"],
-      title: "Change Lunamill's settings",
+      title: "Change Lunamill's config",
       body: "",
     };
     const d = (status: Partial<GitResult>) => ({
@@ -638,9 +638,7 @@ describe("lunamill init, a step that fails after the files are written", () => {
       state: "opened",
       number: 57,
     });
-    expect(out).toEqual([
-      '✓ Opened acme/web#57, "Change Lunamill\'s settings".',
-    ]);
+    expect(out).toEqual(['✓ Opened acme/web#57, "Change Lunamill\'s config".']);
     expect(await openPull(d({ stdout: "" }), o)).toEqual({ state: "nothing" });
     expect(
       await openPull(

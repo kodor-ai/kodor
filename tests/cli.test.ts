@@ -531,3 +531,35 @@ describe("the commands that ask questions", () => {
     },
   );
 });
+
+describe("a checkout an earlier release set up, under .claude/", () => {
+  const MOVED = `✗ Lunamill's files are in .claude/, and Lunamill ${
+    JSON.parse(readFileSync(join(PACKAGE, "package.json"), "utf8")).version
+  } reads them from .lunamill/. Run: lunamill sync`;
+  let repo: string;
+  beforeEach(() => {
+    repo = mkdtempSync(join(tmpdir(), "old-layout-cli-"));
+    mkdirSync(join(repo, ".git"));
+    mkdirSync(join(repo, ".claude"));
+    writeFileSync(
+      join(repo, ".claude/lunamill.yaml"),
+      "version: 1\nrepository: acme/web\n",
+    );
+  });
+  afterEach(() => rmSync(repo, { recursive: true, force: true }));
+
+  it.each([["init"], ["doctor"], ["sync", "--check"], ["config", "check"]])(
+    "stops lunamill %s, says to run the sync, and writes nothing",
+    (...args) => {
+      const r = spawnSync("node", [join(PACKAGE, "src/cli.mts"), ...args], {
+        cwd: repo,
+        encoding: "utf8",
+        env: { ...process.env, LUNAMILL_VERSION: "" },
+      });
+      expect(r.stderr.trim()).toBe(MOVED);
+      expect(r.stdout).toBe("");
+      expect(r.status).toBe(1);
+      expect(readdirSync(repo).sort()).toEqual([".claude", ".git"]);
+    },
+  );
+});

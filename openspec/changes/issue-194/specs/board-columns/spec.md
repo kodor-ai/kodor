@@ -62,3 +62,12 @@ Lunamill SHALL behave as this line says: When the ticket system's adapter has st
 
 - **WHEN** the ticket system's adapter has statuses of its own and the settings in effect have no `tickets.columns`
 - **THEN** every command that reads the settings exits 1 with `.lunamill/config.yaml: tickets.columns: is required with tickets.type: TYPE: run lunamill init to choose which status shows each state`. GitHub Issues has none, so on GitHub "A board needs tickets.columns" stays as it is.
+
+### Requirement: The board check needs every listed name
+
+Lunamill SHALL behave as this line says: `lunamill doctor`'s and init's `Board N has every column the config names` passes only when the board has every listed name.
+
+#### Scenario: The board check needs every listed name
+
+- **WHEN** `lunamill doctor` or init checks the board with a state given a list
+- **THEN** `Board N has every column the config names` passes only when the board has every listed name.

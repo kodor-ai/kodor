@@ -5,7 +5,7 @@
 //
 //   lunamill config get KEY     # e.g. repository, tickets.board
 //   lunamill plugins [ROLE]     # kind, name, role, files or labels
-//   lunamill config check       # ✓ The settings are valid., or what is wrong
+//   lunamill config check       # ✓ The config is valid., or what is wrong
 //
 // A list prints one item per line. A failure names the key and exits 1.
 import { execFileSync } from "node:child_process";
@@ -633,7 +633,7 @@ function object(
   extra: readonly string[] = [],
 ): Obj {
   if (v === undefined) return {};
-  if (!isObj(v)) return fail(key, "must be a block of settings");
+  if (!isObj(v)) return fail(key, "must be a block of keys");
   const allowed = [...SETTINGS_KEYS[path]!, ...extra];
   for (const k of Object.keys(v)) {
     if (!allowed.includes(k))
@@ -1446,7 +1446,7 @@ export function parseSettings(
       "no column shows ready, so nothing would start a build: name one, or set builds.trigger to manual",
     );
   if (tickets.fields !== undefined && !isObj(tickets.fields))
-    fail("tickets.fields", "must be a block of settings");
+    fail("tickets.fields", "must be a block of keys");
   const fieldNames = names(
     boardFields,
     "tickets.fields",
@@ -1750,7 +1750,7 @@ export type Deps = {
 };
 
 export const NO_DEPENDENCIES =
-  "Lunamill's settings cannot be read until dependencies are installed: run npm ci.";
+  "Lunamill's config cannot be read until dependencies are installed: run npm ci.";
 
 /** js-yaml is loaded when needed, so a checkout without dependencies gets
  * one line saying what to do rather than a stack trace. */
@@ -2326,7 +2326,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
             " to give the site its design skill",
           ]),
         );
-    d.out(say.mark("ok", "The settings are valid."));
+    d.out(say.mark("ok", "The config is valid."));
     return 0;
   }
   if (command === "explain") {
@@ -2342,7 +2342,7 @@ export async function main(argv: string[], d: Deps): Promise<number> {
           );
     // Printed only: the lock holds the settings, not how to read them.
     const header = [
-      '# The settings in effect. "# default" marks lunamill\'s own value,',
+      '# The config in effect. "# default" marks lunamill\'s own value,',
       "# a preset's name marks that preset's, and an unmarked line is yours.",
     ];
     for (const line of explainedLines([...header, ...lines])) d.out(line);

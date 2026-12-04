@@ -837,7 +837,7 @@ describe("lunamill sync: the default branch in the push trigger", () => {
 
     expect(r.code).toBe(1);
     expect(r.err).toEqual([
-      "✗ 1 of Lunamill's files doesn't match the settings:",
+      "✗ 1 of Lunamill's files doesn't match the config:",
       `  ${LUNAMILL_FILE}`,
       "Run lunamill sync and commit what it writes.",
     ]);
@@ -884,7 +884,7 @@ describe("lunamill sync --check", () => {
 
     expect(r.code).toBe(1);
     expect(r.err).toEqual([
-      "✗ 1 of Lunamill's files doesn't match the settings:",
+      "✗ 1 of Lunamill's files doesn't match the config:",
       "  .lunamill/rules.md",
       "Run lunamill sync and commit what it writes.",
     ]);
@@ -897,7 +897,7 @@ describe("lunamill sync --check", () => {
     const r = await sync(["--check"]);
 
     expect(r.code).toBe(0);
-    expect(r.out).toEqual(["✓ Lunamill's files match the settings."]);
+    expect(r.out).toEqual(["✓ Lunamill's files match the config."]);
   });
 
   it("says nothing changed when a person's sync writes nothing", async () => {
@@ -906,7 +906,7 @@ describe("lunamill sync --check", () => {
     const again = await sync([], settings(FULL), "main", { announce: true });
 
     expect(again.out.at(-1)).toBe(
-      "Lunamill's files already match the settings. Nothing changed.",
+      "Lunamill's files already match the config. Nothing changed.",
     );
   });
 
@@ -914,7 +914,7 @@ describe("lunamill sync --check", () => {
     await sync();
 
     expect((await sync()).out).not.toContain(
-      "Lunamill's files already match the settings. Nothing changed.",
+      "Lunamill's files already match the config. Nothing changed.",
     );
   });
 
@@ -927,7 +927,7 @@ describe("lunamill sync --check", () => {
 
     expect(r.code).toBe(1);
     expect(r.err).toEqual([
-      "✗ 2 of Lunamill's files don't match the settings:",
+      "✗ 2 of Lunamill's files don't match the config:",
       `  ${LUNAMILL_FILE}`,
       `  ${REVIEW_FILE}`,
       "Run lunamill sync and commit what it writes.",
@@ -953,7 +953,7 @@ describe("lunamill sync --check", () => {
 
     expect(r.code).toBe(1);
     expect(r.err).toEqual([
-      "✗ 3 of Lunamill's files don't match the settings:",
+      "✗ 3 of Lunamill's files don't match the config:",
       `  ${LUNAMILL_FILE}`,
       `  ${REVIEW_FILE}`,
       "  .lunamill/config.lock",
@@ -1412,5 +1412,39 @@ describe("lunamill sync --check: the repository line", () => {
     expect(pullIn(run, "/tmp/elsewhere")).toBeNull();
     expect(pullIn({ ...run, GITHUB_EVENT_NAME: "push" }, "/work/r")).toBeNull();
     expect(pullIn({}, "/work/r")).toBeNull();
+  });
+});
+
+describe("lunamill sync in a checkout an earlier release set up", () => {
+  const OLD = {
+    ".claude/lunamill.yaml": "version: 1\n",
+    ".claude/lunamill.lock": "version: 0.1.32\n",
+    ".claude/lunamill/rules.md": "rules\n",
+    "CLAUDE.md": "# Ours\n\n@.claude/lunamill/rules.md\n",
+  };
+
+  it("moves the old files before anything else, says so, then syncs", async () => {
+    for (const [path, text] of Object.entries(OLD)) put(root, path, text);
+
+    const r = await sync();
+
+    expect(r.code).toBe(0);
+    expect(r.out.slice(0, 3)).toEqual([
+      "moved .claude/lunamill.yaml → .lunamill/config.yaml",
+      "moved .claude/lunamill.lock → .lunamill/config.lock",
+      "moved .claude/lunamill/rules.md → .lunamill/rules.md",
+    ]);
+    expect(read("CLAUDE.md")).toBe("# Ours\n\n@.lunamill/rules.md\n");
+    expect(read(".lunamill/rules.md")).toBe("rules\n");
+    expect(read(".claude/lunamill.yaml")).toBeNull();
+  });
+
+  it("moves nothing on --check", async () => {
+    for (const [path, text] of Object.entries(OLD)) put(root, path, text);
+
+    await sync(["--check"]);
+
+    expect(read(".claude/lunamill.yaml")).toBe("version: 1\n");
+    expect(read(".lunamill/config.yaml")).toBeNull();
   });
 });

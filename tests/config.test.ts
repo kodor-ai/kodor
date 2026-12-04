@@ -274,7 +274,7 @@ describe("parseSettings", () => {
     ],
     [{ ...MINIMAL, merge: { manual: [] } }, "merge.manual: unknown key"],
     [{ ...MINIMAL, cloud: { hosts: [] } }, "cloud.hosts: unknown key"],
-    [{ ...MINIMAL, plugins: "mine" }, "plugins: must be a block of settings"],
+    [{ ...MINIMAL, plugins: "mine" }, "plugins: must be a block of keys"],
     [{ ...MINIMAL, plugins: { build: [] } }, "plugins.build:"],
     [
       { ...MINIMAL, plugins: { build: { reviewers: {} } } },
@@ -282,7 +282,7 @@ describe("parseSettings", () => {
     ],
     [
       { ...MINIMAL, plugins: { test: { prover: [{ skill: "a" }] } } },
-      "plugins.test.prover: must be a block of settings",
+      "plugins.test.prover: must be a block of keys",
     ],
     [{ ...MINIMAL, commands: ["npm test"] }, "commands:"],
     [{ ...MINIMAL, builds: { trigger: "cron" } }, "builds.trigger:"],
@@ -1671,7 +1671,7 @@ describe("lunamill config explain", () => {
     const r = await explain(SMALL);
     expect(r.code).toBe(0);
     expect(r.out.join("\n")).toMatchInlineSnapshot(`
-      "# The settings in effect. "# default" marks lunamill's own value,
+      "# The config in effect. "# default" marks lunamill's own value,
       # a preset's name marks that preset's, and an unmarked line is yours.
       version: 1
       repository: owner/name
@@ -2740,7 +2740,7 @@ describe("main", () => {
   it("says a sound file is valid", async () => {
     const { d, out, err } = deps();
     expect(await main(["check"], d)).toBe(0);
-    expect(out).toEqual(["✓ The settings are valid."]);
+    expect(out).toEqual(["✓ The config is valid."]);
     expect(err).toEqual([]);
   });
 
@@ -2750,7 +2750,7 @@ describe("main", () => {
     expect(err).toEqual([
       "? .lunamill/config.yaml: plugins.build.reviewers[0].files: public/** matches no file",
     ]);
-    expect(out).toEqual(["✓ The settings are valid."]);
+    expect(out).toEqual(["✓ The config is valid."]);
   });
 
   it("fails, naming the key, on an unsound file", async () => {
@@ -2780,7 +2780,7 @@ describe("main", () => {
     expect(await main(["repository"], d)).toBe(1);
     expect(out).toEqual([]);
     expect(err).toEqual([
-      "Lunamill's settings cannot be read until dependencies are installed: run npm ci.",
+      "Lunamill's config cannot be read until dependencies are installed: run npm ci.",
     ]);
   });
 });
@@ -3023,7 +3023,7 @@ describe("lunamill config explain, in color", () => {
       expect.stringMatching(/^\{skip: {2}type: github +# default\}$/),
     );
     expect(r.looks.slice(0, 3)).toEqual([
-      dim('# The settings in effect. "# default" marks lunamill\'s own value,'),
+      dim('# The config in effect. "# default" marks lunamill\'s own value,'),
       dim(
         "# a preset's name marks that preset's, and an unmarked line is yours.",
       ),

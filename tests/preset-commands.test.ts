@@ -201,7 +201,7 @@ const state = () =>
   );
 
 const addSummary = () => [
-  `${NODE} at ${short()}, from November 20, would change these settings here:`,
+  `${NODE} at ${short()}, from November 20, would change this config here:`,
   "",
   "  added",
   "    plugins.build.reviewers    + node-deps-reviewer",
@@ -380,7 +380,7 @@ describe("lunamill preset add", () => {
     await setUp([ACME], GATE);
     const r = await preset(["add", NODE, "--dry-run"], [], { terminal: false });
     expect(r.looks).toEqual([
-      `{name:${NODE}} at ${short()}, from November 20, would change these settings here:`,
+      `{name:${NODE}} at ${short()}, from November 20, would change this config here:`,
       "",
       "  {heading:added}",
       "    {name:plugins.build.reviewers}    {good:+ node-deps-reviewer}",
@@ -523,7 +523,7 @@ describe("the heading of lunamill preset add's summary", () => {
       const commit = publish("acme/web", REPOS["acme/web"]!, date);
       const r = await preset(["add", "acme/web", "--dry-run"]);
       expect(r.out[0]).toBe(
-        `acme/web at ${commit.slice(0, 7)}, from ${day}, would change these settings here:`,
+        `acme/web at ${commit.slice(0, 7)}, from ${day}, would change this config here:`,
       );
     },
   );
@@ -591,7 +591,7 @@ describe("the runs lines of lunamill preset add's summary", () => {
 describe("lunamill preset add for a preset of another owner", () => {
   const SUMMARY = () => [
     `${BAR} is public, and foo is not this repository's owner.`,
-    `${BAR} at ${short("foo/presets")}, from November 20, would change these settings here:`,
+    `${BAR} at ${short("foo/presets")}, from November 20, would change this config here:`,
     "",
     "  added",
     "    plugins.build.reviewers   + bar-reviewer",
@@ -709,7 +709,7 @@ describe("lunamill preset remove", () => {
     await sync();
   };
   const SUMMARY = [
-    `Removing ${NODE} would change these settings here:`,
+    `Removing ${NODE} would change this config here:`,
     "",
     "  removed",
     "    plugins.build.reviewers    − node-deps-reviewer",
@@ -778,7 +778,7 @@ describe("lunamill preset remove", () => {
     const r = await preset(["remove", "@acme/factory-preset", "--yes"]);
     expect(r).toMatchObject({ code: 0, err: [] });
     expect(r.out).toEqual([
-      "Removing @acme/factory-preset would change these settings here:",
+      "Removing @acme/factory-preset would change this config here:",
       "",
       "✓ Removed @acme/factory-preset from .lunamill/config.yaml and .lunamill/config.lock.",
     ]);
@@ -789,7 +789,7 @@ describe("lunamill preset remove", () => {
     await both();
     const r = await preset(["remove", NODE, "--dry-run"]);
     expect(r.looks).toEqual([
-      `Removing {name:${NODE}} would change these settings here:`,
+      `Removing {name:${NODE}} would change this config here:`,
       "",
       "  {heading:removed}",
       "    {name:plugins.build.reviewers}    {bad:− node-deps-reviewer}",

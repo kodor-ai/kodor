@@ -63,6 +63,24 @@ Lunamill SHALL behave as this line says: When reading `.lunamill/config.lock` fa
 - **WHEN** reading `.lunamill/config.lock` fails, other than the file not being there
 - **THEN** the hosted poller logs `read failed (N in a row): ERROR`, starts nothing, and counts it toward the slower retry, as a failed read of the board does.
 
+### Requirement: The hosted poller names variables it no longer reads
+
+Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
+
+#### Scenario: The hosted poller names variables it no longer reads
+
+- **WHEN** the hosted poller starts with any of `LUNAMILL_BOARD_OWNER`, `LUNAMILL_BOARD_NUMBER`, `LUNAMILL_READY_COLUMN`, `LUNAMILL_LABEL`, and `LUNAMILL_MAX_PER_HOUR` set to more than spaces
+- **THEN** it reads none of them, and logs once, before its first `settings from` line, `NAMES are no longer read: the config on BRANCH is. Take them out of the poller's environment.`, NAMES being those set, in that order, joined by `, `, and `is` in place of `are` and `it` in place of `them` for one.
+
+### Requirement: Init prints the poller's two variables
+
+Lunamill SHALL behave as the scenario below says, in the Spec line's own words.
+
+#### Scenario: Init prints the poller's two variables
+
+- **WHEN** `lunamill init` ends a run with builds from the board on and `builds.trigger: own-server`
+- **THEN** the poller's step under "Left to do" lists `LUNAMILL_REPOSITORY=OWNER/NAME` and `LUNAMILL_BOARD_TOKEN=the access token you just made`, and no other variable, then the line `It reads the rest from your config once this pull request merges.` when init opened its pull request, and `It reads the rest from your config once they are on BRANCH.` when it did not.
+
 ## ADDED Requirements
 
 ### Requirement: The hosted poller reads the old lock

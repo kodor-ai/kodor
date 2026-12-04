@@ -193,8 +193,8 @@ describe("lunamill init, a first run with every part", () => {
       checks: [
         {
           state: "pass",
-          text: "The settings are valid",
-          group: "Settings and files",
+          text: "The config is valid",
+          group: "Config and files",
         },
         {
           state: "pass",
@@ -206,8 +206,8 @@ describe("lunamill init, a first run with every part", () => {
     });
     await r.run();
     expect(r.out.slice(r.out.indexOf("Checks") + 1)).toEqual([
-      "  Settings and files",
-      "    ✓ The settings are valid",
+      "  Config and files",
+      "    ✓ The config is valid",
       "",
       "  Claude Code",
       "    ✓ CLAUDE.md imports Lunamill's rules",
@@ -847,7 +847,7 @@ describe("lunamill init, where the poller runs", () => {
         "  1. Run the poller's image, ghcr.io/lunamill-ai/lunamill-poller:0.2.0, where you host it, with:",
         "       LUNAMILL_REPOSITORY=acme/site",
         "       LUNAMILL_BOARD_TOKEN=the access token you just made",
-        "     It reads the rest from your settings once this pull request merges.",
+        "     It reads the rest from your config once this pull request merges.",
       ].join("\n"),
     );
   });
@@ -860,7 +860,7 @@ describe("lunamill init, where the poller runs", () => {
     expect(left!.split("\n").slice(1)).toEqual([
       "       {copy:LUNAMILL_REPOSITORY=acme/site}",
       "       {copy:LUNAMILL_BOARD_TOKEN=the access token you just made}",
-      "     It reads the rest from your settings once this pull request merges.",
+      "     It reads the rest from your config once this pull request merges.",
     ]);
   });
 
@@ -872,7 +872,7 @@ describe("lunamill init, where the poller runs", () => {
 
     expect(r.out.join("\n")).not.toMatch(/Opened/);
     expect(r.out.join("\n")).toContain(
-      "     It reads the rest from your settings once they are on main.",
+      "     It reads the rest from your config once they are on main.",
     );
   });
 
@@ -1080,7 +1080,7 @@ describe("lunamill init, word for word", () => {
         "  1. Run the poller's image, ghcr.io/lunamill-ai/lunamill-poller:0.2.0, where you host it, with:
              LUNAMILL_REPOSITORY=acme/site
              LUNAMILL_BOARD_TOKEN=the access token you just made
-           It reads the rest from your settings once this pull request merges.",
+           It reads the rest from your config once this pull request merges.",
         "  2. Add the commands that check a change, under commands.gate in .lunamill/config.yaml",
         "",
         "After it merges:",
@@ -1138,7 +1138,7 @@ describe("lunamill init, word for word", () => {
         "  Coding agent   Claude Code",
         "  Cloud builds   GitHub Actions",
         "  Settings       .lunamill/config.yaml",
-        "  Board          3, from your settings",
+        "  Board          3, from your config",
         "  This machine   no GitHub token for cloud runs",
         "",
         "? checkbox: Which parts do you want?",
@@ -1154,12 +1154,12 @@ describe("lunamill init, word for word", () => {
         "? confirm: Go ahead?",
         "Added to board 3: Session, Runs in, Cost.",
         "",
-        "✓ Opened acme/site#1, "Change Lunamill's settings".",
+        "✓ Opened acme/site#1, "Change Lunamill's config".",
         "Merge it to finish. Left to do:",
         "  1. Run the poller's image, ghcr.io/lunamill-ai/lunamill-poller:0.2.0, where you host it, with:
              LUNAMILL_REPOSITORY=acme/site
              LUNAMILL_BOARD_TOKEN=the access token you just made
-           It reads the rest from your settings once this pull request merges.",
+           It reads the rest from your config once this pull request merges.",
         "  2. Add the commands that check a change, under commands.gate in .lunamill/config.yaml",
         "",
         "After it merges, come back to main and bring it up to date: git switch main && git pull",
@@ -1637,9 +1637,7 @@ describe("lunamill init, with more than one tool of a kind", () => {
       answers: { select: ["fake"], checkbox: [[]], confirm: [false, true] },
     });
     expect(await r.run()).toBe(0);
-    expect(r.out).toContain(
-      "  Tickets        Fake Tickets, from your settings",
-    );
+    expect(r.out).toContain("  Tickets        Fake Tickets, from your config");
     expect(r.offered[0]).toEqual(["fake", "github"]);
   });
 
@@ -2203,7 +2201,7 @@ describe("lunamill init, the column step", () => {
       expect(r.transcript.slice(at + 1, at + 5)).toEqual([
         "",
         "Builds from the board start when a ticket moves to the ready column,",
-        "and your settings give ready no column.",
+        "and your config gives ready no column.",
         "? select: Which column shows ready?",
       ]);
       expect(r.selects.at(-1)!.names).toEqual([
@@ -2339,10 +2337,10 @@ describe("lunamill init, a block that leaves states out", () => {
     const r = rerun(SHOP_PARTIAL);
     expect(await r.run()).toBe(0);
     const at = r.transcript.indexOf(
-      "Your settings give no column to building or done.",
+      "Your config gives no column to building or done.",
     );
     expect(r.transcript.slice(at, at + 10)).toEqual([
-      "Your settings give no column to building or done.",
+      "Your config gives no column to building or done.",
       "Board 3 has a column of Lunamill's name for each:",
       "",
       "  State      Column",
@@ -2379,7 +2377,7 @@ describe("lunamill init, a block that leaves states out", () => {
     );
     expect(await r.run()).toBe(0);
     const at = r.transcript.indexOf(
-      "Your settings give no column to review, and board 3 has no In review column.",
+      "Your config gives no column to review, and board 3 has no In review column.",
     );
     expect(at).toBeGreaterThan(0);
     expect(r.transcript[at + 1]).toBe("? select: Which column shows review?");
@@ -2401,7 +2399,7 @@ describe("lunamill init, a block that leaves states out", () => {
     );
     expect(await r.run()).toBe(0);
     expect(r.out).toContain(
-      "Your settings give no column to building, and In Progress already shows review.",
+      "Your config gives no column to building, and In Progress already shows review.",
     );
     expect(selectOf(r, "Which column shows building?").names).toEqual([
       ...SHOP_COLUMNS,
@@ -2493,9 +2491,9 @@ describe("lunamill init, a block that leaves states out", () => {
     );
     expect(await r.run()).toBe(0);
     expect(r.out).toContain(
-      "Your settings give no column to ready, and board 3 has no Ready column.",
+      "Your config gives no column to ready, and board 3 has no Ready column.",
     );
-    expect(r.out).not.toContain("and your settings give ready no column.");
+    expect(r.out).not.toContain("and your config gives ready no column.");
     expect(selectOf(r, "Which column shows ready?").names).toEqual([
       ...SHOP_COLUMNS,
       'Add a column called "Ready"',

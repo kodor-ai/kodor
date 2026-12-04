@@ -1,7 +1,7 @@
 // A value that is not valid is refused in the same words by everything that
 // reads a settings file or a preset. Each reader is run whole, as its
 // command runs, on the same value.
-import { renameSync, rmSync } from "node:fs";
+import { mkdirSync, renameSync, rmSync } from "node:fs";
 import { load } from "js-yaml";
 import { afterEach, describe, expect, it } from "vitest";
 import { main as initOrg, type InitOrgDeps } from "../src/init-org.mts";
@@ -288,7 +288,7 @@ describe.each(Object.entries({ ...OWN_READERS, ...PRESET_READERS }))(
     );
 
     it("refuses a file that is a list in the shared words", () =>
-      readIt("- version: 1\n", "must be a block of settings"));
+      readIt("- version: 1\n", "must be a block of keys"));
 
     it("refuses an older version in the shared words", () =>
       readIt(
@@ -316,6 +316,7 @@ describe.each(Object.entries({ ...OWN_READERS, ...PRESET_READERS }))(
 
 it("lunamill config check reads no settings from the old settings file", async () => {
   root = repo(own([]));
+  mkdirSync(`${root}/.claude`, { recursive: true });
   renameSync(`${root}/${OWN}`, `${root}/.claude/factory.yaml`);
   const r = deps(root);
   expect(await config(["check"], r.d)).toBe(1);

@@ -44,7 +44,7 @@ const PRESETS: Record<string, FakePreset> = {
       builds: { trigger: "github-action", "poll-minutes": 30 },
     },
     summary: [
-      `${ROOT} at 1a2b3c4, from November 20, would change these settings here:`,
+      `${ROOT} at 1a2b3c4, from November 20, would change this config here:`,
       "",
       "  replaces the default",
       "    tickets.board   none → 12",
@@ -507,7 +507,7 @@ describe("the presets as init reads and pins them", () => {
     const { out, d } = io();
     const files = await source(root).add(ROOT, DRAFT, d);
     expect(out[0]).toBe(
-      `${ROOT} at ${commit.slice(0, 7)}, from November 20, would change these settings here:`,
+      `${ROOT} at ${commit.slice(0, 7)}, from November 20, would change this config here:`,
     );
     expect(out.join("\n")).toContain("tickets.board");
     expect(out.join("\n")).toContain("writes .claude/agents/acme-reviewer.md");

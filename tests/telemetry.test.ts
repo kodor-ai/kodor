@@ -1463,6 +1463,16 @@ describe("the skills hash", () => {
     expect(first).toMatch(/^[0-9a-f]{12}$/);
     expect(skillsHash(dir)).not.toBe(first);
   });
+
+  it("changes when the rules in .lunamill/ change", async () => {
+    const { mkdirSync, writeFileSync } = await import("node:fs");
+    mkdirSync(join(dir, ".lunamill"), { recursive: true });
+    writeFileSync(join(dir, ".lunamill/rules.md"), "one");
+    const first = skillsHash(dir);
+    writeFileSync(join(dir, ".lunamill/rules.md"), "two");
+    expect(first).toMatch(/^[0-9a-f]{12}$/);
+    expect(skillsHash(dir)).not.toBe(first);
+  });
 });
 
 describe("lunamill login and logout", () => {

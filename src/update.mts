@@ -30,7 +30,12 @@ import type { PinMove } from "./preset-fetch.mts";
 import { POLLER_FILE } from "./workflow-files.mts";
 import * as say from "./lib/output.mts";
 import { LOCK_FILE } from "./lib/layout.mts";
-import { isOldLayout, OLD_CONFIG_FILE, oldPathOf } from "./lib/old-layout.mts";
+import {
+  isOldLayout,
+  OLD_CONFIG_FILE,
+  oldPathOf,
+  readEither,
+} from "./lib/old-layout.mts";
 
 /** One preset as the lock pins it. */
 export type PresetPin = {
@@ -457,6 +462,17 @@ export async function settingsNow(
   }
 }
 
+/** The lock of the checkout at `root`, which is under `.claude/` until the
+ * sync of the update to 0.2.0 moves it. */
+export const lockTextAt = (root: string): string | null =>
+  readEither(
+    (path) =>
+      existsSync(join(root, path))
+        ? readFileSync(join(root, path), "utf8")
+        : null,
+    LOCK_FILE,
+  )?.text ?? null;
+
 /** `lunamill update [--pull-requests]`. */
 export async function run(argv: string[]): Promise<number> {
   const { repoRoot } = await import("./config.mts");
@@ -527,9 +543,7 @@ export async function run(argv: string[]): Promise<number> {
   const settings = await settingsNow(root, err, old);
   if (!settings) return 1;
   const host = openCodeHost(settings.repository, settings.codeHost.type);
-  const lock = old ? oldPathOf(LOCK) : LOCK;
-  const lockText = () =>
-    has(lock) ? readFileSync(join(root, lock), "utf8") : null;
+  const lockText = () => lockTextAt(root);
   const { load } = await import("js-yaml");
   const { lockedVersion, parseName, pinsOf } = await import("./preset.mts");
   const lockVersion = () => lockedVersion(lockText()) ?? manifest.version;

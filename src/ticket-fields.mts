@@ -563,7 +563,7 @@ export async function fieldChecks(
     : [
         {
           state: "pass",
-          text: `${repository}'s tickets have every field the settings name`,
+          text: `${repository}'s tickets have every field the config names`,
         },
       ];
 }

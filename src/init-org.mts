@@ -121,7 +121,7 @@ const readme = (org: string) =>
   [
     `# ${CONFIG}`,
     "",
-    `Lunamill's settings for every ${org} repository, written by`,
+    `Lunamill's config for every ${org} repository, written by`,
     "`lunamill init --org`. Both files are yours to edit.",
     "",
     `- \`${PRESET_FILE}\` is ${org}'s preset: the ticket system, the board, its`,
@@ -454,7 +454,7 @@ export async function main(argv: string[], d: InitOrgDeps): Promise<number> {
   if (needsPreset) {
     d.out(
       say.text(
-        "Every repository that follows the preset names its branches this way, unless its own settings say otherwise.",
+        "Every repository that follows the preset names its branches this way, unless its own config says otherwise.",
       ),
     );
     d.out(
@@ -596,7 +596,7 @@ export async function main(argv: string[], d: InitOrgDeps): Promise<number> {
         : `Use board ${board} as it is`,
     ]);
   const addresses = [
-    "The settings every repository shares are yours to edit:",
+    "The config every repository shares are yours to edit:",
     `     ${organization.filePage(CONFIG, PRESET_FILE)}`,
     "The steps in full:",
     `     ${docsPage(d.packageVersion, DOCS_PAGES.developerNext)}`,
@@ -636,7 +636,7 @@ export async function main(argv: string[], d: InitOrgDeps): Promise<number> {
       await step(`create ${repository}`, () =>
         organization.createRepository(CONFIG, {
           isPrivate,
-          description: `Lunamill's settings for every ${org} repository`,
+          description: `Lunamill's config for every ${org} repository`,
         }),
       );
     if (board !== null) {

@@ -588,17 +588,17 @@ describe("mistaggedTranscripts", () => {
       "```",
       "",
       "```console",
-      "✓ The settings are valid.",
+      "✓ The config is valid.",
       "```",
       "",
       "```text",
-      "✓ The settings are valid.",
+      "✓ The config is valid.",
       "```",
     ].join("\n");
     expect(mistaggedTranscripts(page)).toEqual([
       "text: $ lunamill status",
       "(no tag): $ lunamill gate",
-      "console: ✓ The settings are valid.",
+      "console: ✓ The config is valid.",
     ]);
   });
 });

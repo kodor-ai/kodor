@@ -329,7 +329,7 @@ export function pinFaults(
       return same(was, pin)
         ? []
         : [
-            `${LOCK_FILE}: the settings or files recorded for ${pin.name} changed, and its commit did not. Restore the lock from the default branch, then run: lunamill sync`,
+            `${LOCK_FILE}: the config or files recorded for ${pin.name} changed, and its commit did not. Restore the lock from the default branch, then run: lunamill sync`,
           ];
     const differs = `${LOCK_FILE}: ${pin.name} at ${short(pin.commit)} does not match what that commit holds. Run: lunamill update`;
     try {

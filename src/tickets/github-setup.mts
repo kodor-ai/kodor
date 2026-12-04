@@ -24,7 +24,7 @@ export const githubTicketsSetup: ToolSetup = {
         problems.length === 0
           ? {
               state: "pass",
-              text: `Board ${number} has every column the settings name`,
+              text: `Board ${number} has every column the config names`,
             }
           : {
               state: "fail",

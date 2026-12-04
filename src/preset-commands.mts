@@ -642,7 +642,7 @@ export async function add(argv: string[], d: PresetDeps): Promise<number> {
   for (const line of summary(
     say.text(
       say.name(name),
-      ` at ${short(pin.commit)}, from ${dayOf(date, d.now())}, would change these settings here:`,
+      ` at ${short(pin.commit)}, from ${dayOf(date, d.now())}, would change this config here:`,
     ),
     [
       { title: "added", rows: added },
@@ -822,7 +822,7 @@ export async function remove(argv: string[], d: PresetDeps): Promise<number> {
     .filter(([to]) => locked.includes(to))
     .map(([to]) => ({ verb: "deletes", what: to }));
   for (const line of summary(
-    say.text("Removing ", say.name(name), " would change these settings here:"),
+    say.text("Removing ", say.name(name), " would change this config here:"),
     [
       { title: "removed", rows: removed },
       { title: "back to the default", rows: toDefault },

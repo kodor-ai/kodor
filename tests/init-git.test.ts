@@ -470,9 +470,7 @@ describe("the files the sync writes, against the real sync and the real git", ()
       env: { XDG_CONFIG_HOME: join(world, "config") },
     });
     expect(code, [...out, ...printed].join("\n")).toBe(0);
-    expect(out).toContain(
-      '✓ Opened acme/web#1, "Change Lunamill\'s settings".',
-    );
+    expect(out).toContain('✓ Opened acme/web#1, "Change Lunamill\'s config".');
 
     // The review was turned off, which the settings and lunamill.yml
     // show; the stale workflow went, and the hand edit with it.

@@ -69,6 +69,8 @@ import {
 import type { StoredSecret } from "./runner/types.mts";
 import type { Registry as Tools } from "./tools.mts";
 import * as say from "./lib/output.mts";
+import { installedVersion } from "./lib/docs-page.mts";
+import { isOldLayout, oldLayoutMessage } from "./lib/old-layout.mts";
 
 export type { Check } from "./setup.mts";
 
@@ -100,7 +102,7 @@ export type DoctorDeps = {
 
 const SYNC = "Run lunamill sync";
 const INIT = "Run lunamill init";
-const SETTINGS = "Settings and files";
+const SETTINGS = "Config and files";
 const OFF = "Parts that are off";
 
 /** -1, 0, or 1 as version `a` is older than, the same as, or newer than `b`. */
@@ -125,13 +127,13 @@ export async function checks(d: DoctorDeps): Promise<Check[]> {
     return [
       {
         state: "fail",
-        text: "The settings are valid",
+        text: "The config is valid",
         fix: message(e),
         group: SETTINGS,
       },
     ];
   }
-  out.push({ state: "pass", text: "The settings are valid" });
+  out.push({ state: "pass", text: "The config is valid" });
 
   let differ: string[] | string;
   try {
@@ -143,10 +145,10 @@ export async function checks(d: DoctorDeps): Promise<Check[]> {
   }
   out.push(
     differ.length === 0
-      ? { state: "pass", text: "Lunamill's files match the settings" }
+      ? { state: "pass", text: "Lunamill's files match the config" }
       : {
           state: "fail",
-          text: "Lunamill's files match the settings",
+          text: "Lunamill's files match the config",
           fix:
             typeof differ === "string"
               ? differ
@@ -997,5 +999,11 @@ export function doctorDeps(root = repoRoot()): DoctorDeps {
 }
 
 export async function run(argv: string[]): Promise<number> {
+  if (isOldLayout(repoRoot())) {
+    say
+      .printersFor("doctor")
+      .err(say.text(oldLayoutMessage(installedVersion())));
+    return 1;
+  }
   return main(argv, doctorDeps());
 }

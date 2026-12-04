@@ -191,6 +191,8 @@ import {
   type RequestKey,
 } from "./init-usage.mts";
 import * as say from "./lib/output.mts";
+import { installedVersion } from "./lib/docs-page.mts";
+import { isOldLayout, oldLayoutMessage } from "./lib/old-layout.mts";
 
 export type { Ask };
 
@@ -296,7 +298,7 @@ const BRANCH = "set-up-lunamill";
 const SET_UP = "Set up Lunamill";
 /** The message of the commit that gives an empty repository a branch. */
 const FIRST_COMMIT = "Start the repository";
-const CHANGE = "Change Lunamill's settings";
+const CHANGE = "Change Lunamill's config";
 
 /** Each state `tickets.columns` writes, as its columns or null for none,
  * from the settings as parsed YAML. */
@@ -1323,7 +1325,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
     if (only(tools)) return tools[only(tools)!]!.label;
     const choice = named()[kind];
     return choice
-      ? `${tools[choice]!.label}, from your settings`
+      ? `${tools[choice]!.label}, from your config`
       : "chosen below";
   };
 
@@ -1503,7 +1505,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
     row(
       "Board",
       settings?.tickets.board != null
-        ? `${settings.tickets.board}, from your settings`
+        ? `${settings.tickets.board}, from your config`
         : "none yet",
     );
   if (machine && machine.state !== "unreadable")
@@ -1624,7 +1626,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
       from = await d.presets.combined(files);
       settings = parse();
     } catch (e) {
-      d.out(say.text(`The settings would not be valid: ${message(e)}`));
+      d.out(say.text(`The config would not be valid: ${message(e)}`));
       d.out(say.text(NOTHING));
       return 1;
     }
@@ -2464,7 +2466,7 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
       say.text(
         e instanceof NoDefaultBranch
           ? e.message
-          : `The settings would not be valid: ${message(e)}`,
+          : `The config would not be valid: ${message(e)}`,
       ),
     );
     return 1;
@@ -3029,7 +3031,7 @@ export function pollerStep(
     `Run the poller's image, ${POLLER_IMAGE}:${version}, where you host it, with:`,
     `       LUNAMILL_REPOSITORY=${repository}`,
     "       LUNAMILL_BOARD_TOKEN=the access token you just made",
-    `     It reads the rest from your settings once ${opened ? "this pull request merges" : `they are on ${base}`}.`,
+    `     It reads the rest from your config once ${opened ? "this pull request merges" : `they are on ${base}`}.`,
   ].join("\n");
 }
 
@@ -3296,7 +3298,11 @@ export async function initDeps(
 
 export async function run(argv: string[]): Promise<number> {
   const terminal = noTerminal("init");
-  const { out } = say.printersFor("init");
+  const { out, err } = say.printersFor("init");
+  if (!argv.includes("--org") && isOldLayout(repoRoot())) {
+    err(say.text(oldLayoutMessage(installedVersion())));
+    return 1;
+  }
   if (terminal) {
     out(say.text(terminal));
     return 1;

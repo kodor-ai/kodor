@@ -139,7 +139,7 @@ describe("a kind of line", () => {
 
 describe("what colors itself in a line", () => {
   it.each([
-    ["  ✓ The settings are valid", "  {good:✓} The settings are valid"],
+    ["  ✓ The config is valid", "  {good:✓} The config is valid"],
     ["✗ It failed", "{bad:✗} It failed"],
     ["⚠ stale", "{bad:⚠} stale"],
     ["? worth a look", "{yourTurn:?} worth a look"],

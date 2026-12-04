@@ -3,7 +3,7 @@
 // any error is kept for `lunamill telemetry status` and not thrown.
 import { createHash, randomUUID } from "node:crypto";
 import { existsSync, readdirSync, readFileSync } from "node:fs";
-import { join } from "node:path";
+import { join, relative } from "node:path";
 import { fileURLToPath } from "node:url";
 import type {
   EventData,
@@ -12,6 +12,7 @@ import type {
   TelemetryEvent,
 } from "@lunamill-ai/telemetry";
 import { installedVersion } from "../lib/docs-page.mts";
+import { RULES_FILE } from "../lib/layout.mts";
 import { send, type Sent } from "./send.mts";
 import { markTaken } from "./sessions.mts";
 import { apiUrl, spoolDir, telemetryKey, turnedOff } from "./settings.mts";
@@ -109,12 +110,12 @@ export function skillsHash(cwd: string): string | null {
   add(join(root, "agents"), (n) =>
     n.endsWith(".md") ? join(root, "agents", n) : null,
   );
-  const rules = join(root, "lunamill", "rules.md");
+  const rules = join(cwd, RULES_FILE);
   if (existsSync(rules)) files.push(rules);
   if (files.length === 0) return null;
   const hash = createHash("sha256");
   for (const file of files) {
-    hash.update(file.slice(root.length));
+    hash.update(relative(cwd, file));
     hash.update("\0");
     hash.update(readFileSync(file));
     hash.update("\0");

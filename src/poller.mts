@@ -652,7 +652,7 @@ export async function hosted(d: Deps, state: State): Promise<void> {
     const set = RETIRED.filter((name) => d.env[name]?.trim());
     if (set.length)
       d.log(
-        `${set.join(", ")} ${set.length === 1 ? "is" : "are"} no longer read: the settings on ${branch} are. Take ${set.length === 1 ? "it" : "them"} out of the poller's environment.`,
+        `${set.join(", ")} ${set.length === 1 ? "is" : "are"} no longer read: the config on ${branch} is. Take ${set.length === 1 ? "it" : "them"} out of the poller's environment.`,
       );
   }
   const { LOCK_FILE } = await import("./preset.mts");

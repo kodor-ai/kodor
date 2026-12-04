@@ -2,12 +2,19 @@
 // its newest commit, by hand in the working tree, or as one pull request
 // for each in the Updates job.
 import { spawnSync } from "node:child_process";
-import { appendFileSync, mkdtempSync, rmSync } from "node:fs";
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
 import {
   checkoutKind,
+  lockTextAt,
   main,
   pollerRepository,
   settingsNow,
@@ -16,7 +23,7 @@ import {
   type PresetPin,
   type UpdateDeps,
 } from "../src/update.mts";
-import { PresetError } from "../src/preset.mts";
+import { lockedVersion, pinsOf, PresetError } from "../src/preset.mts";
 import { NoRemote } from "../src/lib/default-branch.mts";
 import { TOOLS } from "../src/tools.mts";
 import { pollerWorkflow } from "../src/workflow-files.mts";
@@ -591,6 +598,7 @@ describe("lunamill update, where an organization's poller is", () => {
       "repository",
     ],
     [[".github/workflows/lunamill-poller.yml"], "poller"],
+    [[".claude/lunamill.yaml"], "repository"],
     [[], null],
   ])(
     "is the checkout with that file and no settings: %j is %s",
@@ -779,6 +787,42 @@ describe("the settings lunamill update reads", () => {
     expect(said.join("\n").split("\n")).toEqual([
       ".lunamill/config.yaml: auto-merge: moved to merge.automatic",
       ".lunamill/config.yaml: commands.build-setup: moved to commands.before-cloud-session",
+    ]);
+  });
+});
+
+describe("lunamill update in a checkout an earlier release set up", () => {
+  let repo: string;
+  afterEach(() => rmSync(repo, { recursive: true, force: true }));
+  const old = () => {
+    repo = mkdtempSync(join(tmpdir(), "lunamill-update-old-"));
+    mkdirSync(join(repo, ".claude"));
+    writeFileSync(
+      join(repo, ".claude/lunamill.yaml"),
+      `version: 1\nrepository: acme/web\n${CODE_HOST_YAML}\n`,
+    );
+    writeFileSync(
+      join(repo, ".claude/lunamill.lock"),
+      "version: 0.1.32\npresets:\n  - name: acme/lunamill-config\n    commit: c0a92bd\n",
+    );
+  };
+
+  it("reads the repository from .claude/lunamill.yaml", async () => {
+    old();
+    const said: string[] = [];
+    expect((await settingsNow(repo, into(said), true))?.repository).toBe(
+      "acme/web",
+    );
+    expect(said).toEqual([]);
+  });
+
+  it("reads the version and the presets from .claude/lunamill.lock", async () => {
+    old();
+    const { load } = await import("js-yaml");
+    const text = lockTextAt(repo);
+    expect(lockedVersion(text)).toBe("0.1.32");
+    expect(pinsOf(text, load).map((p) => p.name)).toEqual([
+      "acme/lunamill-config",
     ]);
   });
 });

@@ -556,7 +556,7 @@ export function lockText(l: LockParts): string {
   const replaced = Object.entries(l.overridden);
   return [
     "# Written by `lunamill sync`: Lunamill's version, the presets, the",
-    "# settings in effect, and the files it wrote. Do not edit.",
+    "# config in effect, and the files it wrote. Do not edit.",
     `version: ${l.version}`,
     ...l.presets,
     `settings-hash: ${l.hash}`,
@@ -883,14 +883,14 @@ export async function main(
   const differ = differences(d.root, p);
   if (check) {
     if (differ.length === 0) {
-      d.out(say.mark("ok", "Lunamill's files match the settings."));
+      d.out(say.mark("ok", "Lunamill's files match the config."));
       return 0;
     }
     const n = differ.length;
     d.err(
       say.mark(
         "fail",
-        `${n} of Lunamill's files ${n === 1 ? "doesn't" : "don't"} match the settings:`,
+        `${n} of Lunamill's files ${n === 1 ? "doesn't" : "don't"} match the config:`,
       ),
     );
     for (const path of differ) d.err(say.text(`  ${path}`));
@@ -922,7 +922,7 @@ export async function main(
   }
   if (differ.length === 0 && d.announce)
     d.out(
-      say.text("Lunamill's files already match the settings. Nothing changed."),
+      say.text("Lunamill's files already match the config. Nothing changed."),
     );
   return 0;
 }

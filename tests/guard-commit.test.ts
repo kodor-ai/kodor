@@ -580,7 +580,7 @@ describe("lunamill guard commit", () => {
       withLoader("version: 3\nrepository: o/r\n");
       const r = hook("git commit -m x", repo);
       expect(r.status).toBe(2);
-      expect(r.stderr).toContain("Lunamill's settings could not be read");
+      expect(r.stderr).toContain("Lunamill's config could not be read");
       expect(r.stderr).toContain("version: must be 1");
     });
 
