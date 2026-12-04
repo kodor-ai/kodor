@@ -79,9 +79,9 @@ reaches your repository only as a pull request you merge
 
 The `lunamill` command reads the version a repository names in
 `.lunamill/config.lock`, the [lock](../reference/glossary.md#lock), and runs that one, downloading it the first time.
-So a repository in any language carries nothing of Node's, everyone runs
-the same version without installing anything after an update, and two
-repositories on one machine can be on different versions.
+So a repository in any language carries nothing of Lunamill's to install,
+everyone runs the same version without installing anything after an
+update, and two repositories on one machine can be on different versions.
 
 ## Skill names start with `lunamill-`
 

@@ -37,7 +37,7 @@ import {
   NoRulesError,
   type Organization,
 } from "./code-host/types.mts";
-import { organizationHosts } from "./code-host/index.mts";
+import { DEFAULT_CODE_HOST, organizationHosts } from "./code-host/index.mts";
 import {
   columnsOf,
   filesDeps,
@@ -55,6 +55,7 @@ import {
   checks as doctorChecks,
   doctorDeps,
   JOBS_SETTING,
+  line as checkLine,
   printChecks,
 } from "./doctor.mts";
 import {
@@ -192,6 +193,11 @@ import {
 } from "./init-usage.mts";
 import * as say from "./lib/output.mts";
 import { installedVersion } from "./lib/docs-page.mts";
+import {
+  compareVersions,
+  machineVersion,
+  machineVersionLine,
+} from "./lib/machine-version.mts";
 import { isOldLayout, oldLayoutMessage } from "./lib/old-layout.mts";
 
 export type { Ask };
@@ -274,6 +280,10 @@ export type InitDeps = {
   checks: () => Promise<Check[]>;
   packageName: string;
   packageVersion: string;
+  /** The release installed on the machine, or null run from source, and
+   * Lunamill's newest release, asked for only where there is one to
+   * compare. */
+  installed: { version: string | null; newest: () => Promise<string> };
   /** Runs an install from the root; its status and standard error. */
   install: (argv: string[]) => Promise<{ status: number; stderr: string }>;
   /** Where the credentials file and a credential's variables are read. */
@@ -1196,6 +1206,13 @@ export async function main(argv: string[], deps: InitDeps): Promise<number> {
   if (!flags) {
     d.out(say.text(USAGE));
     return 2;
+  }
+  // A new repository is set up with the version on the machine.
+  if (d.installed.version !== null) {
+    const { version } = d.installed;
+    const newest = await d.installed.newest().catch(() => null);
+    if (newest !== null && compareVersions(version, newest) < 0)
+      d.out(checkLine(machineVersionLine(version, newest)!));
   }
   const settingsText = read(CONFIG_FILE);
   if (settingsText !== null) {
@@ -3293,6 +3310,18 @@ export async function initDeps(
     checks: () => doctorChecks(doctorDeps(root)),
     packageName: manifest.name,
     packageVersion: manifest.version,
+    installed: {
+      version: machineVersion(),
+      newest: async () => {
+        const home = manifest.name.replace(/^@/, "");
+        const tag =
+          await TOOLS.codeHost[DEFAULT_CODE_HOST]!.open(home).newestRelease(
+            home,
+          );
+        if (!tag) throw new Error(`${home} has no release`);
+        return tag.replace(/^v/, "");
+      },
+    },
   };
 }
 

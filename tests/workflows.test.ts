@@ -122,8 +122,9 @@ function runScript(
   script: string,
   dir: string,
   env: Record<string, string> = {},
+  flags = ["-eo", "pipefail"],
 ) {
-  const r = spawnSync("bash", ["-eo", "pipefail", "-c", script], {
+  const r = spawnSync("bash", [...flags, "-c", script], {
     cwd: dir,
     env: {
       PATH: `${join(dir, "bin")}:${process.env.PATH}`,
@@ -131,12 +132,30 @@ function runScript(
       RUNNER_TEMP: dir,
       GITHUB_OUTPUT: join(dir, "output"),
       GITHUB_ENV: join(dir, "env"),
+      GITHUB_PATH: join(dir, "path"),
       ...env,
     },
     encoding: "utf8",
   });
   return { status: r.status, stdout: r.stdout, stderr: r.stderr };
 }
+
+/** The flags GitHub runs a step's script with when the step names no
+ * shell: a failure on the left of a pipe does not stop it. */
+const DEFAULT_SHELL = ["-e"];
+
+/** Commands for a `sandbox` whose `curl` writes a stand-in for a release's
+ * install script, which records where it was told to install. */
+const FETCHING = {
+  npm: "",
+  curl: `while [ $# -gt 1 ]; do [ "$1" != -o ] || out="$2"; shift; done
+echo 'echo "install.sh into $LUNAMILL_INSTALL_DIR" >> "$(dirname "$0")/calls"' > "$out"`,
+};
+/** What a step that installs `version` runs in the sandbox `dir`. */
+const installing = (dir: string, version: string) => [
+  `curl -fsSL -o ${dir}/install.sh https://github.com/lunamill-ai/lunamill/releases/download/v${version}/install.sh`,
+  `install.sh into ${dir}/.local/bin`,
+];
 
 /** A folder with a `bin` whose commands each append their arguments to
  * `calls`, and print what `says` gives them. */
@@ -1078,11 +1097,10 @@ describe("the approval policies' jobs", () => {
 
 describe("installing Lunamill in a run", () => {
   const install = step(jobs.check!, "Install Lunamill").run!;
-  const npm = { npm: "" };
 
   /** A checkout whose lock names `version`. */
   const checkout = (version: string | null, manifest?: object) => {
-    const box = sandbox(npm);
+    const box = sandbox(FETCHING);
     if (version !== null) {
       mkdirSync(join(box.dir, ".lunamill"));
       writeFileSync(
@@ -1095,22 +1113,40 @@ describe("installing Lunamill in a run", () => {
     return box;
   };
 
-  it("installs the version the repository's lock names", () => {
+  it("installs the version the repository's lock names with that release's install script, into a folder it puts on the PATH, and runs no npm", () => {
     const { dir, calls } = checkout("0.3.0", { name: "site" });
     expect(runScript(install, dir).status).toBe(0);
-    expect(calls().filter((c) => c.startsWith("npm"))).toEqual([
-      "npm install --global --no-audit --no-fund @lunamill-ai/lunamill@0.3.0",
-    ]);
+    expect(calls()).toEqual(installing(dir, "0.3.0"));
+    expect(readFileSync(join(dir, "path"), "utf8")).toBe(`${dir}/.local/bin\n`);
+  });
+
+  it("stops when the install script cannot be downloaded, in the shell GitHub runs a step with", () => {
+    const box = sandbox({ npm: "", curl: "exit 22" });
+    mkdirSync(join(box.dir, ".lunamill"));
+    writeFileSync(join(box.dir, ".lunamill/config.lock"), "version: 0.3.0\n");
+    expect(runScript(install, box.dir, {}, DEFAULT_SHELL).status).toBe(22);
+    expect(box.calls()).toHaveLength(1);
+    expect(existsSync(join(box.dir, "path"))).toBe(false);
+  });
+
+  it("stops when the install script fails, and puts nothing on the PATH", () => {
+    const box = sandbox({
+      npm: "",
+      curl: `while [ $# -gt 1 ]; do [ "$1" != -o ] || out="$2"; shift; done
+echo 'exit 1' > "$out"`,
+    });
+    mkdirSync(join(box.dir, ".lunamill"));
+    writeFileSync(join(box.dir, ".lunamill/config.lock"), "version: 0.3.0\n");
+    expect(runScript(install, box.dir, {}, DEFAULT_SHELL).status).toBe(1);
+    expect(existsSync(join(box.dir, "path"))).toBe(false);
   });
 
   it("installs the version an earlier release's lock under .claude/ names", () => {
-    const box = sandbox(npm);
+    const box = sandbox(FETCHING);
     mkdirSync(join(box.dir, ".claude"));
     writeFileSync(join(box.dir, ".claude/lunamill.lock"), "version: 0.1.32\n");
     expect(runScript(install, box.dir).status).toBe(0);
-    expect(box.calls().filter((c) => c.startsWith("npm"))).toEqual([
-      "npm install --global --no-audit --no-fund @lunamill-ai/lunamill@0.1.32",
-    ]);
+    expect(box.calls()).toEqual(installing(box.dir, "0.1.32"));
   });
 
   it("reads .lunamill/config.lock over the one under .claude/", () => {
@@ -1118,9 +1154,7 @@ describe("installing Lunamill in a run", () => {
     mkdirSync(join(dir, ".claude"));
     writeFileSync(join(dir, ".claude/lunamill.lock"), "version: 0.1.32\n");
     expect(runScript(install, dir).status).toBe(0);
-    expect(calls().filter((c) => c.startsWith("npm"))).toEqual([
-      "npm install --global --no-audit --no-fund @lunamill-ai/lunamill@0.3.0",
-    ]);
+    expect(calls()).toEqual(installing(dir, "0.3.0"));
   });
 
   it.each([
@@ -1135,7 +1169,7 @@ describe("installing Lunamill in a run", () => {
     expect(r.stdout).toContain(
       "::error::.lunamill/config.lock names no release of Lunamill.",
     );
-    expect(calls().filter((c) => c.startsWith("npm"))).toEqual([]);
+    expect(calls()).toEqual([]);
   });
 
   it("installs the checkout itself in Lunamill's own repository", () => {
@@ -1143,10 +1177,8 @@ describe("installing Lunamill in a run", () => {
       name: "@lunamill-ai/lunamill",
     });
     expect(runScript(install, dir).status).toBe(0);
-    expect(calls().filter((c) => c.startsWith("npm"))).toEqual([
-      "npm ci --ignore-scripts",
-      "npm link",
-    ]);
+    expect(calls()).toEqual(["npm ci --ignore-scripts", "npm link"]);
+    expect(existsSync(join(dir, "path"))).toBe(false);
   });
 
   it("is the same script in every job that runs Lunamill, with its scripts on only where the repository's own dependencies are needed", () => {
@@ -1159,9 +1191,53 @@ describe("installing Lunamill in a run", () => {
     const inSession = step(sessionJob, "Install Lunamill").run!;
     for (const line of install
       .split("\n")
-      .filter((l) => /version|npm install/.test(l)))
+      .filter((l) => /version|install\.sh|GITHUB_PATH/.test(l)))
       expect(inSession).toContain(line);
     expect(inSession).toContain("npm ci\n");
+  });
+
+  it("names the folder a session's sandbox may not write: the one the lock's version is installed into", () => {
+    const { dir, calls } = checkout("0.3.0", { name: "site" });
+    const inSession = step(sessionJob, "Install Lunamill").run!;
+    expect(runScript(inSession, dir).status).toBe(0);
+    expect(calls()).toEqual(installing(dir, "0.3.0"));
+    expect(readFileSync(join(dir, "path"), "utf8")).toBe(`${dir}/.local/bin\n`);
+    expect(readFileSync(join(dir, "env"), "utf8")).toBe(
+      `LUNAMILL_INSTALL=${dir}/.local/bin\n`,
+    );
+  });
+});
+
+describe("Node in a run", () => {
+  const everyJob = readdirSync(".github/workflows")
+    .filter((file) => file.endsWith(".yml"))
+    .flatMap((file) =>
+      Object.entries(read(file).jobs).map(([id, job]) => ({ file, id, job })),
+    );
+
+  it("installs Lunamill from npm in no job", () => {
+    const fromNpm = everyJob.filter(({ job }) =>
+      (job.steps ?? []).some((s) =>
+        /npm install[^\n]*@lunamill-ai\/lunamill/.test(s.run ?? ""),
+      ),
+    );
+    expect(fromNpm.map(({ file, id }) => `${file}: ${id}`)).toEqual([]);
+  });
+
+  it("is set up only in a job that runs node, npm, or npx after it", () => {
+    const idle = everyJob.filter(({ job }) => {
+      const steps = job.steps ?? [];
+      const at = steps.findIndex((s) =>
+        s.uses?.startsWith("actions/setup-node@"),
+      );
+      return (
+        at >= 0 &&
+        !steps
+          .slice(at + 1)
+          .some((s) => /\b(?:node|npm|npx)\b/.test(s.run ?? ""))
+      );
+    });
+    expect(idle.map(({ file, id }) => `${file}: ${id}`)).toEqual([]);
   });
 });
 
@@ -3312,12 +3388,11 @@ describe("poller.yml, which an organization's lunamill-poller.yml calls", () => 
 
   it("installs the release the file that calls it names", () => {
     const install = step(jobs.poller!, "Install Lunamill");
-    const { dir, calls } = checkout(calling("0.4.0"), { npm: "" });
+    const { dir, calls } = checkout(calling("0.4.0"), FETCHING);
 
     expect(runScript(install.run!, dir).status).toBe(0);
-    expect(calls()).toEqual([
-      "npm install --global --no-audit --no-fund @lunamill-ai/lunamill@0.4.0",
-    ]);
+    expect(calls()).toEqual(installing(dir, "0.4.0"));
+    expect(readFileSync(join(dir, "path"), "utf8")).toBe(`${dir}/.local/bin\n`);
     expect(step(jobs.updates!, "Install Lunamill").run).toBe(install.run);
   });
 

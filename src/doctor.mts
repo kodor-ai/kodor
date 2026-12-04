@@ -12,6 +12,7 @@ import type { CodeHost } from "./code-host/index.mts";
 import { NoRulesError } from "./code-host/types.mts";
 import { bareRegistry, npmrcAt, privateRegistries } from "./npmrc.mts";
 import type { Runner } from "./runner/index.mts";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import {
   defaultDeps,
@@ -70,6 +71,11 @@ import type { StoredSecret } from "./runner/types.mts";
 import type { Registry as Tools } from "./tools.mts";
 import * as say from "./lib/output.mts";
 import { installedVersion } from "./lib/docs-page.mts";
+import {
+  compareVersions,
+  machineVersion,
+  machineVersionLine,
+} from "./lib/machine-version.mts";
 import { isOldLayout, oldLayoutMessage } from "./lib/old-layout.mts";
 
 export type { Check } from "./setup.mts";
@@ -80,11 +86,15 @@ export type DoctorDeps = {
    * the default branch, which the sync writes, cannot be told. */
   outOfStep: (s: Settings) => Promise<string[]> | string[];
   /** The version the lock names, or null for none; Lunamill's newest
-   * release, asked for only when it is needed; and whether the repository
-   * is Lunamill's own, which runs its source. */
+   * release, asked for only when it is needed; whether the repository
+   * is Lunamill's own, which runs its source; the checkout
+   * LUNAMILL_SOURCE names, where that is what runs; and the release
+   * installed on the machine, or null run from source. */
   factory: () => Promise<{
     named: string | null;
     own: boolean;
+    source: string | null;
+    installed: string | null;
     newest: () => Promise<string>;
   }>;
   /** Whether the lock is current, and each preset it records is installed
@@ -104,19 +114,6 @@ const SYNC = "Run lunamill sync";
 const INIT = "Run lunamill init";
 const SETTINGS = "Config and files";
 const OFF = "Parts that are off";
-
-/** -1, 0, or 1 as version `a` is older than, the same as, or newer than `b`. */
-function compareVersions(a: string, b: string): number {
-  if (a === b) return 0;
-  const pa = a.split(/[.-]/).map(Number);
-  const pb = b.split(/[.-]/).map(Number);
-  for (let i = 0; i < Math.max(pa.length, pb.length); i++) {
-    const x = pa[i] ?? 0;
-    const y = pb[i] ?? 0;
-    if (x !== y) return x < y ? -1 : 1;
-  }
-  return 0;
-}
 
 export async function checks(d: DoctorDeps): Promise<Check[]> {
   const out: Check[] = [];
@@ -157,7 +154,14 @@ export async function checks(d: DoctorDeps): Promise<Check[]> {
   );
 
   const factory = await d.factory();
-  if (factory.own)
+  let asked: Promise<string> | undefined;
+  const newestRelease = () => (asked ??= factory.newest());
+  if (factory.source !== null)
+    out.push({
+      state: "pass",
+      text: `Lunamill runs from the source in ${factory.source}, by LUNAMILL_SOURCE`,
+    });
+  else if (factory.own)
     out.push({ state: "pass", text: "Lunamill runs from its source here" });
   else if (factory.named === null)
     out.push({
@@ -168,7 +172,7 @@ export async function checks(d: DoctorDeps): Promise<Check[]> {
   else {
     const { named } = factory;
     try {
-      const newest = await factory.newest();
+      const newest = await newestRelease();
       out.push(
         compareVersions(named, newest) < 0
           ? {
@@ -183,6 +187,13 @@ export async function checks(d: DoctorDeps): Promise<Check[]> {
         text: `Lunamill ${named}. The newest release could not be read: ${message(e)}`,
       });
     }
+  }
+  if (factory.installed !== null) {
+    const machine = machineVersionLine(
+      factory.installed,
+      await newestRelease().catch((e) => new Error(message(e))),
+    );
+    if (machine) out.push(machine);
   }
   out.push(...((await d.lockChecks?.()) ?? []));
   for (const c of out) c.group = SETTINGS;
@@ -916,6 +927,13 @@ export function usesRegistry(settings: string, url: string): boolean {
 
 const MARK_OF = { off: "off", unknown: "look", pass: "ok" } as const;
 
+/** A folder as the person who named it writes it: `~` for their home. */
+export function fromHome(path: string, home: string): string {
+  return path === home || path.startsWith(`${home}/`)
+    ? `~${path.slice(home.length)}`
+    : path;
+}
+
 /** One check as a line: a tick, a cross with what to do, or a dash for a
  * part that is off. */
 export function line(c: Check, indent = 0): say.Line {
@@ -981,6 +999,10 @@ export function doctorDeps(root = repoRoot()): DoctorDeps {
       return {
         named,
         own: launcherPath(PACKAGE, root) === "bin/lunamill.js",
+        source: process.env.LUNAMILL_SOURCE
+          ? fromHome(process.env.LUNAMILL_SOURCE, homedir())
+          : null,
+        installed: machineVersion(),
         newest: async () => {
           const s = await loadSettings();
           const tag = await TOOLS.codeHost[s.codeHost.type]!.open(

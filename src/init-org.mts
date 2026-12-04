@@ -36,6 +36,7 @@ import {
   openPage,
   type Terminal,
 } from "./init-shared.mts";
+import { INSTALL_COMMAND } from "./lib/docs-page.mts";
 import { hasCommand } from "./lib/has-command.mts";
 import { listed } from "./lib/listed.mts";
 import { terminalAsk } from "./lib/prompts.mts";
@@ -66,7 +67,6 @@ export type InitOrgDeps = Terminal & {
   hasCommand: (name: string) => boolean;
   /** One line typed at the terminal. Rejects once `signal` stops it. */
   readLine: (signal: AbortSignal) => Promise<string>;
-  packageName: string;
   packageVersion: string;
   /** Today, for the day the Claude token stops working. */
   now?: () => Date;
@@ -895,7 +895,7 @@ export async function main(argv: string[], d: InitOrgDeps): Promise<number> {
   d.out(say.BLANK);
   d.out(say.action("Next, in each repository you want Lunamill in:"));
   d.out(say.step(1, "A developer installs Lunamill once on their machine:"));
-  d.out(say.text("       ", say.copy(`npm install -g ${d.packageName}`)));
+  d.out(say.text("       ", say.copy(INSTALL_COMMAND)));
   d.out(say.step(2, "In the repository's checkout, they run:"));
   d.out(say.text("       lunamill init"));
   d.out(
@@ -951,7 +951,6 @@ export async function initOrgDeps(): Promise<InitOrgDeps> {
     hosts: organizationHosts(),
     tools: TOOLS,
     readLine: readLineFrom(process.stdin),
-    packageName: manifest.name,
     packageVersion: manifest.version,
   };
 }

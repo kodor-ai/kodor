@@ -2,6 +2,7 @@
 // says what a line is, such as a heading or a row, and never its color.
 // "A command's output" in docs/developing.md says when to use each.
 import { styleText } from "node:util";
+import { colorFor } from "../../bin/launch.js";
 import { COMMANDS } from "../commands-list.mts";
 
 /** Each look, by what it means. docs/developing.md has the same table. */
@@ -44,7 +45,7 @@ export class Line {
 export function colorOn(
   stream: NodeJS.WritableStream = process.stdout,
 ): boolean {
-  return styleText("red", "x", { stream }) !== "x";
+  return colorFor(stream, process.env);
 }
 
 /** Paints `text` when `color`. The decision is made by `colorOn`, so

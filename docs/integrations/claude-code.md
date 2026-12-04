@@ -81,8 +81,8 @@ Re-run a failed run from its page on the Actions tab.
 
 ### Hooks
 
-`sync` adds six [hooks](../reference/glossary.md#hook) to `.claude/settings.json`. They run in sessions on
-a machine, never in the cloud:
+`sync` adds six [hooks](../reference/glossary.md#hook) to `.claude/settings.json`. They run in a session
+you start, never in a [cloud run](../reference/glossary.md#cloud-run):
 
 - **Before a shell command:** blocks a commit on your default branch, a
   push to it, and a force push, and runs
@@ -99,9 +99,16 @@ a machine, never in the cloud:
   [credentials file](../security/credentials.md#the-file-on-your-machine).
 
 Each hook runs the `lunamill` command, so on a machine without it they
-block every shell command and say how to install it. In a session Claude
-hosts, such as Claude Code on the web, put
-`npm install -g @lunamill-ai/lunamill` in its environment's setup.
+block every shell command and say how to install it. That includes a
+session Claude hosts, such as Claude Code on the web. Put this in its
+environment's **Setup script**
+([Claude's docs](https://code.claude.com/docs/en/cloud-environments)), as
+[Install](../get-started/install.md#sessions-in-your-coding-agents-cloud)
+explains:
+
+```bash
+curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | LUNAMILL_INSTALL_DIR=/usr/local/bin sh
+```
 
 ## Limits that come from Claude Code
 

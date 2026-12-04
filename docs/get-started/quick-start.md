@@ -12,14 +12,14 @@ says why.
 ## You need
 
 A repository cloned from a supported code host, with its command-line
-tool signed in; a supported coding agent, signed in; and
-[Node 22.18 or later](https://nodejs.org/en/download). [What you need](repository.md#what-you-need) says how to check
-each.
+tool signed in; and a supported coding agent, signed in, on macOS or Linux,
+or on Windows through WSL. [What you need](repository.md#what-you-need)
+says how to check each.
 
 ## 1. Install
 
 ```bash
-npm install -g @lunamill-ai/lunamill
+curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh
 ```
 
 [Install](install.md) says how to tell it worked.

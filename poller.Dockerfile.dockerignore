@@ -1,0 +1,3 @@
+# The image holds one file, so nothing else is sent to the build.
+*
+!build/lunamill-linux-x64

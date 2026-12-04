@@ -38,6 +38,23 @@ describe("colorOn", () => {
     vi.stubEnv("FORCE_COLOR", undefined);
     expect(colorOn(stream(true, 1))).toBe(false);
   });
+
+  // Bun's terminal and its styleText do not read these, so Lunamill does.
+  it.each([
+    ["NO_COLOR", "1"],
+    ["NODE_DISABLE_COLORS", "1"],
+    ["TERM", "dumb"],
+  ])("leaves a terminal plain under %s=%s, whatever it reports", (name, to) => {
+    vi.stubEnv("FORCE_COLOR", undefined);
+    vi.stubEnv(name, to);
+    expect(colorOn(stream(true, 8))).toBe(false);
+  });
+
+  it("colors under FORCE_COLOR even with NO_COLOR, as Node does", () => {
+    vi.stubEnv("FORCE_COLOR", "1");
+    vi.stubEnv("NO_COLOR", "1");
+    expect(colorOn(stream(false))).toBe(true);
+  });
 });
 
 describe("each command's own dependencies", () => {

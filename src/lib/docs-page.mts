@@ -2,10 +2,8 @@
 // the package or in a user's repository, so a command that names a page
 // prints its address on the code host.
 
-import { readFileSync } from "node:fs";
-import { dirname, join } from "node:path";
-import { fileURLToPath } from "node:url";
 import { organizationHosts } from "../code-host/index.mts";
+import { packageVersion } from "./package-root.mts";
 
 export const LUNAMILL_REPOSITORY = "lunamill-ai/lunamill";
 
@@ -28,13 +26,10 @@ export function docsPage(version: string, page: string): string {
   return `${organizationHosts().github!.addressOf(owner)}/${name}/blob/${at}/docs/${page}`;
 }
 
-/** The installed package's version, from its own `package.json`: two
- * folders up from this file, in `src/lib/` and in `dist/lib/` alike. */
-export function installedVersion(): string {
-  const root = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
-  return (
-    JSON.parse(readFileSync(join(root, "package.json"), "utf8")) as {
-      version: string;
-    }
-  ).version;
-}
+/** What installs Lunamill's newest release on a machine, wherever a
+ * message or a hook gives it. */
+export const INSTALL_COMMAND = `curl -fsSL ${organizationHosts().github!.addressOf("lunamill-ai")}/lunamill/releases/latest/download/install.sh | sh`;
+
+/** The version of the copy of Lunamill that is running, from its own
+ * `package.json`. */
+export const installedVersion = packageVersion;

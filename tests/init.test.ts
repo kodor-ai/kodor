@@ -69,6 +69,53 @@ describe("lunamill init, a first run with every part", () => {
     expect(found).not.toContain("package.json");
   });
 
+  /** The lines but the blank ones, with each run's own folder left out. */
+  const steady = (out: string[]) =>
+    out
+      .filter((l) => l !== "")
+      .map((l) => l.replace(/init-config-\w+/, "init-config"));
+  const NEWER =
+    "? This machine's lunamill is 0.2.0, and 0.3.0 is released. Run: curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh";
+
+  it("says first that a newer release than the machine's copy is out, and goes on as it does without", async () => {
+    const without = first();
+    const code = await without.run();
+    const r = init({
+      ...firstSetup(),
+      installed: { version: "0.2.0", newest: "0.3.0" },
+    });
+
+    expect(await r.run()).toBe(code);
+    expect(r.out[0]).toBe(NEWER);
+    expect(steady(r.out.slice(1))).toEqual(steady(without.out));
+  });
+
+  it("says nothing of the machine's copy when it is the newest release", async () => {
+    const r = init({
+      ...firstSetup(),
+      installed: { version: "0.3.0", newest: "0.3.0" },
+    });
+    await r.run();
+    expect(r.out.filter((l) => l.includes("This machine's"))).toEqual([]);
+  });
+
+  it("says nothing of the machine's copy when the newest release cannot be read", async () => {
+    const without = first();
+    await without.run();
+    const r = init({
+      ...firstSetup(),
+      installed: { version: "0.2.0", newest: new Error("HTTP 503") },
+    });
+    await r.run();
+    expect(steady(r.out)).toEqual(steady(without.out));
+  });
+
+  it("asks for no release run from source, where the machine has no copy", async () => {
+    const r = first();
+    await r.run();
+    expect(r.releasesAsked()).toBe(0);
+  });
+
   it("writes the settings, the review's among them, and syncs, with no package.json and no .gitignore line", async () => {
     const r = first();
     expect(await r.run()).toBe(0);

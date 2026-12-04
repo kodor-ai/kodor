@@ -70,7 +70,7 @@ Trying the token...
 
 Next, in each repository you want Lunamill in:
   1. A developer installs Lunamill once on their machine:
-       npm install -g @lunamill-ai/lunamill
+       curl -fsSL https://github.com/lunamill-ai/lunamill/releases/latest/download/install.sh | sh
   2. In the repository's checkout, they run:
        lunamill init
      It asks them for no token, and opens the pull request that sets the repository up.

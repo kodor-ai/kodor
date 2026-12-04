@@ -57,7 +57,7 @@ import {
   type PublishDeps,
 } from "./session-publish.mts";
 import { COMMITS, commitsIn } from "./handoff/links.mts";
-import { runSession } from "./session-run.mts";
+import { fetchVersion, runSession } from "./session-run.mts";
 import {
   claimHere,
   claimOutcome,
@@ -358,6 +358,7 @@ async function runTheSession(env: Env): Promise<number> {
       if (r.status !== 0) throw new Error(`tar: ${r.stderr.trim()}`);
     },
     install: (env.LUNAMILL_INSTALL ?? "").split(":").filter(Boolean),
+    fetchVersion,
     settings: sandboxSettings,
     command: sessionCommand,
     agent: ({ command, cwd, env: its, minutes, line }) =>

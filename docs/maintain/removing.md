@@ -58,7 +58,7 @@ unpushed work, and names it.
 To take Lunamill off your machine, once no repository there uses it:
 
 ```bash
-npm uninstall -g @lunamill-ai/lunamill
+rm ~/.local/bin/lunamill
 rm -rf ~/.cache/lunamill ~/.config/lunamill ~/.local/share/lunamill
 ```
 

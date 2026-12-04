@@ -11,7 +11,7 @@ the parts you chose.
   ([GitHub's You need](../integrations/github.md#you-need)).
 - A supported coding agent, signed in
   ([Claude Code's You need](../integrations/claude-code.md#you-need)).
-- [Node 22.18 or later](https://nodejs.org/en/download), and [the `lunamill` command](install.md).
+- [The `lunamill` command](install.md).
 
 ## Run `lunamill init`
 

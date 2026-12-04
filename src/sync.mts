@@ -29,7 +29,6 @@ import {
   writeFileSync,
 } from "node:fs";
 import { dirname, join, relative, sep } from "node:path";
-import { fileURLToPath } from "node:url";
 import { firstRefusal, npmrcAt } from "./npmrc.mts";
 import { refOf } from "./tickets/index.mts";
 import {
@@ -82,6 +81,8 @@ import {
 } from "./lib/default-branch.mts";
 import * as say from "./lib/output.mts";
 import { moveOldLayout, readEither } from "./lib/old-layout.mts";
+import { INSTALL_COMMAND } from "./lib/docs-page.mts";
+import { packageRoot } from "./lib/package-root.mts";
 import {
   IMPORT_LINE,
   LOCK_FILE as LOCK,
@@ -89,9 +90,8 @@ import {
   RULES_FILE,
 } from "./lib/layout.mts";
 
-/** The package's own folder: the parent of `src/`, or of `dist/` once
- * compiled. */
-export const PACKAGE = dirname(dirname(fileURLToPath(import.meta.url)));
+/** The package's own folder. */
+export const PACKAGE = packageRoot();
 
 export { IMPORT_LINE, LOCK_FILE as LOCK } from "./lib/layout.mts";
 export const SETTINGS_JSON = ".claude/settings.json";
@@ -277,25 +277,21 @@ type ClaudeSettings = {
 } & Record<string, unknown>;
 
 /** What a hook prints where lunamill is not installed on the machine. */
-export const notInstalled = (name: string) =>
-  `lunamill is not installed on this machine. Install it once: npm install -g ${name}`;
+export const NOT_INSTALLED = `lunamill is not installed on this machine. Install it once: ${INSTALL_COMMAND}`;
 
 /** The hook entries: one per event, and a second before a tool runs, the
  * guard on the credentials file for the tools that read, search, and list
- * files. With no `launcher` they run the machine's `lunamill`, the package
- * `name` installs. Where it is missing, the two guards block the call,
- * since exit 2 is what stops a tool, the session-start hook says so on
- * stdout, which a session shows, and the rest do nothing. */
-export function factoryHooks(
-  launcher: string | null,
-  name = "",
-): [string, HookGroup][] {
+ * files. With no `launcher` they run the machine's `lunamill`. Where it is
+ * missing, the two guards block the call, since exit 2 is what stops a
+ * tool, the session-start hook says so on stdout, which a session shows,
+ * and the rest do nothing. */
+export function factoryHooks(launcher: string | null): [string, HookGroup][] {
   const factory = launcher
     ? `node "$CLAUDE_PROJECT_DIR"/${launcher}`
     : "lunamill";
   const unless = (otherwise: string) =>
     launcher ? "" : `command -v lunamill >/dev/null 2>&1 || ${otherwise}; `;
-  const say = `echo "${notInstalled(name)}"`;
+  const say = `echo "${NOT_INSTALLED}"`;
   const run = (args: string) => `${factory} ${args}`;
   const installed = unless(`{ ${say} >&2; exit 2; }`);
   const guard = (args: string) => `${installed}${factory} ${args}`;
@@ -418,11 +414,10 @@ const isFactory = (h: HookEntry) =>
 export function withHooks(
   text: string | null,
   launcher: string | null,
-  name = "",
 ): string {
   const settings: ClaudeSettings = text ? JSON.parse(text) : {};
   const hooks = othersHooks(settings);
-  for (const [event, group] of factoryHooks(launcher, name))
+  for (const [event, group] of factoryHooks(launcher))
     (hooks[event] ??= []).push(group);
   const attribution = settings.attribution ?? NO_ATTRIBUTION;
   return written({
@@ -699,10 +694,7 @@ export async function plan(
       files.push(to);
     }
   }
-  write.set(
-    SETTINGS_JSON,
-    withHooks(read(SETTINGS_JSON), launcher, manifest.name),
-  );
+  write.set(SETTINGS_JSON, withHooks(read(SETTINGS_JSON), launcher));
   write.set(CLAUDE_MD, withImport(read(CLAUDE_MD)));
 
   // A choice whose preset is gone, or no longer sets its key, is dropped.

@@ -1,6 +1,7 @@
 // The release workflow is a button: run by hand on main with a level, it
-// works out the next version from the tags, runs CI, publishes, and tags
-// last, so a run that stops partway can be finished by re-running it.
+// works out the next version from the tags, runs CI, builds and checks the
+// version's single files, and tags last, so a run that stops partway can be
+// finished by re-running it.
 import { execFileSync, spawnSync } from "node:child_process";
 import {
   mkdirSync,
@@ -14,10 +15,19 @@ import { join } from "node:path";
 import { load } from "js-yaml";
 import { afterEach, describe, expect, it } from "vitest";
 
-type Step = { name?: string; id?: string; run?: string };
+type Step = {
+  name?: string;
+  id?: string;
+  if?: string;
+  uses?: string;
+  run?: string;
+  with?: Record<string, unknown>;
+};
 type Job = {
   uses?: string;
   needs?: string | string[];
+  "runs-on"?: string;
+  strategy?: { matrix?: { include?: Record<string, string>[] } };
   permissions?: Record<string, string>;
   steps?: Step[];
 };
@@ -34,9 +44,19 @@ const read = (name: string) =>
       "utf8",
     ),
   ) as Workflow;
+const text = readFileSync(
+  new URL("../.github/workflows/release.yml", import.meta.url),
+  "utf8",
+);
 const workflow = read("release.yml");
 const { jobs } = workflow;
 const needs = (job: string) => [jobs[job]?.needs ?? []].flat();
+/** Every job that has to pass before `job` starts. */
+const before = (job: string): string[] => [
+  ...new Set(needs(job).flatMap((n) => [n, ...before(n)])),
+];
+const at = (job: string, find: (s: Step) => boolean | undefined) =>
+  (jobs[job]?.steps ?? []).findIndex((s) => find(s) ?? false);
 const script = (job: string) =>
   (jobs[job]?.steps ?? []).map((s) => s.run ?? "").join("\n");
 const step = (job: string, id: string) =>
@@ -157,15 +177,53 @@ describe("the order of a release", () => {
     expect(read("ci.yml").on).toHaveProperty("workflow_call");
   });
 
-  it("publishes to npm only once CI passes, with the version set in its own copy", () => {
-    expect(needs("publish")).toEqual(expect.arrayContaining(["version", "ci"]));
-    const steps = jobs.publish?.steps ?? [];
-    const set = steps.findIndex((s) =>
-      s.run?.includes('npm version "$VERSION" --no-git-tag-version'),
+  it.each([
+    ["build-linux", "linux-x64,linux-arm64"],
+    ["build-macos", "darwin-arm64,darwin-x64"],
+  ])(
+    "%s builds its two files at the version only once CI passes, with the Bun the repository pins",
+    (job, targets) => {
+      expect(needs(job)).toEqual(expect.arrayContaining(["version", "ci"]));
+      expect(script(job)).toContain(
+        `node scripts/build-binary.mts --version "$VERSION" --targets ${targets}`,
+      );
+      const bun = jobs[job]?.steps?.find((s) =>
+        s.uses?.startsWith("oven-sh/setup-bun@"),
+      );
+      expect(bun?.with).toEqual({ "bun-version-file": ".bun-version" });
+    },
+  );
+
+  it("signs the macOS files where they are built, before they are handed on", () => {
+    expect(jobs["build-macos"]?.["runs-on"]).toBe("macos-latest");
+    const sign = at("build-macos", (s) =>
+      s.run?.includes('codesign --force --sign - "$file"'),
     );
-    const publish = steps.findIndex((s) => s.id === "publish");
-    expect(set).toBeGreaterThan(-1);
-    expect(set).toBeLessThan(publish);
+    const upload = at("build-macos", (s) =>
+      s.uses?.startsWith("actions/upload-artifact@"),
+    );
+    expect(sign).toBeGreaterThan(-1);
+    expect(sign).toBeLessThan(upload);
+  });
+
+  it("writes the checksums and the install script over the four final files, after signing", () => {
+    expect(needs("collect")).toEqual(
+      expect.arrayContaining(["build-linux", "build-macos"]),
+    );
+    expect(script("collect")).toContain(
+      'node scripts/build-binary.mts --finish --version "$VERSION"',
+    );
+    const upload = jobs.collect?.steps?.find((s) =>
+      s.uses?.startsWith("actions/upload-artifact@"),
+    );
+    expect(String(upload?.with?.path).trim().split("\n").sort()).toEqual([
+      "build/SHA256SUMS",
+      "build/install.sh",
+      "build/lunamill-darwin-arm64",
+      "build/lunamill-darwin-x64",
+      "build/lunamill-linux-arm64",
+      "build/lunamill-linux-x64",
+    ]);
   });
 
   it("commits and pushes nothing", () => {
@@ -173,12 +231,52 @@ describe("the order of a release", () => {
     expect(all).not.toMatch(/git (commit|push)/);
   });
 
-  it("pushes the poller's image after the npm package", () => {
-    expect(needs("image")).toContain("publish");
+  it("tags and creates the GitHub Release last, so a file that fails its check leaves no tag and no release", () => {
+    expect(before("release").sort()).toEqual(
+      Object.keys(jobs)
+        .filter((j) => j !== "release")
+        .sort(),
+    );
   });
 
-  it("tags and creates the GitHub Release last", () => {
-    expect(needs("release")).toContain("image");
+  it("attaches every file the run built to the release it creates", () => {
+    dir = mkdtempSync(join(tmpdir(), "release-"));
+    const bin = join(dir, "bin");
+    mkdirSync(bin);
+    mkdirSync(join(dir, "build"));
+    const files = [
+      "SHA256SUMS",
+      "install.sh",
+      "lunamill-darwin-arm64",
+      "lunamill-darwin-x64",
+      "lunamill-linux-arm64",
+      "lunamill-linux-x64",
+    ];
+    for (const file of files) writeFileSync(join(dir, "build", file), "");
+    writeFileSync(
+      join(bin, "gh"),
+      `#!/bin/sh\nprintf '%s\\n' "$@" > "${join(dir, "gh.log")}"\n`,
+      { mode: 0o755 },
+    );
+    const download = at("release", (s) =>
+      s.uses?.startsWith("actions/download-artifact@"),
+    );
+    expect(jobs.release?.steps?.[download]?.with).toEqual({
+      name: "release-files",
+      path: "build",
+    });
+
+    const r = run(step("release", "release").run, {
+      VERSION: "0.3.0",
+      PREVIOUS: "0.2.1",
+      GITHUB_SHA: "abc123",
+      PATH: `${bin}:${clean.PATH}`,
+    });
+
+    expect(r.status).toBe(0);
+    const asked = readFileSync(join(dir, "gh.log"), "utf8").trim().split("\n");
+    expect(asked.slice(0, 3)).toEqual(["release", "create", "v0.3.0"]);
+    expect(asked.slice(-6)).toEqual(files.map((f) => `build/${f}`));
   });
 
   it("tags the commit the run started on, with notes generated from the previous version's tag", () => {
@@ -198,134 +296,65 @@ describe("the order of a release", () => {
   });
 });
 
-describe("a version npm already has", () => {
-  /** Runs a step with curl answering as npm's registry would, found or
-   * not, and npm recording what it was asked to do. */
-  function withNpm(job: string, id: string, has: boolean) {
-    dir = mkdtempSync(join(tmpdir(), "release-"));
-    const bin = join(dir, "bin");
-    mkdirSync(bin);
-    const log = join(dir, "npm.log");
-    writeFileSync(log, "");
-    writeFileSync(join(bin, "curl"), `#!/bin/sh\nexit ${has ? 0 : 22}\n`, {
-      mode: 0o755,
-    });
-    writeFileSync(join(bin, "npm"), `#!/bin/sh\necho "npm $*" >> "${log}"\n`, {
-      mode: 0o755,
-    });
-    const r = run(step(job, id).run, {
-      VERSION: "0.2.0",
-      PATH: `${bin}:${clean.PATH}`,
-    });
-    return { ...r, npm: readFileSync(log, "utf8") };
-  }
+describe("what a release publishes", () => {
+  it("is nothing on npm, and it asks for no id-token", () => {
+    expect(text).not.toMatch(/npm publish|registry\.npmjs\.org|NPM_TOKEN/);
+    expect(text).not.toContain("id-token");
+  });
+});
 
-  it("stops a new run, saying to re-run the one that published it", () => {
-    const r = withNpm("version", "unpublished", true);
-    expect(r.status).toBe(1);
-    expect(r.stdout).toContain(
-      "npm already has 0.2.0. Re-run the failed jobs of the run that published it.",
+describe("the check of each file", () => {
+  const targets = jobs.check?.strategy?.matrix?.include ?? [];
+
+  it("runs on a runner of the file's own system and processor", () => {
+    expect(jobs.check?.["runs-on"]).toBe("${{ matrix.runner }}");
+    expect(targets).toEqual([
+      { runner: "ubuntu-latest", target: "linux-x64" },
+      { runner: "ubuntu-24.04-arm", target: "linux-arm64" },
+      { runner: "macos-latest", target: "darwin-arm64" },
+      { runner: "macos-15-intel", target: "darwin-x64" },
+    ]);
+  });
+
+  it("takes the files as they will ship, checksums and install script with them", () => {
+    expect(needs("check")).toContain("collect");
+  });
+
+  it("installs the runner's file with the release's install script, then runs it in an empty repository at the version", () => {
+    const install = at("check", (s) =>
+      s.run?.includes(
+        'LUNAMILL_DOWNLOAD_URL="file://$PWD/build" LUNAMILL_INSTALL_DIR="$RUNNER_TEMP/bin" sh build/install.sh',
+      ),
     );
+    const check = at("check", (s) =>
+      s.run?.includes(
+        'node tests/binary-check.mts --file "$RUNNER_TEMP/bin/lunamill" --version "$VERSION"',
+      ),
+    );
+    expect(install).toBeGreaterThan(-1);
+    expect(check).toBeGreaterThan(install);
   });
 
-  it("is not in the way of a version npm does not have", () => {
-    expect(withNpm("version", "unpublished", false).status).toBe(0);
-  });
-
-  it("is not published again when a re-run reaches the publish step", () => {
-    const r = withNpm("publish", "publish", true);
-    expect(r.status).toBe(0);
-    expect(r.npm).not.toContain("publish");
-  });
-
-  it("is published when npm does not have it", () => {
-    const r = withNpm("publish", "publish", false);
-    expect(r.status).toBe(0);
-    expect(r.npm).toContain("npm publish --access public");
+  it("verifies the signature on macOS", () => {
+    const verify = jobs.check?.steps?.find((s) =>
+      s.run?.includes('codesign --verify "build/lunamill-$TARGET"'),
+    );
+    expect(verify?.if).toBe("runner.os == 'macOS'");
   });
 });
 
 describe("the poller's image", () => {
   const steps = script("image");
 
-  it("is built from the version just published", () => {
-    expect(steps).toContain('--build-arg VERSION="$VERSION"');
-  });
-
-  describe("waits until npm serves what npm install reads", () => {
-    const metadata = "https://registry.npmjs.org/@lunamill-ai%2flunamill";
-    const tarball =
-      "https://registry.npmjs.org/@lunamill-ai/lunamill/-/lunamill-0.2.0.tgz";
-
-    /** Runs the wait with npm's registry serving the version list without
-     * 0.2.0 for the first `listedAfter` requests for it, and failing the
-     * first `servedAfter` requests for the tarball. */
-    function waitFor(listedAfter: number, servedAfter: number) {
-      dir = mkdtempSync(join(tmpdir(), "release-"));
-      const bin = join(dir, "bin");
-      mkdirSync(bin);
-      const log = join(dir, "curl.log");
-      writeFileSync(log, "");
-      writeFileSync(join(bin, "sleep"), "#!/bin/sh\nexit 0\n", {
-        mode: 0o755,
-      });
-      writeFileSync(
-        join(bin, "curl"),
-        `#!/bin/sh
-echo "$*" >> "${log}"
-case "$*" in
-  *.tgz*) [ "$(grep -c '[.]tgz' "${log}")" -gt ${servedAfter} ] ;;
-  *) if [ "$(grep -vc '[.]tgz' "${log}")" -gt ${listedAfter} ]; then
-       printf '{"versions":{"0.1.9":{},"0.2.0":{}}}'
-     else
-       printf '{"versions":{"0.1.9":{}}}'
-     fi ;;
-esac
-`,
-        { mode: 0o755 },
-      );
-      const wait = jobs.image?.steps?.find(
-        (s) => s.name === "Wait for the version on npm",
-      );
-      const r = run(wait?.run, {
-        VERSION: "0.2.0",
-        PATH: `${bin}:${clean.PATH}`,
-      });
-      const calls = readFileSync(log, "utf8").trim().split("\n");
-      return {
-        ...r,
-        listings: calls.filter((c) => !c.includes(".tgz")),
-        tarballs: calls.filter((c) => c.includes(tarball)),
-      };
-    }
-
-    it("the version list npm install asks for, which can lag the tarball", () => {
-      const r = waitFor(2, 0);
-      expect(r.status).toBe(0);
-      expect(r.listings).toHaveLength(3);
-      for (const call of r.listings) {
-        expect(call).toContain(metadata);
-        expect(call).toContain(
-          "Accept: application/vnd.npm.install-v1+json; q=1.0, application/json; q=0.8, */*",
-        );
-      }
-      expect(r.tarballs.length).toBeGreaterThan(0);
-    });
-
-    it("the tarball, which can lag the version list", () => {
-      const r = waitFor(0, 2);
-      expect(r.status).toBe(0);
-      expect(r.tarballs).toHaveLength(3);
-    });
-
-    it("and gives up after fifteen minutes, publishing no image", () => {
-      const r = waitFor(1000, 0);
-      expect(r.status).toBe(1);
-      expect(r.listings).toHaveLength(90);
-      expect(r.stdout).toContain(
-        "npm did not serve 0.2.0 within fifteen minutes. No image was published.",
-      );
-    });
+  it("is built from the files the run built, once each has passed its check", () => {
+    expect(needs("image")).toContain("check");
+    expect(
+      jobs.image?.steps?.find((s) =>
+        s.uses?.startsWith("actions/download-artifact@"),
+      )?.with,
+    ).toEqual({ name: "release-files", path: "build" });
+    expect(steps).toContain("docker build -f poller.Dockerfile");
+    expect(steps).not.toContain("--build-arg");
   });
 
   it("may write packages, and logs in to GitHub's container registry with the run's own token", () => {

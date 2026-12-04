@@ -49,13 +49,9 @@ for (const [path, old, replacement, test] of MUTATIONS) {
       path,
       original.replace(old, () => replacement),
     );
-    const run = spawnSync(
-      "npx",
-      ["--no-install", "lunamill", "test-one", test],
-      {
-        stdio: "ignore",
-      },
-    );
+    const run = spawnSync("lunamill", ["test-one", test], { stdio: "ignore" });
+    // A command that never started proves nothing about the test.
+    if (run.error) throw run.error;
     failed = run.status !== 0;
   } finally {
     writeFileSync(path, original);
